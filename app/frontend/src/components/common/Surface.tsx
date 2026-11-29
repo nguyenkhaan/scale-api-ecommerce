@@ -7,13 +7,11 @@ export type SurfaceProps = HTMLAttributes<HTMLElement> & {
   children: ReactNode
 }
 
+/** White v2 panel: 8px radius, no shadow. */
 export function Surface({ as = 'div', className = '', children, ...props }: SurfaceProps) {
   const Component = as
   return (
-    <Component
-      {...props}
-      className={`rounded-[var(--ss-radius-card)] border border-[var(--ss-color-border)] bg-[var(--ss-color-surface)] ${className}`}
-    >
+    <Component {...props} className={`panel ${className}`}>
       {children}
     </Component>
   )

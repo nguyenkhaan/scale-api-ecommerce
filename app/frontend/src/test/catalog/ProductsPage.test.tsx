@@ -33,13 +33,14 @@ function renderPage(query: string, items: CatalogProduct[]) {
 }
 
 describe('ProductsPage', () => {
-  it('renders search, product cards and add-to-cart action for anonymous catalog browsing', () => {
+  it('renders search results as cards that open the product page', () => {
     const markup = renderPage('Áo', [product])
 
-    expect(markup).toContain('role="search"')
+    expect(markup).toContain('Kết quả cho “Áo”')
     expect(markup).toContain('Áo thun SaleScale')
-    expect(markup).toContain('Thêm vào giỏ')
-    expect(markup).toContain('Xem giỏ hàng')
+    expect(markup).toContain('href="/products/p1"')
+    expect(markup).toContain('199.000')
+    expect(markup).toContain('1 sản phẩm')
   })
 
   it('renders a recoverable empty state', () => {

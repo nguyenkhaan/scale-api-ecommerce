@@ -12,8 +12,10 @@ import { CartPage } from '@/features/cart/pages/CartPage'
 import { RequireRole } from '@/features/auth/components/RequireRole'
 import { AdminFlashSalePage } from '@/features/admin-flashsale/pages/AdminFlashSalePage'
 import { AdminPage } from '@/features/admin-flashsale/pages/AdminPage'
+import { FlashSaleDetailPage } from '@/features/flashsale/pages/FlashSaleDetailPage'
 import { FlashSalesPage } from '@/features/flashsale/pages/FlashSalesPage'
 import { HealthPage } from '@/features/health/pages/HealthPage'
+import { HomePage } from '@/features/home/pages/HomePage'
 import { OrderDetailPage } from '@/features/bill/pages/OrderDetailPage'
 import { OrdersPage } from '@/features/bill/pages/OrdersPage'
 import { PaymentPage } from '@/features/payment/pages/PaymentPage'
@@ -24,10 +26,9 @@ export function AppRoute() {
   return (
     <Routes>
       <Route element={<CustomerShell />}>
-        <Route index element={<ProductsPage />} />
-        <Route path="login" element={<LoginPage />} />
-        <Route path="register" element={<RegisterPage />} />
+        <Route index element={<HomePage />} />
         <Route path="flash-sales" element={<FlashSalesPage />} />
+        <Route path="flash-sales/:campaignId" element={<FlashSaleDetailPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="products/:productId" element={<ProductDetailPage />} />
         <Route
@@ -50,6 +51,8 @@ export function AppRoute() {
           }
         />
       </Route>
+      <Route path="login" element={<LoginPage />} />
+      <Route path="register" element={<RegisterPage />} />
       <Route path="/health" element={<HealthPage />} />
       <Route path="admin" element={<RequireRole role="admin"><AdminShell /></RequireRole>}>
         <Route index element={<AdminPage />} />

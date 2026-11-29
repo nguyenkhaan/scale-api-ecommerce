@@ -9,11 +9,12 @@ export const cartQueryKeys = {
   current: ['cart'] as const,
 }
 
-export function useCartQuery() {
+export function useCartQuery(enabled = true) {
   return useQuery({
     queryKey: cartQueryKeys.current,
     queryFn: getCart,
     retry: false,
+    enabled,
   })
 }
 

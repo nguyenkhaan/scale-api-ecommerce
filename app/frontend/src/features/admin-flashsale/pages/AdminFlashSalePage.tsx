@@ -1,26 +1,20 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Alert, Button, FeedbackState, LoadMoreButton } from '@/components/common'
+import { Alert, Button } from '@/components/common'
 import { loginRedirectPath } from '@/features/auth/auth.hook'
+import type { FlashSaleCampaign } from '@/features/flashsale/flashsale.type'
 import type { AdminAction } from '../admin-flashsale.logic'
-import { AdminCampaignCard } from '../components/AdminCampaignCard'
-import { CampaignFormModal } from '../components/CampaignFormModal'
+import { effectiveFilter, filterCampaigns, type CampaignFilter } from '../admin-flashsale.view'
 import { useAdminFlashSales, type AdminNotice } from '../admin-flashsale.hook'
 import { useAdminSkuOptions } from '../admin-sku-options.hook'
-import type { FlashSaleCampaign } from '@/features/flashsale/flashsale.type'
+import { AdminCampaignList, type AdminFlashSaleListState } from '../components/AdminCampaignList'
+import { AdminLiveCampaign } from '../components/AdminLiveCampaign'
+import { CampaignFormModal } from '../components/CampaignFormModal'
+
+export type { AdminFlashSaleListState }
 
 /** `null` = closed, `'new'` = create, a campaign = edit that draft. */
 type FormTarget = null | 'new' | FlashSaleCampaign
-
-export type AdminFlashSaleListState = {
-  items: FlashSaleCampaign[]
-  loading: boolean
-  loadingMore: boolean
-  error: string | null
-  hasMore: boolean
-  reload: () => Promise<unknown>
-  loadMore: () => Promise<unknown>
-}
 
 export type AdminFlashSalePageViewProps = {
   list: AdminFlashSaleListState
@@ -31,6 +25,8 @@ export type AdminFlashSalePageViewProps = {
   onLoadMore: () => void
   onNoticeAction?: () => void
 }
+
+const allCampaigns: CampaignFilter = { tab: 'all', query: '', month: '' }
 
 export function AdminFlashSalePage() {
   const navigate = useNavigate()
@@ -78,56 +74,49 @@ export function AdminFlashSalePage() {
   )
 }
 
+/** Admin flash sale list (v2 AdminFlashSales): running-campaign summary, then the filterable campaign table. */
 export function AdminFlashSalePageView({ list, busyId, notice, onCreate, onAction, onLoadMore, onNoticeAction }: AdminFlashSalePageViewProps) {
+  const [filter, setFilter] = useState<CampaignFilter>(allCampaigns)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const live = list.items.find((campaign) => campaign.status === 'active')
+  const toggle = (campaignId: string) => setExpandedId((current) => (current === campaignId ? null : campaignId))
+
+  const track = (campaign: FlashSaleCampaign) => {
+    if (!filterCampaigns(list.items, effectiveFilter(list.items, filter)).includes(campaign)) setFilter(allCampaigns)
+    setExpandedId(campaign.id)
+  }
+
   return (
-    <div className="mx-auto max-w-6xl">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ss-color-border)] pb-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--ss-color-text)]">Quản lý Flash Sale</h1>
-          <p className="mt-1 text-sm text-[var(--ss-color-muted)]">Tạo, lên lịch và kiểm soát các chiến dịch flash sale và phân bổ suất cho từng SKU.</p>
-        </div>
-        <Button onClick={onCreate}>Tạo chiến dịch mới</Button>
+    <>
+      <div className="admin-head">
+        <h1>Flash sale</h1>
+        <Button onClick={onCreate}><span aria-hidden="true">+</span>Tạo chương trình</Button>
       </div>
 
       {notice && (
-        <div className="mt-4">
-          <Alert tone={notice.kind === 'error' ? 'danger' : 'success'}>
-            <p className="font-semibold">{notice.kind === 'error' ? 'Thao tác chưa thành công' : 'Đã cập nhật'}</p>
-            <p className="mt-1">{notice.text}</p>
-            {notice.kind === 'error' && notice.recovery && onNoticeAction && (
-              <Button type="button" variant="secondary" className="mt-3" onClick={onNoticeAction}>
-                {notice.recovery === 'login' ? 'Đăng nhập lại' : 'Tải lại danh sách'}
-              </Button>
-            )}
-          </Alert>
-        </div>
+        <Alert tone={notice.kind === 'error' ? 'danger' : 'success'}>
+          <p className="font-semibold">{notice.kind === 'error' ? 'Thao tác chưa thành công' : 'Đã cập nhật'}</p>
+          <p className="mt-1">{notice.text}</p>
+          {notice.kind === 'error' && notice.recovery && onNoticeAction && (
+            <Button type="button" variant="secondary" className="mt-3" onClick={onNoticeAction}>
+              {notice.recovery === 'login' ? 'Đăng nhập lại' : 'Tải lại danh sách'}
+            </Button>
+          )}
+        </Alert>
       )}
 
-      {list.error && (
-        <div className="mt-4">
-          <FeedbackState kind="error" title="Không thể tải danh sách chiến dịch" message={list.error} action={{ label: 'Thử lại', onClick: () => void list.reload() }} />
-        </div>
-      )}
+      {live && <AdminLiveCampaign campaign={live} onTrack={() => track(live)} />}
 
-      {list.loading && <div className="mt-6"><FeedbackState kind="loading" title="Đang tải danh sách chiến dịch" message="Vui lòng chờ trong giây lát." /></div>}
-
-      {!list.loading && !list.error && list.items.length === 0 && (
-        <div className="mt-6"><FeedbackState kind="empty" title="Chưa có chiến dịch Flash Sale nào." message="Tạo bản nháp đầu tiên để bắt đầu." /></div>
-      )}
-
-      {list.items.length > 0 && (
-        <ul className="mt-6 space-y-3">
-          {list.items.map((campaign) => (
-            <AdminCampaignCard key={campaign.id} campaign={campaign} busy={busyId === campaign.id} onAction={(action) => onAction(campaign, action)} />
-          ))}
-        </ul>
-      )}
-
-      {list.hasMore && (
-        <div className="mt-6 text-center">
-          <LoadMoreButton loading={list.loadingMore} onClick={onLoadMore} />
-        </div>
-      )}
-    </div>
+      <AdminCampaignList
+        list={list}
+        filter={filter}
+        onFilter={setFilter}
+        expandedId={expandedId}
+        onToggle={toggle}
+        busyId={busyId}
+        onAction={onAction}
+        onLoadMore={onLoadMore}
+      />
+    </>
   )
 }

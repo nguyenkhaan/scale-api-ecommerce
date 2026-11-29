@@ -1,6 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { FeedbackState, LoadMoreButton } from '@/components/common'
+import { Icon } from '@/components/common/Icon'
+
+import { AccountSide } from '../components/AccountSide'
 
 import { useOrders } from '../bill.hook'
 import type { OrderTabKey } from '../bill.logic'
@@ -21,16 +25,19 @@ export type OrderListState = {
 export function OrdersPage() {
   const [tab, setTab] = useState<OrderTabKey>('all')
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="border-b border-[var(--ss-color-border)] pb-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--ss-color-text)]">Đơn của tôi</h1>
-        <p className="mt-1 text-sm text-[var(--ss-color-muted)]">Theo dõi trạng thái thanh toán và lịch sử đơn hàng.</p>
+    <>
+      <nav className="breadcrumb -mt-3" aria-label="Đường dẫn">
+        <Link to="/">Trang chủ</Link><Icon name="chevron" /><span aria-current="page">Đơn của tôi</span>
+      </nav>
+      <div className="ord-layout">
+        <AccountSide />
+        <div className="ord-main">
+          <h1 className="ord-h1">Đơn của tôi</h1>
+          <div className="panel"><OrderStatusTabs active={tab} onChange={setTab} /></div>
+          <OrdersList key={tab} tab={tab} />
+        </div>
       </div>
-      <div className="mt-4">
-        <OrderStatusTabs active={tab} onChange={setTab} />
-      </div>
-      <OrdersList key={tab} tab={tab} />
-    </div>
+    </>
   )
 }
 
@@ -41,7 +48,7 @@ function OrdersList({ tab }: { tab: OrderTabKey }) {
 
 export function OrdersListView({ list, filtered }: { list: OrderListState; filtered: boolean }) {
   return (
-    <div className="mt-4">
+    <div>
       {list.loading && <FeedbackState kind="loading" title="Đang tải đơn hàng" message="Vui lòng chờ trong giây lát." />}
 
       {list.error && (
@@ -57,7 +64,7 @@ export function OrdersListView({ list, filtered }: { list: OrderListState; filte
       )}
 
       {list.items.length > 0 && (
-        <ul className="space-y-3">
+        <ul className="ord-list m-0 list-none p-0">
           {list.items.map((order) => (
             <OrderListRow key={order.id} order={order} />
           ))}
@@ -65,7 +72,7 @@ export function OrdersListView({ list, filtered }: { list: OrderListState; filte
       )}
 
       {list.hasMore && !list.loading && (
-        <div className="mt-6 text-center">
+        <div className="ord-more mt-3">
           <LoadMoreButton loading={list.loadingMore} onClick={() => void list.loadMore()} />
         </div>
       )}

@@ -18,6 +18,8 @@ export type OrderItem = {
   unit_price: number
   subtotal: number
   price_source: 'regular' | 'flash_sale'
+  /** Display-only image of the product. */
+  product_image_url?: string | null
 }
 
 /** Order snapshot. `payable` and `status` are decided by the server; the client only displays them. */

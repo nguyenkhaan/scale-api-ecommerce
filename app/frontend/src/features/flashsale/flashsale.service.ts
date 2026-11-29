@@ -1,17 +1,9 @@
 import { errorFromResponse, invalidResponseError, networkError } from '@/lib/api-error'
 import { csrfCookieName, readDocumentCookie } from '@/lib/csrf'
 import { API_BASE_URL } from '@/api/base-url'
+import type { components } from '@/contract/api-contract'
 
-export type FlashSaleItem = {
-  id: string
-  sku_id: string
-  sku_code: string
-  product_name: string
-  regular_price: number
-  sale_price: number
-  quota_total: number
-  purchase_limit: number
-}
+export type FlashSaleItem = components['schemas']['FlashSaleItem']
 
 export type FlashSaleStatus = 'draft' | 'scheduled' | 'active' | 'stopped' | 'ended'
 

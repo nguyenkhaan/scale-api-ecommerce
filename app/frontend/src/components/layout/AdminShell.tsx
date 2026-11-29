@@ -22,12 +22,12 @@ export function AdminShell() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--ss-color-app-bg)] text-[var(--ss-color-text)] md:flex-row">
+    <div className="admin text-[var(--ink)]">
       <AdminSidebar />
-      <div className="min-w-0 flex-1">
+      <div>
         <AdminHeader user={state.user} onLogout={() => void handleLogout()} />
-        {logoutFailed && <p role="alert" className="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-[var(--ss-color-danger)] sm:px-6">Đăng xuất chưa thành công. Vui lòng thử lại.</p>}
-        <main id="admin-main-content" className="mx-auto w-full max-w-7xl p-4 sm:p-6">
+        {logoutFailed && <p role="alert" className="notice notice-danger m-0 rounded-none">Đăng xuất chưa thành công. Vui lòng thử lại.</p>}
+        <main id="admin-main-content" className="admin-body">
           <Outlet />
         </main>
       </div>

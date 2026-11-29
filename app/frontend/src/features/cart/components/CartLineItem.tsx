@@ -1,7 +1,11 @@
 import { canSwitchToRegular } from '@/features/cart/cart.logic'
 import type { LineProblem } from '@/features/cart/cart.hook'
 import type { CartItem } from '@/features/cart/cart.type'
-import { Button, PriceBlock, QuantityStepper, StatusBadge, Surface } from '@/components/common'
+import { variantText } from '@/features/cart/cart.view'
+import { Button, QuantityStepper, StatusBadge } from '@/components/common'
+import { Icon } from '@/components/common/Icon'
+import { ProductImage } from '@/components/common/ProductImage'
+import { formatVND } from '@/lib/format'
 
 type Props = {
   item: CartItem
@@ -18,56 +22,52 @@ export function PriceSourceBadge({ source }: { source: CartItem['price_source'] 
   return <StatusBadge domain="priceSource" value={source} />
 }
 
-export function CartLineItem({
-  item,
-  selected,
-  busy,
-  problem,
-  onToggle,
-  onQuantity,
-  onRemove,
-  onSwitchToRegular,
-}: Props) {
+/** One cart row. The unit price is a reference only; the preview re-quotes it on the server. */
+export function CartLineItem({ item, selected, busy, problem, onToggle, onQuantity, onRemove, onSwitchToRegular }: Props) {
+  const variant = variantText(item)
+  const sale = item.price_source === 'flash_sale'
+  const regular = item.regular_price ?? item.reference_unit_price
+  const limit = sale && item.purchase_limit ? item.purchase_limit : Number.MAX_SAFE_INTEGER
   return (
     <li>
-      <Surface as="article" className="flex items-start gap-3 p-4 sm:gap-4">
-        <input
-          type="checkbox"
-          checked={selected}
-          onChange={onToggle}
-          aria-label={`Chọn ${item.product_name}`}
-          className="mt-1 size-4 cursor-pointer"
-        />
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="break-words font-semibold text-[var(--ss-color-text)]">{item.product_name}</p>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs text-[var(--ss-color-muted)]">SKU: {item.sku_code}</span>
-                <PriceSourceBadge source={item.price_source} />
-              </div>
+      <article className={`cart-line${busy ? ' opacity-70' : ''}`}>
+        <input type="checkbox" className="check" checked={selected} onChange={onToggle} aria-label={`Chọn ${item.product_name}`} />
+        <div className="line-product">
+          <div className="thumb"><ProductImage src={item.image_url} /></div>
+          <div className="min-w-0">
+            <p className="line-name">{item.product_name}</p>
+            <div className="line-meta">
+              <span>{variant && <>Phân loại: {variant} · </>}Mã <span className="num">{item.sku_code}</span></span>
             </div>
-            <PriceBlock regularPrice={item.reference_unit_price} effectivePrice={item.reference_unit_price} source="regular" compact />
+            <div className="line-badge"><PriceSourceBadge source={item.price_source} /></div>
           </div>
-
-          <div className="mt-3 flex flex-wrap items-center gap-4">
-            <QuantityStepper value={item.quantity} min={1} max={Number.MAX_SAFE_INTEGER} busy={busy} label={`Số lượng ${item.product_name}`} onChange={onQuantity} />
-            <Button variant="ghost" disabled={busy} onClick={onRemove}>Xóa</Button>
-          </div>
-
-          {problem && (
-            <div role="alert" className="mt-3 border border-red-200 bg-[var(--ss-color-danger-surface)] p-3 text-sm text-[var(--ss-color-danger)]">
-              <p className="font-semibold">{problem.message}</p>
+        </div>
+        <div className="line-price">
+          <span className="price"><span className="sr-only">Giá tham khảo </span>{formatVND(item.reference_unit_price)}</span>
+          {sale && regular > item.reference_unit_price && <span className="price-old"><span className="sr-only">Giá thường </span>{formatVND(regular)}</span>}
+        </div>
+        <div className="line-qty">
+          <QuantityStepper value={item.quantity} min={1} max={limit} busy={busy} label={`Số lượng ${item.product_name}`} onChange={onQuantity} />
+          {sale && item.purchase_limit && <span className="qty-note">Tối đa {item.purchase_limit}/tài khoản</span>}
+        </div>
+        <span className="line-total">{formatVND(item.reference_unit_price * item.quantity)}</span>
+        <button type="button" className="line-remove" disabled={busy} onClick={onRemove} aria-label={`Xóa ${item.product_name}`}>
+          <Icon name="trash" />
+        </button>
+        {problem && (
+          <div role="alert" className="line-problem notice notice-danger">
+            <Icon name="info" />
+            <div>
+              <p className="m-0 font-semibold">{problem.message}</p>
               {problem.code && canSwitchToRegular(item.price_source, problem.code) && (
-                <Button variant="ghost" disabled={busy} onClick={onSwitchToRegular} className="mt-1 px-0 underline">
+                <Button variant="ghost" disabled={busy} onClick={onSwitchToRegular} className="mt-1 min-h-8 px-0 underline">
                   Chuyển sang giá thường
                 </Button>
               )}
             </div>
-          )}
-        </div>
-      </Surface>
+          </div>
+        )}
+      </article>
     </li>
   )
 }

@@ -46,13 +46,26 @@ export function countdownTarget(
   return null
 }
 
-/** `1 ngày 02:03:04` / `02:03:04`; null when the target is invalid, 0 or past. */
-export function formatCountdown(targetISO: string, nowMs: number): string | null {
+export type CountdownParts = { days: number; hours: string; minutes: string; seconds: string }
+
+/** Remaining time split for display; null when the target is invalid, 0 or past. */
+export function countdownParts(targetISO: string, nowMs: number): CountdownParts | null {
   const diff = new Date(targetISO).getTime() - nowMs
   if (!Number.isFinite(diff) || diff <= 0) return null
   const totalSeconds = Math.floor(diff / 1000)
-  const days = Math.floor(totalSeconds / 86400)
   const pad = (n: number) => String(n).padStart(2, '0')
-  const hms = `${pad(Math.floor((totalSeconds % 86400) / 3600))}:${pad(Math.floor((totalSeconds % 3600) / 60))}:${pad(totalSeconds % 60)}`
-  return days > 0 ? `${days} ngày ${hms}` : hms
+  return {
+    days: Math.floor(totalSeconds / 86400),
+    hours: pad(Math.floor((totalSeconds % 86400) / 3600)),
+    minutes: pad(Math.floor((totalSeconds % 3600) / 60)),
+    seconds: pad(totalSeconds % 60),
+  }
+}
+
+/** `1 ngày 02:03:04` / `02:03:04`; null when the target is invalid, 0 or past. */
+export function formatCountdown(targetISO: string, nowMs: number): string | null {
+  const parts = countdownParts(targetISO, nowMs)
+  if (!parts) return null
+  const hms = `${parts.hours}:${parts.minutes}:${parts.seconds}`
+  return parts.days > 0 ? `${parts.days} ngày ${hms}` : hms
 }

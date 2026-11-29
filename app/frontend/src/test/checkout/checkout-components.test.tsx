@@ -47,7 +47,7 @@ function panel(orderState: PlaceOrderState | null = null, acknowledged = true) {
   return renderToStaticMarkup(
     <MemoryRouter>
       <CheckoutPreviewPanel
-        selectedCount={1}
+        selectedItems={[]}
         items={[]}
         preview={acknowledged ? preview : null}
         changes={[]}

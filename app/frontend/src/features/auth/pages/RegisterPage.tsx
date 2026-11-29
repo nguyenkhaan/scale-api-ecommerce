@@ -11,11 +11,12 @@ export function RegisterFormView({ search, ...props }: RegisterFormViewProps) {
     <AuthFormView
       {...props}
       mode="register"
+      search={search}
       loginHref={`/login${search}`}
       footer={
         <>
           Đã có tài khoản?{' '}
-          <Link to={`/login${search}`} className="font-semibold underline underline-offset-4 outline-offset-4 focus-visible:outline-2 focus-visible:outline-amber-500">
+          <Link to={`/login${search}`}>
             Đăng nhập
           </Link>
         </>

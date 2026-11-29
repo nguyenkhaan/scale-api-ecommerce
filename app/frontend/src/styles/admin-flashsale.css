@@ -1,0 +1,63 @@
+/* Admin flash sale list (v2 AdminFlashSales): running-campaign strip, status tabs and the campaign table. */
+@layer components {
+  .afs-live { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(180px, 1fr) auto auto; align-items: start; gap: 28px; padding: 18px 20px; }
+  .afs-live > .btn { align-self: center; }
+  .afs-live-main { min-width: 0; }
+  .afs-live-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--sale-deep); }
+  .afs-live-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sale); box-shadow: 0 0 0 3px var(--price-soft); }
+  .afs-live h2 { margin: 2px 0 0; font-size: 18px; line-height: 26px; font-weight: 700; }
+  .afs-live p { margin: 0; font-size: 13px; color: var(--muted); }
+  .afs-live-stat { display: grid; gap: 2px; min-width: 0; }
+  .afs-live-stat > span { font-size: 12px; color: var(--muted); }
+  .afs-live-stat b { font-size: 20px; line-height: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .afs-live-stat b small { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .afs-live-stat em { font-style: normal; font-size: 12px; color: var(--muted); }
+  .afs-live-progress .afs-track { margin-top: 4px; }
+
+  .afs-track { display: block; height: 6px; border-radius: 99px; background: #ebebf0; overflow: hidden; }
+  .afs-track i { display: block; height: 100%; background: #9aa0ab; border-radius: inherit; }
+  .afs-track.is-live { background: var(--price-soft); }
+  .afs-track.is-live i { background: var(--sale); }
+
+  .afs-tabs .tab { font-size: 14px; padding: 13px 12px; white-space: nowrap; flex: none; }
+  .afs-n { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .afs-tabs .tab[aria-pressed="true"] .afs-n { color: var(--brand-strong); }
+
+  .afs-th-note { font-weight: 400; color: var(--muted); }
+  .afs-table > tbody > tr > td { vertical-align: top; padding-top: 14px; padding-bottom: 14px; }
+  .afs-table .badge { justify-self: start; }
+  .afs-name { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+  .afs-name:hover { color: var(--brand); }
+  .afs-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+  .afs-note { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+  .afs-note svg { width: 12px; height: 12px; }
+  .afs-date { font-weight: 500; }
+  .afs-q { display: grid; gap: 6px; width: 160px; }
+  .afs-sold { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .afs-sold b { color: var(--ink); font-weight: 600; }
+  .afs-row-live td { background: #fffafa; }
+
+  .afs-table > tbody > tr.afs-detail-row > td { padding: 0 12px 14px; background: var(--surface-2); }
+  .afs-detail { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .afs-detail .data-table tr:last-child td { border-bottom: 0; }
+
+  @media (max-width: 1180px) {
+    .afs-live { grid-template-columns: auto minmax(160px, 1fr) auto auto; gap: 16px 32px; }
+    .afs-live-main { grid-column: 1 / -1; }
+  }
+  @media (max-width: 640px) {
+    .afs-live { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 16px; }
+    .afs-live-progress { grid-column: 1 / -1; order: 3; }
+    .afs-live > .btn { grid-column: 1 / -1; order: 4; }
+    .afs-q { width: auto; }
+  }
+  /* Card layout comes from .adm-cards (admin.css); these are the list's own adjustments. */
+  @media (max-width: 760px) {
+    .afs-table > tbody > tr > td { padding: 0; }
+    .afs-table td[data-label="Đã bán"] { grid-column: 1 / -1; }
+    .afs-table > tbody > tr.afs-row-live { background: #fffafa; }
+    .afs-table > tbody > tr.afs-detail-row { display: block; padding: 0 12px 14px; border-top: 0; background: var(--surface-2); }
+    .afs-table > tbody > tr.afs-detail-row > td { display: block; padding: 0; }
+    .afs-detail .data-table { min-width: 640px; }
+  }
+}

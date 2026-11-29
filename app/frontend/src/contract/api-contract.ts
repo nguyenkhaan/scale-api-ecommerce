@@ -606,6 +606,8 @@ export interface components {
             /** Format: int64 */
             regular_price: number;
             active: boolean;
+            /** @description Số lượng tối đa của SKU trong một đơn */
+            max_quantity_per_order?: number;
             current_offer?: components["schemas"]["CurrentOffer"] | null;
         };
         CurrentOffer: {
@@ -678,6 +680,22 @@ export interface components {
              * @description Giá tham khảo hiện tại theo nguồn giá của dòng; giá có thẩm quyền chỉ có ở preview/checkout.
              */
             readonly reference_unit_price: number;
+            /** Format: uuid */
+            readonly product_id?: string;
+            readonly image_url?: string | null;
+            readonly sku_attributes?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: int64
+             * @description Giá thường hiện tại, để hiện giá gạch và mức giảm
+             */
+            readonly regular_price?: number;
+            /** @description Tên chương trình của dòng flash sale; null với dòng giá thường */
+            readonly campaign_name?: string | null;
+            readonly sale_ends_at?: string | null;
+            /** @description Giới hạn mua mỗi tài khoản của suất sale; null với dòng giá thường */
+            readonly purchase_limit?: number | null;
         };
         Cart: {
             /** Format: uuid */
@@ -750,6 +768,8 @@ export interface components {
             subtotal: number;
             /** @enum {string} */
             price_source: "regular" | "flash_sale";
+            /** @description Ảnh minh họa để hiển thị; hiện lấy ảnh đang dùng của sản phẩm, sẽ là bản chụp khi có cột order_items.product_image_url */
+            readonly product_image_url?: string | null;
         };
         Order: {
             /** Format: uuid */
@@ -861,7 +881,10 @@ export interface components {
             category_id?: string;
             name: string;
             description?: string;
-            /** Format: uri */
+            /**
+             * Format: uri-reference
+             * @description URL tuyệt đối hoặc đường dẫn gốc của site như /img/products/headphones.svg
+             */
             image_url?: string;
             skus: components["schemas"]["CreateSkuInput"][];
         };
@@ -987,6 +1010,22 @@ export interface components {
             /** Format: int64 */
             quota_total: number;
             purchase_limit: number;
+            /**
+             * Format: uuid
+             * @description Sản phẩm chứa SKU
+             */
+            product_id: string;
+            image_url: string | null;
+            /**
+             * Format: int64
+             * @description Suất đã bán (đơn đã xác nhận), chỉ để hiển thị "Đã bán X/Y suất"
+             */
+            quota_sold: number;
+            /**
+             * Format: int64
+             * @description Suất còn mở = quota_total − đã bán − đang giữ bởi đơn chờ thanh toán; chỉ để hiển thị "còn N suất", checkout luôn kiểm lại dưới khóa
+             */
+            quota_remaining: number;
         };
         FlashSalePage: {
             items: components["schemas"]["FlashSale"][];

@@ -1,45 +1,58 @@
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
-const links = [
-  { to: '/admin', label: 'Tổng quan', end: true },
-  { to: '/admin/products', label: 'Sản phẩm và SKU', end: false },
-  { to: '/admin/flash-sales', label: 'Quản lý Flash Sale', end: false },
-  { to: '/admin/payment-simulator', label: 'Mô phỏng thanh toán', end: false },
+import { Icon, type IconName } from '@/components/common/Icon'
+
+import { Logo } from './Logo'
+
+type NavItem = { to: string; label: string; icon: IconName; end: boolean }
+
+const sections: { title: string; links: NavItem[] }[] = [
+  {
+    title: 'Bán hàng',
+    links: [
+      { to: '/admin', label: 'Tổng quan', icon: 'list', end: true },
+      { to: '/admin/products', label: 'Sản phẩm', icon: 'box', end: false },
+      { to: '/admin/flash-sales', label: 'Flash sale', icon: 'zap', end: false },
+    ],
+  },
+  {
+    title: 'Vận hành',
+    links: [{ to: '/admin/payment-simulator', label: 'Mô phỏng thanh toán', icon: 'card', end: false }],
+  },
 ]
 
-function linkClass(active: boolean) {
-  return `flex min-h-11 items-center border-l-2 px-4 text-sm font-semibold ${active ? 'border-[var(--ss-color-primary)] bg-red-50 text-[var(--ss-color-primary-strong)]' : 'border-transparent text-[var(--ss-color-muted)] hover:bg-[var(--ss-color-app-bg)] hover:text-[var(--ss-color-text)]'}`
-}
-
 export function AdminSidebar() {
-  const location = useLocation()
+  const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
 
   return (
-    <aside className="w-full shrink-0 border-b border-[var(--ss-color-border)] bg-[var(--ss-color-surface)] md:min-h-screen md:w-60 md:border-b-0 md:border-r">
-      <div className="flex min-h-14 items-center justify-between px-4 md:px-5">
-        <NavLink to="/admin" className="font-bold tracking-tight text-[var(--ss-color-text)]">SaleScale Admin</NavLink>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls="admin-navigation"
-          onClick={() => setOpen((value) => !value)}
-          className="min-h-11 min-w-11 border border-[var(--ss-color-input-border)] px-2 text-sm font-semibold md:hidden"
-        >
+    <nav className="admin-nav" aria-label="Admin navigation" data-open={open}>
+      <div className="admin-nav-head">
+        <Logo subtitle="Quản trị" to="/admin" />
+        <button type="button" className="btn btn-sm admin-menu-toggle" aria-expanded={open} aria-controls="admin-navigation" onClick={() => setOpen((value) => !value)}>
           Menu
         </button>
       </div>
-      <nav id="admin-navigation" aria-label="Admin navigation" className={`${open ? 'block' : 'hidden md:block'} border-t border-[var(--ss-color-border)] py-2 md:border-t-0`}>
-        {links.map((link) => {
-          const active = link.end ? location.pathname === link.to : location.pathname.startsWith(link.to)
-          return (
-            <NavLink key={link.to} to={link.to} end={link.end} className={() => linkClass(active)}>
-              {link.label}
-            </NavLink>
-          )
-        })}
-      </nav>
-    </aside>
+      <div id="admin-navigation" className="contents">
+        {sections.map((section) => (
+          <div key={section.title} className="nav-sec">
+            <h2>{section.title}</h2>
+            {section.links.map((link) => {
+              const active = link.end ? pathname === link.to : pathname.startsWith(link.to)
+              return (
+                <NavLink key={link.to} to={link.to} end={link.end} className="nav-link" aria-current={active ? 'page' : undefined} onClick={() => setOpen(false)}>
+                  <Icon name={link.icon} />{link.label}
+                </NavLink>
+              )
+            })}
+          </div>
+        ))}
+        <div className="nav-foot">
+          <NavLink to="/"><Icon name="ext" />Xem trang khách hàng</NavLink>
+          <span>Thời gian theo giờ hệ thống</span>
+        </div>
+      </div>
+    </nav>
   )
 }

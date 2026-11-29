@@ -1,6 +1,8 @@
-import { Button, PriceBlock, StatusBadge, Surface } from '@/components/common'
+import { Button, StatusBadge } from '@/components/common'
+import { QuotaBar } from '@/features/flashsale/components/QuotaBar'
 import type { FlashSaleCampaign } from '@/features/flashsale/flashsale.type'
-import { formatDateTime } from '@/lib/format'
+import { discountPercent } from '@/features/flashsale/flashsale.view'
+import { formatDateTime, formatVND } from '@/lib/format'
 import { adminActionLabels, adminActionsFor, type AdminAction } from '../admin-flashsale.logic'
 
 type Props = {
@@ -16,50 +18,52 @@ const actionVariant: Record<AdminAction, 'primary' | 'secondary' | 'danger' | 'g
   stop: 'danger',
 }
 
+/** A campaign's detail, shown when its list row is expanded: lifecycle actions, then a line-only table of its SKUs. */
 export function AdminCampaignCard({ campaign, busy, onAction }: Props) {
   const actions = adminActionsFor(campaign.status)
   return (
-    <li>
-      <Surface as="article" className="p-4 sm:p-5">
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+    <article className="afs-detail">
+      <div className="panel-head flex-wrap">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-lg font-semibold text-[var(--ss-color-text)]">{campaign.name}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="panel-title">{campaign.name}</h3>
             <StatusBadge domain="flashSale" value={campaign.status} audience="admin" />
           </div>
-          <p className="mt-1 text-xs text-[var(--ss-color-muted)]">
-            Thời gian: {formatDateTime(campaign.starts_at)} — {formatDateTime(campaign.ends_at)}
-          </p>
+          <p className="m-0 mt-1 text-xs text-[var(--muted)]">Thời gian: {formatDateTime(campaign.starts_at)} — {formatDateTime(campaign.ends_at)}</p>
         </div>
-
         <div className="flex flex-wrap items-center gap-2">
-          {actions.length === 0 && <span className="text-xs text-[var(--ss-color-muted)]">Chỉ xem</span>}
+          {actions.length === 0 && <span className="text-xs text-[var(--muted)]">Chỉ xem</span>}
           {actions.map((action) => (
-            <Button
-              key={action}
-              variant={actionVariant[action]}
-              disabled={busy}
-              onClick={() => onAction(action)}
-            >
+            <Button key={action} variant={actionVariant[action]} className="btn-sm" disabled={busy} onClick={() => onAction(action)}>
               {adminActionLabels[action]}
             </Button>
           ))}
         </div>
       </div>
-
-      <ul className="mt-3 divide-y divide-[var(--ss-color-border)] border-t border-[var(--ss-color-border)] text-xs text-[var(--ss-color-text)]">
-        {campaign.items.map((item) => (
-          <li key={item.id} className="py-2">
-            <span className="font-semibold">{item.product_name}</span>{' '}
-            <span className="font-mono text-[var(--ss-color-muted)]">({item.sku_code})</span>
-            <span className="mt-1 block">
-              <PriceBlock regularPrice={item.regular_price} effectivePrice={item.sale_price} source="flash_sale" compact />
-              <span className="mt-1 block text-[var(--ss-color-muted)]">Suất {item.quota_total} · tối đa {item.purchase_limit}/khách</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      </Surface>
-    </li>
+      <div className="overflow-x-auto">
+        <table className="data-table">
+          <thead>
+            <tr><th scope="col">Sản phẩm</th><th scope="col">Giá sale</th><th scope="col">Suất</th><th scope="col">Giới hạn</th></tr>
+          </thead>
+          <tbody>
+            {campaign.items.map((item) => {
+              const percent = discountPercent(item.sale_price, item.regular_price)
+              return (
+                <tr key={item.id}>
+                  <td><b className="font-medium">{item.product_name}</b><span className="num block text-xs text-[var(--muted)]">{item.sku_code}</span></td>
+                  <td className="whitespace-nowrap">
+                    <span className="price text-sm">{formatVND(item.sale_price)}</span>{' '}
+                    <del className="price-old">{formatVND(item.regular_price)}</del>
+                    {percent > 0 && <span className="discount ml-1">-{percent}%</span>}
+                  </td>
+                  <td className="min-w-44"><QuotaBar item={item} /></td>
+                  <td className="whitespace-nowrap">Tối đa {item.purchase_limit}/khách</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </article>
   )
 }

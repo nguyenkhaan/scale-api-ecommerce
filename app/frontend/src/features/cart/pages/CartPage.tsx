@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom'
 
-import { Alert, FeedbackState, Surface } from '@/components/common'
+import { Alert, FeedbackState } from '@/components/common'
+import { cartGroups } from '@/features/cart/cart.view'
+import { formatClock } from '@/lib/format'
+import { Icon } from '@/components/common/Icon'
 import { CartLineItem } from '@/features/cart/components/CartLineItem'
 import { CheckoutPreviewPanel } from '@/features/cart/components/CheckoutPreviewPanel'
 import { useCart, useCheckoutPreview, type CartState, type CheckoutPreviewState } from '@/features/cart/cart.hook'
-import type { LineError as CartLineError } from '@/features/cart/cart.type'
+import type { CartItem, LineError as CartLineError } from '@/features/cart/cart.type'
 import { usePlaceOrder } from '@/features/checkout/checkout.hook'
 import type { PlaceOrderState } from '@/features/checkout/components/PlaceOrderSection'
 
@@ -31,88 +34,88 @@ export type CartPageViewProps = {
 
 export function CartPageView({ cart, checkout, placeOrder }: CartPageViewProps) {
   const { items, selectedItems } = cart
+  const isSelected = (item: CartItem) => selectedItems.some((selected) => selected.id === item.id)
+  // Selecting a group selects every line of it; clearing it clears them all.
+  const toggleGroup = (lines: CartItem[]) => {
+    const allSelected = lines.every(isSelected)
+    for (const line of lines) if (isSelected(line) === allSelected) cart.toggle(line.id)
+  }
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ss-color-border)] pb-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--ss-color-text)]">Giỏ hàng của bạn</h1>
-          <p className="mt-1 text-sm text-[var(--ss-color-muted)]">
-            {items.length}/{maxSkus} mặt hàng (SKU)
-          </p>
-        </div>
-        <Link to="/flash-sales" className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--ss-color-primary-strong)] hover:underline">
-          Tiếp tục săn Flash Sale
-        </Link>
+    <>
+      <div className="cart-title">
+        <h1>Giỏ hàng</h1>
+        <span className="muted">{items.length}/{maxSkus} sản phẩm</span>
+        {items.length === 0 && <Link className="link-more" to="/flash-sales">Tiếp tục săn Flash Sale<Icon name="chevron" /></Link>}
       </div>
 
-      <Alert tone="info" className="mt-4">
-        Giỏ hàng không giữ tồn kho và không khóa giá. Giá chính thức được tính ở bước xem trước thanh toán.
-      </Alert>
+      <div className="notice notice-info mb-3">
+        <Icon name="lock" />
+        <span>Sản phẩm trong giỏ <b>chưa được giữ</b>. Hàng và suất flash sale chỉ được giữ khi bạn đặt đơn thành công; giá có thể thay đổi trước bước đó.</span>
+      </div>
 
-      {cart.loading && (
-        <div className="mt-6"><FeedbackState kind="loading" title="Đang tải giỏ hàng của bạn" message="Vui lòng chờ trong giây lát." /></div>
-      )}
+      {cart.loading && <FeedbackState kind="loading" title="Đang tải giỏ hàng của bạn" message="Vui lòng chờ trong giây lát." />}
 
       {cart.loadError && (
-        <div className="mt-4">
-          <FeedbackState kind="error" title="Không thể tải giỏ hàng" message={cart.loadError} action={{ label: 'Tải lại giỏ hàng', onClick: () => void cart.reload() }} />
-        </div>
+        <FeedbackState kind="error" title="Không thể tải giỏ hàng" message={cart.loadError} action={{ label: 'Tải lại giỏ hàng', onClick: () => void cart.reload() }} />
       )}
 
-      {cart.notice && <div className="mt-4"><Alert tone={cart.notice.kind === 'error' ? 'danger' : 'success'}>{cart.notice.text}</Alert></div>}
+      {cart.notice && <Alert tone={cart.notice.kind === 'error' ? 'danger' : 'success'} className="mb-3">{cart.notice.text}</Alert>}
 
       {!cart.loading && !cart.loadError && items.length === 0 && (
-        <div className="mt-6">
-          <FeedbackState kind="empty" title="Giỏ hàng đang trống." message="Hãy thêm sản phẩm từ Flash Sale hoặc danh sách sản phẩm.">
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link to="/flash-sales" className="inline-flex min-h-11 items-center rounded-[var(--ss-radius-control)] bg-[var(--ss-color-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--ss-color-primary-strong)]">
-              Khám phá Flash Sale
-            </Link>
-            <Link to="/products" className="inline-flex min-h-11 items-center rounded-[var(--ss-radius-control)] border border-[var(--ss-color-input-border)] px-4 py-2 text-sm font-semibold text-[var(--ss-color-text)] hover:bg-[var(--ss-color-app-bg)]">
-              Xem sản phẩm
-            </Link>
+        <FeedbackState kind="empty" title="Giỏ hàng đang trống." message="Hãy thêm sản phẩm từ Flash Sale hoặc danh sách sản phẩm.">
+          <div className="mt-2 flex flex-wrap justify-center gap-3">
+            <Link to="/flash-sales" className="btn btn-primary">Khám phá Flash Sale</Link>
+            <Link to="/products" className="btn">Xem sản phẩm</Link>
           </div>
-          </FeedbackState>
-        </div>
+        </FeedbackState>
       )}
 
       {items.length > 0 && (
-        <div className="mt-6 grid gap-8 lg:grid-cols-3">
-          <div className="space-y-4 lg:col-span-2">
-            <Surface as="section" className="flex items-center justify-between px-4 py-2">
-              <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-[var(--ss-color-text)]">
-                <input
-                  type="checkbox"
-                  checked={selectedItems.length === items.length}
-                  onChange={cart.toggleAll}
-                  className="size-4"
-                />
-                Chọn tất cả ({items.length})
+        <div className="cart-wrap">
+          <div className="cart-main">
+            <div className="panel cart-cols">
+              <label className="col-span-2">
+                <input type="checkbox" className="check" checked={selectedItems.length === items.length} onChange={cart.toggleAll} />
+                <span>Tất cả ({items.length} sản phẩm)</span>
               </label>
-              <span className="text-xs text-[var(--ss-color-muted)]">Tối đa {maxSkus} SKU</span>
-            </Surface>
-
-            <ul className="space-y-3">
-              {items.map((item) => (
-                <CartLineItem
-                  key={item.id}
-                  item={item}
-                  selected={selectedItems.some((selected) => selected.id === item.id)}
-                  busy={cart.busySku === item.sku_id}
-                  problem={cart.lineProblems[item.sku_id]}
-                  onToggle={() => cart.toggle(item.id)}
-                  onQuantity={(quantity) => void cart.changeQuantity(item, quantity)}
-                  onRemove={() => void cart.remove(item)}
-                  onSwitchToRegular={() => void cart.switchToRegular(item)}
-                />
-              ))}
-            </ul>
+              <span>Đơn giá</span><span>Số lượng</span><span>Thành tiền</span><span />
+            </div>
+            {cartGroups(items).map((group) => {
+              const lines = group.items
+              const sale = group.source === 'flash_sale'
+              return (
+                <section key={group.key} className="panel" aria-label={group.title}>
+                  <div className={`cart-group-head${sale ? ' sale' : ''}`}>
+                    <input type="checkbox" className="check" checked={lines.every(isSelected)} onChange={() => toggleGroup(lines)} aria-label={`Chọn nhóm ${group.title}`} />
+                    {sale && <Icon name="bolt" />}
+                    <span className="group-title">{group.title}</span>
+                    {sale && group.endsAt && <span className="badge badge-sale-soft">Kết thúc {formatClock(group.endsAt)}</span>}
+                    {sale && <span className="clock-note"><Icon name="info" />Theo giờ hệ thống</span>}
+                  </div>
+                  <ul className="cart-lines">
+                    {lines.map((item) => (
+                      <CartLineItem
+                        key={item.id}
+                        item={item}
+                        selected={isSelected(item)}
+                        busy={cart.busySku === item.sku_id}
+                        problem={cart.lineProblems[item.sku_id]}
+                        onToggle={() => cart.toggle(item.id)}
+                        onQuantity={(quantity) => void cart.changeQuantity(item, quantity)}
+                        onRemove={() => void cart.remove(item)}
+                        onSwitchToRegular={() => void cart.switchToRegular(item)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              )
+            })}
           </div>
 
-          <div className="lg:col-span-1">
+          <div className="cart-aside">
             <CheckoutPreviewPanel
-              selectedCount={selectedItems.length}
+              selectedItems={selectedItems}
               items={items}
               preview={checkout.preview}
               changes={checkout.changes}
@@ -126,6 +129,6 @@ export function CartPageView({ cart, checkout, placeOrder }: CartPageViewProps) 
           </div>
         </div>
       )}
-    </div>
+    </>
   )
 }

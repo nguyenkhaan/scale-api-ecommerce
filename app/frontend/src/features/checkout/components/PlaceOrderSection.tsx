@@ -22,8 +22,8 @@ type Props = { state: PlaceOrderState }
 
 export function PlaceOrderSection({ state }: Props) {
   return (
-    <Surface as="section" className="mt-4 p-4 sm:p-5" aria-label="Đặt hàng">
-      <h3 className="text-base font-semibold text-[var(--ss-color-text)]">Thông tin nhận hàng</h3>
+    <Surface as="section" className="p-4" aria-label="Đặt hàng">
+      <h3 className="m-0 text-base font-semibold text-[var(--ink)]">Thông tin nhận hàng</h3>
       <div className="mt-4">
         <RecipientForm
           value={state.recipient}
@@ -47,7 +47,7 @@ export function PlaceOrderSection({ state }: Props) {
       )}
 
       {!state.outcome || state.outcome.kind === 'price_changed' || state.outcome.kind === 'cart_changed' ? (
-        <Button className="mt-4 w-full" disabled={state.submitting} onClick={() => void state.submit()}>
+        <Button variant="sale" className="btn-lg btn-block mt-4" disabled={state.submitting} onClick={() => void state.submit()}>
           {state.submitting ? 'Đang đặt hàng…' : 'Đặt hàng'}
         </Button>
       ) : null}

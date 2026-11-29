@@ -1,65 +1,57 @@
-import { useId, useState } from 'react'
-
-import { Button, PriceBlock, QuantityStepper, Surface } from '@/components/common'
 import { Link } from 'react-router-dom'
+
+import { Icon } from '@/components/common/Icon'
+import { ProductImage } from '@/components/common/ProductImage'
 import { activeSkus } from '@/features/catalog/catalog.hook'
+import { cardPrice } from '@/features/catalog/catalog.view'
 import type { CatalogProduct } from '@/features/catalog/catalog.type'
-import { formatVND } from '@/lib/format'
+import { formatClock, formatVND, relativeDay } from '@/lib/format'
 
 type Props = {
   product: CatalogProduct
-  busy: boolean
-  onAdd: (skuId: string, amount: number, productName: string) => void
+  categoryName?: string
 }
 
-const maxAmount = 99
-
-export function ProductCard({ product, busy, onAdd }: Props) {
-  const skus = activeSkus(product)
-  const [skuId, setSkuId] = useState(skus[0]?.id ?? '')
-  const [amount, setAmount] = useState(1)
-  const uid = useId()
-  const selected = skus.find((sku) => sku.id === skuId)
-  const validAmount = Number.isInteger(amount) && amount >= 1 && amount <= maxAmount
-
+/** Dense v2 product card. The whole card opens the product page, where the customer picks a SKU and price source. */
+export function ProductCard({ product, categoryName }: Props) {
+  const price = cardPrice(product)
+  const variants = activeSkus(product).length
   return (
     <li>
-      <Surface as="article" className="flex h-full flex-col justify-between p-4">
-        <div>
-          <h2 className="break-words text-base font-semibold text-[var(--ss-color-text)]"><Link to={`/products/${product.id}`} className="hover:underline">{product.name}</Link></h2>
-        {selected ? (
-          <div className="mt-2"><PriceBlock regularPrice={selected.regular_price} effectivePrice={selected.regular_price} source="regular" compact /></div>
-        ) : (
-          <p className="mt-2 text-sm text-[var(--ss-color-muted)]">Hiện chưa có SKU nào đang bán.</p>
-        )}
+      <Link className="card" to={`/products/${product.id}`}>
+        <div className="thumb">
+          <ProductImage src={product.image_url} />
+          {price && price.discount > 0 && <span className="badge badge-sale">-{price.discount}%</span>}
         </div>
-
-        {selected && (
-          <div className="mt-4 space-y-3">
-            <div>
-              <label htmlFor={`${uid}-sku`} className="block text-xs font-semibold text-[var(--ss-color-text)]">
-                Phiên bản (SKU)
-              </label>
-              <select
-                id={`${uid}-sku`}
-                value={skuId}
-                onChange={(event) => setSkuId(event.target.value)}
-                className="mt-1 min-h-10 w-full rounded-[var(--ss-radius-control)] border border-[var(--ss-color-input-border)] bg-white px-2 text-sm"
-              >
-                {skus.map((sku) => (
-                  <option key={sku.id} value={sku.id}>
-                    {sku.code} — {formatVND(sku.regular_price)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <QuantityStepper value={amount} min={1} max={maxAmount} busy={busy} label={`Số lượng ${product.name}`} onChange={setAmount} />
-            <Button loading={busy} disabled={!validAmount} onClick={() => onAdd(selected.id, amount, product.name)} className="w-full">
-              Thêm vào giỏ
-            </Button>
+        <div className="card-body">
+          <div className="card-tags">
+            {price?.onSale && <span className="badge badge-sale-soft"><Icon name="bolt" className="size-3" />Flash sale</span>}
           </div>
-        )}
-      </Surface>
+          {categoryName && <span className="card-meta">{categoryName}</span>}
+          <h3 className="card-name">{product.name}</h3>
+          {price ? (
+            <>
+              <div className="price-row">
+                <span className={price.onSale ? 'price' : 'price price-plain'}>
+                  {price.onSale && <span className="sr-only">Giá flash sale </span>}
+                  {formatVND(price.price)}
+                </span>
+                {price.discount > 0 && <span className="discount">-{price.discount}%</span>}
+              </div>
+              {price.onSale && price.regularPrice !== price.price
+                ? <span className="price-old"><span className="sr-only">Giá thường </span>{formatVND(price.regularPrice)}</span>
+                : <span className="price-old invisible" aria-hidden="true">.</span>}
+            </>
+          ) : (
+            <p className="m-0 text-xs text-[var(--muted)]">Hiện chưa có phân loại nào đang bán.</p>
+          )}
+          <div className={`card-foot${price?.onSale ? ' live' : ''}`}>
+            {price?.onSale && price.endsAt
+              ? <><Icon name="clock" />Kết thúc {formatClock(price.endsAt)} {relativeDay(price.endsAt)}</>
+              : variants > 1 ? `${variants} phân loại` : 'Giá thường'}
+          </div>
+        </div>
+      </Link>
     </li>
   )
 }
