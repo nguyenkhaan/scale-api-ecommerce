@@ -1,5 +1,10 @@
 package cart
 
+import (
+	"encoding/json"
+	"time"
+)
+
 // UpsertCartItemRequest sets the absolute quantity of one SKU line.
 type UpsertCartItemRequest struct {
 	Quantity        int     `json:"quantity"`
@@ -19,6 +24,16 @@ type CartItemResponse struct {
 	ProductName        string  `json:"product_name" gorm:"column:product_name"`
 	SKUCode            string  `json:"sku_code" gorm:"column:sku_code"`
 	ReferenceUnitPrice int64   `json:"reference_unit_price" gorm:"column:reference_unit_price"`
+	// Display-only context for the cart screen; preview and checkout re-quote every line under lock.
+	ProductID     string          `json:"product_id" gorm:"column:product_id"`
+	ImageURL      *string         `json:"image_url" gorm:"column:image_url"`
+	SKUAttributes json.RawMessage `json:"sku_attributes" gorm:"-"`
+	// SKUAttributesText receives the jsonb column as text; loadCartView copies it into SKUAttributes.
+	SKUAttributesText string     `json:"-" gorm:"column:sku_attributes"`
+	RegularPrice      int64      `json:"regular_price" gorm:"column:regular_price"`
+	CampaignName      *string    `json:"campaign_name" gorm:"column:campaign_name"`
+	SaleEndsAt        *time.Time `json:"sale_ends_at" gorm:"column:sale_ends_at"`
+	PurchaseLimit     *int       `json:"purchase_limit" gorm:"column:purchase_limit"`
 }
 
 type CartResponse struct {

@@ -26,6 +26,10 @@ type SKUResponse struct {
 	Attributes   json.RawMessage `json:"attributes"`
 	RegularPrice int64           `json:"regular_price"`
 	Active       bool            `json:"active"`
+	// MaxQuantityPerOrder lets the admin form show the stored per-order cap before editing it.
+	MaxQuantityPerOrder int `json:"max_quantity_per_order"`
+	// CurrentOffer is filled on public reads only; admin responses omit it.
+	CurrentOffer *CurrentOfferResponse `json:"current_offer,omitempty"`
 }
 
 type ProductResponse struct {
@@ -336,9 +340,19 @@ func validateOptionalURL(value *string, field string) []problem.Violation {
 		return nil
 	}
 	trimmed := strings.TrimSpace(*value)
+	if trimmed == "" || strings.Contains(trimmed, `\`) {
+		return []problem.Violation{{Field: field, Reason: "must be an http(s) URL or a root-relative path"}}
+	}
 	parsed, err := url.ParseRequestURI(trimmed)
-	if trimmed == "" || err != nil || !parsed.IsAbs() {
-		return []problem.Violation{{Field: field, Reason: "must be an absolute URI"}}
+	if err != nil {
+		return []problem.Violation{{Field: field, Reason: "must be an http(s) URL or a root-relative path"}}
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	httpURL := (scheme == "http" || scheme == "https") && parsed.Host != ""
+	// A root-relative path ("/img/x.svg") is an image the frontend serves itself, on whatever origin it runs.
+	rootRelative := parsed.Scheme == "" && strings.HasPrefix(trimmed, "/") && !strings.HasPrefix(trimmed, "//") && parsed.Host == ""
+	if !httpURL && !rootRelative {
+		return []problem.Violation{{Field: field, Reason: "must be an http(s) URL or a root-relative path"}}
 	}
 	*value = trimmed
 	return nil
@@ -373,10 +387,11 @@ func newProductResponse(product model.Product, skus []model.SKU) ProductResponse
 
 func newSKUResponse(sku model.SKU) SKUResponse {
 	return SKUResponse{
-		ID:           sku.ID,
-		Code:         sku.Code,
-		Attributes:   sku.Attributes,
-		RegularPrice: sku.RegularPrice,
-		Active:       sku.Status == model.SKUStatusActive,
+		ID:                  sku.ID,
+		Code:                sku.Code,
+		Attributes:          sku.Attributes,
+		RegularPrice:        sku.RegularPrice,
+		Active:              sku.Status == model.SKUStatusActive,
+		MaxQuantityPerOrder: sku.MaxQuantityPerOrder,
 	}
 }

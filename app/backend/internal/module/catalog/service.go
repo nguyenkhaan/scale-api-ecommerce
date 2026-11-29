@@ -84,7 +84,11 @@ func (service *Service) GetPublicProduct(
 		return ProductResponse{}, ErrProductNotFound
 	}
 
-	return newProductResponse(product, skus), nil
+	responses := []ProductResponse{newProductResponse(product, skus)}
+	if err := attachCurrentOffers(database, responses); err != nil {
+		return ProductResponse{}, err
+	}
+	return responses[0], nil
 }
 
 func (service *Service) ListPublicProducts(
@@ -176,6 +180,9 @@ func (service *Service) ListPublicProducts(
 	}
 	for _, product := range products {
 		page.Items = append(page.Items, newProductResponse(product, skusByProduct[product.ID]))
+	}
+	if err := attachCurrentOffers(service.database.WithContext(ctx), page.Items); err != nil {
+		return ProductPageResponse{}, err
 	}
 
 	return page, nil

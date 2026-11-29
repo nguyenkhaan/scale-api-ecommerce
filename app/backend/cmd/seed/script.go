@@ -106,10 +106,13 @@ type inventoryAdjustmentFixture struct {
 	Reason       string `json:"reason"`
 }
 
+// flashSaleCampaignFixture times a campaign relative to the seed run, so a reseed always yields a live sale.
 type flashSaleCampaignFixture struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Status string `json:"status"`
+	ID              string `json:"id"`
+	Name            string `json:"name"`
+	Status          string `json:"status"`
+	StartsInMinutes int    `json:"starts_in_minutes"`
+	DurationMinutes int    `json:"duration_minutes"`
 }
 
 type flashSaleItemFixture struct {
@@ -161,19 +164,26 @@ func validateFixture(data fixture) error {
 	for name, count := range map[string]int{
 		"sessions":                  len(data.Sessions),
 		"login_throttles":           len(data.LoginThrottles),
-		"categories":                len(data.Categories),
-		"products":                  len(data.Products),
-		"skus":                      len(data.SKUs),
-		"inventories":               len(data.Inventories),
-		"inventory_adjustments":     len(data.InventoryAdjustments),
-		"flash_sale_campaigns":      len(data.FlashSaleCampaigns),
-		"flash_sale_items":          len(data.FlashSaleItems),
 		"flash_sale_customer_usage": len(data.FlashSaleCustomerUsage),
 		"carts":                     len(data.Carts),
 		"cart_items":                len(data.CartItems),
 	} {
 		if err := validateFixtureCount(name, count, fixtureRecordCount); err != nil {
 			return err
+		}
+	}
+	// The demo catalog is larger so the storefront looks like a real shop; it still needs every case above.
+	for name, count := range map[string]int{
+		"categories":            len(data.Categories),
+		"products":              len(data.Products),
+		"skus":                  len(data.SKUs),
+		"inventories":           len(data.Inventories),
+		"inventory_adjustments": len(data.InventoryAdjustments),
+		"flash_sale_campaigns":  len(data.FlashSaleCampaigns),
+		"flash_sale_items":      len(data.FlashSaleItems),
+	} {
+		if count < fixtureRecordCount {
+			return fmt.Errorf("%s count = %d, want at least %d", name, count, fixtureRecordCount)
 		}
 	}
 
@@ -314,14 +324,20 @@ func validateFixture(data fixture) error {
 	}
 
 	campaigns := make(map[string]struct{}, len(data.FlashSaleCampaigns))
+	campaignStatus := make(map[string]string, len(data.FlashSaleCampaigns))
 	for _, campaign := range data.FlashSaleCampaigns {
 		if err := addUUID(campaigns, "flash sale campaign", campaign.ID); err != nil {
 			return err
 		}
-		if strings.TrimSpace(campaign.Name) == "" || campaign.Status != "draft" {
+		validStatus := campaign.Status == "draft" || campaign.Status == "scheduled" || campaign.Status == "stopped"
+		if strings.TrimSpace(campaign.Name) == "" || !validStatus || campaign.DurationMinutes <= 0 {
 			return fmt.Errorf("invalid flash sale campaign %q", campaign.ID)
 		}
+		campaignStatus[campaign.ID] = campaign.Status
 	}
+	// A SKU may sit in many drafts but in one non-draft campaign only, which keeps schedules from overlapping
+	// (PRD §7.1) without comparing time ranges.
+	scheduledSKUs := make(map[string]struct{}, len(data.FlashSaleItems))
 	items := make(map[string]flashSaleItemFixture, len(data.FlashSaleItems))
 	campaignSKUs := make(map[string]struct{}, len(data.FlashSaleItems))
 	for _, item := range data.FlashSaleItems {
@@ -338,11 +354,21 @@ func validateFixture(data fixture) error {
 		if _, exists := items[item.ID]; exists {
 			return fmt.Errorf("duplicate flash sale item id %q", item.ID)
 		}
+		// refuseHeldFixtureStock locks fixture inventories, so a sale SKU without one would escape the guard.
+		if _, ok := inventories[item.SKUID]; !ok {
+			return fmt.Errorf("flash sale item %q has no fixture inventory", item.ID)
+		}
 		campaignSKU := item.CampaignID + "\x00" + item.SKUID
 		if _, exists := campaignSKUs[campaignSKU]; exists {
 			return fmt.Errorf("duplicate flash sale item for campaign and sku %q", item.ID)
 		}
 		campaignSKUs[campaignSKU] = struct{}{}
+		if campaignStatus[item.CampaignID] != "draft" {
+			if _, exists := scheduledSKUs[item.SKUID]; exists {
+				return fmt.Errorf("sku %q is in more than one non-draft flash sale campaign", item.SKUID)
+			}
+			scheduledSKUs[item.SKUID] = struct{}{}
+		}
 		items[item.ID] = item
 	}
 	usageKeys := make(map[string]struct{}, len(data.FlashSaleCustomerUsage))
@@ -504,6 +530,9 @@ func seed(ctx context.Context, database *gorm.DB, data fixture) error {
 	}
 
 	return database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
+		if err := refuseHeldFixtureStock(transaction, data); err != nil {
+			return err
+		}
 		for _, user := range data.Users {
 			if err := execute(transaction, `
 				INSERT INTO users (id, email, email_normalized, password_hash, role, status)
@@ -603,10 +632,12 @@ func seed(ctx context.Context, database *gorm.DB, data fixture) error {
 		for _, campaign := range data.FlashSaleCampaigns {
 			if err := execute(transaction, `
 				INSERT INTO flash_sale_campaigns (id, name, status, starts_at, ends_at)
-				VALUES (?, ?, ?, CURRENT_TIMESTAMP + INTERVAL '1 day', CURRENT_TIMESTAMP + INTERVAL '2 days')
+				VALUES (?, ?, ?, date_trunc('minute', CURRENT_TIMESTAMP) + make_interval(mins => ?),
+					date_trunc('minute', CURRENT_TIMESTAMP) + make_interval(mins => ?))
 				ON CONFLICT (id) DO UPDATE SET
 					name = EXCLUDED.name, status = EXCLUDED.status, starts_at = EXCLUDED.starts_at,
-					ends_at = EXCLUDED.ends_at, updated_at = CURRENT_TIMESTAMP`, campaign.ID, campaign.Name, campaign.Status); err != nil {
+					ends_at = EXCLUDED.ends_at, updated_at = CURRENT_TIMESTAMP`, campaign.ID, campaign.Name, campaign.Status,
+				campaign.StartsInMinutes, campaign.StartsInMinutes+campaign.DurationMinutes); err != nil {
 				return fmt.Errorf("upsert flash sale campaign %q: %w", campaign.ID, err)
 			}
 		}
@@ -618,7 +649,8 @@ func seed(ctx context.Context, database *gorm.DB, data fixture) error {
 				ON CONFLICT (id) DO UPDATE SET
 					campaign_id = EXCLUDED.campaign_id, sku_id = EXCLUDED.sku_id,
 					sale_price = EXCLUDED.sale_price, quota_total = EXCLUDED.quota_total,
-					quota_reserved = EXCLUDED.quota_reserved, quota_sold = EXCLUDED.quota_sold,
+					quota_reserved = EXCLUDED.quota_reserved,
+					quota_sold = EXCLUDED.quota_sold + `+confirmedItemQuantity+`,
 					purchase_limit = EXCLUDED.purchase_limit, updated_at = CURRENT_TIMESTAMP`, item.ID, item.CampaignID, item.SKUID, item.SalePrice, item.QuotaTotal, item.QuotaReserved, item.QuotaSold, item.PurchaseLimit); err != nil {
 				return fmt.Errorf("upsert flash sale item %q: %w", item.ID, err)
 			}
@@ -629,7 +661,8 @@ func seed(ctx context.Context, database *gorm.DB, data fixture) error {
 					(flash_sale_item_id, user_id, reserved_quantity, sold_quantity)
 				VALUES (?, ?, ?, ?)
 				ON CONFLICT (flash_sale_item_id, user_id) DO UPDATE SET
-					reserved_quantity = EXCLUDED.reserved_quantity, sold_quantity = EXCLUDED.sold_quantity,
+					reserved_quantity = EXCLUDED.reserved_quantity,
+					sold_quantity = EXCLUDED.sold_quantity + `+confirmedUsageQuantity+`,
 					updated_at = CURRENT_TIMESTAMP`, usage.FlashSaleItemID, usage.UserID, usage.ReservedQuantity, usage.SoldQuantity); err != nil {
 				return fmt.Errorf("upsert flash sale customer usage %q: %w", usage.FlashSaleItemID, err)
 			}

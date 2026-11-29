@@ -23,6 +23,8 @@ type OrderItemResponse struct {
 	UnitPrice     int64           `json:"unit_price"`
 	Subtotal      int64           `json:"subtotal"`
 	PriceSource   string          `json:"price_source"`
+	// ProductImageURL is display-only: the product's current image until order lines store their own copy.
+	ProductImageURL *string `json:"product_image_url"`
 }
 
 // OrderResponse is the customer view of an order. Payable, PaymentStatus and ReconciliationRequired are
@@ -76,4 +78,6 @@ type itemRow struct {
 	UnitPrice     int64  `gorm:"column:unit_price"`
 	Subtotal      int64  `gorm:"column:subtotal"`
 	PriceSource   string `gorm:"column:price_source"`
+	// ProductImageURL is the product's current image, joined for display.
+	ProductImageURL *string `gorm:"column:product_image_url"`
 }
