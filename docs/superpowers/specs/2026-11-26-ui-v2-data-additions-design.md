@@ -247,3 +247,19 @@ ALTER TABLE users
    - Bản chụp ảnh trong đơn không đổi khi admin thay ảnh.
    - Job `sold_count` chỉ đếm đơn `confirmed`.
    - Kiểm thử tải đặt đơn không chậm đi vì có thêm cột.
+
+## 9. Đợt "Seed demo + FE" (28/11/2026)
+
+Đợt này **không có migration**: chưa tạo `00013`, chưa thêm cột nào ở mục 4. Chỉ bổ sung các trường hiển thị đọc từ dữ liệu sẵn có. Các trường này đều chỉ đọc, không đổi luồng đặt đơn hay khóa.
+
+| Trường | Ở đâu | Cách lấy |
+|---|---|---|
+| `current_offer` (`flash_sale_item_id`, `price`, `starts_at`, `ends_at`, `purchase_limit`) | SKU trong danh sách và chi tiết sản phẩm công khai | Một truy vấn cho cả trang, lấy item của chương trình `scheduled` đang trong khung giờ. Checkout vẫn tự tính giá dưới khóa. |
+| `product_id`, `image_url`, `sku_attributes`, `regular_price`, `campaign_name`, `sale_ends_at`, `purchase_limit` | Dòng giỏ hàng | Cùng truy vấn giỏ hàng, thêm `LEFT JOIN` chương trình. |
+| `product_image_url` | Dòng đơn hàng | **Đọc `products.image_url` lúc truy vấn**, chưa phải bản chụp. Khi admin đổi ảnh, đơn cũ cũng đổi theo. Cột bản chụp ở mục 4.7 vẫn là đích cuối. |
+| `image_url` | Sản phẩm (admin) | Nhận thêm đường dẫn gốc `/img/...` bên cạnh URL `http(s)`, từ chối `//host`. |
+| `max_quantity_per_order` | SKU trong mọi response sản phẩm | Cột có sẵn của `skus`. Form sửa sản phẩm cần giá trị đang lưu trước khi cho sửa. |
+
+Form sản phẩm admin chỉ có **một ảnh chính** (`products.image_url`), nhập bằng URL, không tải ảnh lên. Thuộc tính và mã của SKU đã lưu chỉ hiển thị, vì API cập nhật SKU chỉ nhận giá, số lượng tối đa mỗi đơn và trạng thái bán.
+
+Giao diện hiện ẩn thương hiệu, sao đánh giá, số đã bán, gallery, bảng thông số đầy đủ, icon danh mục và tên hiển thị, cho tới khi có migration ở mục 8.

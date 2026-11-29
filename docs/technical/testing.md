@@ -36,7 +36,7 @@ Unit test không mock lại toàn bộ SQL transaction. Các bất biến dựa 
 | Contract | Parse/validate `docs/technical/api/openapi.yaml`, kiểm response/error mẫu |
 | Frontend | Framework theo Vite setup; browser acceptance ở `tests/e2e/` |
 | Load | k6 scripts ở `tests/load/` |
-| Oracle | SQL ở `tests/verification/` hoặc helper integration có version |
+| Oracle | `app/backend/internal/verification` (một query/INV, chạy trong snapshot read-only); test dùng qua `requireInvariants`, lab/benchmark dùng `go run ./cmd/verify-invariants` |
 
 Không chốt thư viện assertion/migration/container trước TECH-01. Dependency được chọn phải hỗ trợ chạy local và CI bằng một lệnh rõ ràng.
 
@@ -68,6 +68,8 @@ Sau test concurrency, chạy tối thiểu các kiểm tra:
 | INV-12 | Initial + adjustments − confirmed sold bằng `on_hand` hiện tại |
 
 Oracle chạy trong trạng thái hệ thống đã quiesce. Với worker/outbox, ghi rõ timeout chờ và báo lỗi nếu backlog chưa về điều kiện mong đợi.
+
+Test seed SKU bằng SQL không ghi ledger nên helper `lifecycleRequireInvariants` bỏ INV-12; `invariant_oracle_test.go` và `seed_order_history_test.go` chạy đủ 12 oracle trên dữ liệu có ledger. Test tự xác nhận đơn bằng `order.Finish` mà không có payment event phải loại INV-07 một cách tường minh.
 
 ## Ma trận TEST bắt buộc
 
@@ -167,6 +169,7 @@ Chạy tối thiểu ba lần mỗi cấu hình và báo trung vị cùng độ 
 
 ```bash
 cd app/backend && go test ./... -race -cover
+cd app/backend && go run ./cmd/verify-invariants
 docker compose run --rm integration-test
 k6 run tests/load/<scenario>.js
 ```

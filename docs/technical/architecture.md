@@ -243,6 +243,19 @@ Metrics tối thiểu:
 - Order transition count; expiry backlog/lag.
 - Outbox age, RabbitMQ ready/unacked/retry/DLQ và notification delivery lag ở P1.
 
+Hiện thực P0 (Prometheus, listener nội bộ riêng qua `METRICS_ADDR` / `EXPIRY_WORKER_METRICS_ADDR`, không mở trên cổng API):
+
+| Metric | Nhãn | Nội dung |
+|---|---|---|
+| `salescale_http_request_duration_seconds` | `route` (template), `method`, `status` | Latency + số request; bucket có đúng 0,5 s và 1 s |
+| `salescale_checkout_requests_total` | `outcome`, `code` | created/replayed/rejected/conflict/in_progress/error; `code` là mã lỗi ổn định |
+| `salescale_order_transitions_total` | `status`, `trigger` | Chuyển trạng thái đã commit theo payment_callback/payment_session/cancel/expiry_worker |
+| `salescale_payment_events_total` | `event_type`, `result` | Callback đã lưu: applied/duplicate/rejected/late/conflict |
+| `salescale_expiry_*` | — | scanned, lost_race, order_errors, cycle_failures, backlog, max lateness mỗi chu kỳ |
+| `go_sql_*{db_name="salescale"}` | — | Pool: open/in use/idle, wait count/duration |
+
+Lock wait, deadlock/retry và thời gian transaction chưa có metric riêng; đo ở Phase 07 cùng profiling.
+
 Không log mật khẩu, session token, cookie, callback secret, địa chỉ đầy đủ hoặc payment payload chưa lọc.
 
 ## Quyết định liên quan

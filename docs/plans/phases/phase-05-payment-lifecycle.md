@@ -6,6 +6,8 @@
 
 **Rà soát mã nguồn 26/11/2026 (nhánh `dev`):** `7/9`. Đã merge vào `dev` (PR #10). Route, `cmd/expiry-worker` và các trang FE `/orders`, `/orders/:id`, `/orders/:id/payment`, `/admin/payment-simulator` đều có. Schema checkout đã được repair bằng migration `00011`/`00012`; browser đã xác nhận hành trình catalog → giỏ → preview → đặt đơn pending → hủy ở 390×844. Metrics Prometheus và checkpoint toàn bộ `TEST-01–25` vẫn còn.
 
+**Cập nhật 28/11/2026 (nhánh `feat/phase-05-baseline`):** `8/9`. Mọi hạng mục Step 1–3 có bằng chứng, trừ checkpoint chung `TEST-01–25`: `TEST-22/23` chờ Phase 07 và race test cần chạy trên máy có gcc. OPEN-02 vẫn mở.
+
 ## Step 1 — Phiên và callback
 
 - [x] BE: một payment session/đơn; simulator tạo success/failure/delay/duplicate; callback xác thực nguồn, phiên, tiền, event ID và lưu bền vững.
@@ -26,12 +28,16 @@
 
 ## Step 3 — Baseline đúng nghiệp vụ
 
-- [ ] BE: hoàn thiện metrics order/payment/expiry, seed/reset và oracle SQL đầy đủ.
-  - Đã có: oracle SQL trong test, worker log số liệu mỗi chu kỳ. Còn lại: metrics Prometheus (cần chốt thêm dependency).
+- [x] BE: hoàn thiện metrics order/payment/expiry, seed/reset và oracle SQL đầy đủ.
+  - Oracle: `internal/verification` có một query cho mỗi `INV-01–12`, chạy trong snapshot read-only `REPEATABLE READ`; test dùng qua `requireInvariants`/`lifecycleRequireInvariants`, lab/benchmark dùng `go run ./cmd/verify-invariants` (exit 1 khi vi phạm). `test/invariant_oracle_test.go` chứng minh 12 oracle xanh sau thanh toán + hủy và bắt được dữ liệu hỏng (reserved lệch, on_hand ngoài ledger, xác nhận không có payment event, dòng flash sale thiếu usage).
+  - Metrics: `github.com/prometheus/client_golang v1.25.0`, `/metrics` chỉ trên listener nội bộ (`METRICS_ADDR`, `EXPIRY_WORKER_METRICS_ADDR`), không có trên cổng API. Có latency HTTP theo route template, checkout theo outcome/code, chuyển trạng thái đơn theo trigger (đếm sau commit), payment event theo result, chu kỳ expiry (scanned/lost race/lỗi/backlog/lateness) và pool PostgreSQL. Danh sách ở [architecture.md](../../technical/architecture.md#quan-sát); lock wait/deadlock để Phase 07.
+  - Seed: từ chối chạy khi còn đơn pending giữ hàng của SKU fixture (khóa dòng inventory trước nên kiểm tra nguyên tử); `quota_sold`/`sold_quantity` giữ đúng lịch sử đơn đã xác nhận. `test/seed_order_history_test.go`: seed → đơn giữ hàng (bị từ chối) → đơn đã thanh toán → seed lại, 12 oracle vẫn xanh.
 - [x] FE: chạy hành trình khách từ xem hàng tới kết quả đơn; kiểm trạng thái tải/lỗi.
-  - Playwright chạy catalog → giỏ → preview → đặt đơn, xác nhận trang đơn và hủy để nhả reservation; checkout pending/error/loading states có component tests. Payment simulator success/failure callback chưa nằm trong browser run lần này.
-- Live checkout đã qua sau schema repair; kiểm thử browser riêng cho payment simulator/callback vẫn là việc tiếp theo.
+  - Playwright `e2e/catalog-checkout.spec.ts` + `e2e/payment-simulator.spec.ts` (bước chung ở `e2e/support/customer-checkout.ts`): 4/4 pass trên Chrome 390×844 ngày 28/11/2026 với API thật + DB dev — catalog, đặt đơn rồi hủy, và admin gửi sự kiện simulator thành công/thất bại để trang thanh toán của khách tự cập nhật sang "Thanh toán thành công"/"Thanh toán thất bại" theo order API (`confirmed`/`payment_failed`).
 - [ ] Checkpoint: `TEST-01–25` qua trong lab, INV-01–12 không vi phạm; mới được đo E0.
+  - Đạt: mọi test backend của Phase 05 pass trong `go test ./... -count=1` (224 hàm test, PostgreSQL trên schema cô lập); `gofmt`, `go vet`, `go build` sạch. Máy hiện tại không có C compiler nên chưa chạy được `-race`; cần chạy lại `go test ./... -race` trên máy có gcc trước E0. Frontend typecheck, lint, 199 test và build đạt.
+  - Chưa thể đạt trong Phase 05: `TEST-22` (Redis down/stale) và `TEST-23` (rate limit) phụ thuộc cache và rate limit của Phase 07.
+  - Oracle trên DB dev (`go run ./cmd/verify-invariants`): INV-02/07/10/12 FAIL, toàn bộ do 64 SKU fixture test `CART-SKU-*` và usage của user `preview-*@example.com` bị test ghi thẳng vào schema public ngày 25/11/2026 (trước khi test dùng schema cô lập). Mọi đơn thật từ checkout/payment, kể cả các đơn e2e mới, đều PASS. Cần dọn các dòng này (có duyệt) trước khi dùng DB dev làm bằng chứng.
 
 **Bằng chứng checkout bổ sung 26/11/2026:** các automated checkout/oracle gates trước đó vẫn pass. Lượt này chạy repair migration tests; live schema xác nhận có `payment_sessions`, `payment_events`, `payment_reconciliations`; Playwright Chrome 390×844 nhận HTTP 201 cho place-order, mở trang pending order và hủy thành công.
 
