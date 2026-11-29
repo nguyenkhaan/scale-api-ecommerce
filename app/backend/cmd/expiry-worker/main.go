@@ -15,6 +15,7 @@ import (
 
 	"cloudian/cloudian-scale/internal/config"
 	"cloudian/cloudian-scale/internal/database"
+	"cloudian/cloudian-scale/internal/metrics"
 	"cloudian/cloudian-scale/internal/module/order"
 )
 
@@ -49,14 +50,20 @@ func run() error {
 		return err
 	}
 	defer postgres.Close()
+	metricsAddr, err := metrics.Start(stop, os.Getenv("EXPIRY_WORKER_METRICS_ADDR"), postgres.SQL())
+	if err != nil {
+		return err
+	}
 
-	slog.Info("expiry worker started", "interval", interval.String(), "batch_size", batchSize)
+	slog.Info("expiry worker started", "interval", interval.String(), "batch_size", batchSize,
+		"metrics_addr", metricsAddr)
 	for {
 		stats, err := order.ExpireDue(stop, postgres.ORM(), batchSize)
 		if stop.Err() != nil {
 			slog.Info("expiry worker stopping")
 			return nil
 		}
+		recordCycle(stats, err)
 		logCycle(stats, err)
 		// Keep draining without waiting while a pass made progress and more orders are still due.
 		if err == nil && stats.Remaining > 0 && stats.Expired > 0 {

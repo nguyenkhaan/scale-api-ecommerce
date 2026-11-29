@@ -36,6 +36,7 @@ func NewRouter(dependencies Dependencies) *gin.Engine {
 	//Bat dau khai bao router
 	router := gin.New()
 	router.Use(
+		middleware.MetricsMiddleware(),
 		corsMiddleware,
 		middleware.RequestIDMiddleware(),
 		gin.LoggerWithFormatter(middleware.RequestLogFormatter),

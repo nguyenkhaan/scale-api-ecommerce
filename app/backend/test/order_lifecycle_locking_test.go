@@ -69,6 +69,7 @@ func TestFinishConfirmLocksCartLinesBeforeInventory(t *testing.T) {
 	if transition := <-results; transition.Status != "confirmed" {
 		t.Fatalf("confirmation = %+v, want confirmed after the checkout released its locks", transition)
 	}
+	lifecycleMarkPaid(t, database, orderID)
 	lifecycleRequireInvariants(t, database)
 }
 

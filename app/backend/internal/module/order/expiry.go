@@ -40,8 +40,10 @@ func ExpireDue(ctx context.Context, db *gorm.DB, batchSize int) (ExpiryStats, er
 		return stats, errors.New("expiry batch size must be positive")
 	}
 	handled := 0
+	// Bound consecutive errors per tick so mass data corruption cannot trigger an unbounded full-table scan.
+	maxErrors := max(batchSize*10, 50)
 	var last *dueCandidate
-	for handled < batchSize {
+	for handled < batchSize && stats.Errors < maxErrors {
 		want := batchSize - handled
 		query := `SELECT id, expires_at FROM orders WHERE status = 'pending_payment' AND expires_at <= now()`
 		args := []any{}
@@ -89,6 +91,7 @@ func ExpireDue(ctx context.Context, db *gorm.DB, batchSize int) (ExpiryStats, er
 
 // expireOne expires a single order; expired is false when another worker or path got there first.
 func expireOne(ctx context.Context, db *gorm.DB, orderID string) (expired bool, lateness float64, err error) {
+	var transition Transition
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var locked []struct {
 			Lateness float64 `gorm:"column:lateness"`
@@ -102,8 +105,8 @@ func expireOne(ctx context.Context, db *gorm.DB, orderID string) (expired bool, 
 		if len(locked) == 0 {
 			return nil
 		}
-		transition, err := Finish(tx, orderID, OutcomeExpired)
-		if err != nil {
+		var err error
+		if transition, err = Finish(tx, orderID, OutcomeExpired); err != nil {
 			return err
 		}
 		expired = transition.Applied && transition.Status == string(OutcomeExpired)
@@ -113,5 +116,6 @@ func expireOne(ctx context.Context, db *gorm.DB, orderID string) (expired bool, 
 	if err != nil {
 		return false, 0, err
 	}
+	RecordTransition(transition, TriggerExpiryWorker)
 	return expired, lateness, nil
 }

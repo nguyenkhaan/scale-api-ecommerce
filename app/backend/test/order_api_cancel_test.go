@@ -138,5 +138,6 @@ func TestOrderCancelRejectsOtherTerminalStates(t *testing.T) {
 			t.Errorf("status = %s, want %s unchanged", got, outcome)
 		}
 	}
-	lifecycleRequireInvariants(t, database)
+	// The confirmation above is set up without a payment event, so INV-07 is deliberately not checked here.
+	requireInvariants(t, database, "INV-01", "INV-02", "INV-03", "INV-04", "INV-06", "INV-08", "INV-09", "INV-10", "INV-11")
 }

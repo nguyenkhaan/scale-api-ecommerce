@@ -31,6 +31,8 @@ type verdict struct {
 	orderStatus string
 	// sessionStatus is the status to move the payment session to; empty leaves it unchanged.
 	sessionStatus string
+	// transition is what order.Finish did, counted only after the callback transaction commits.
+	transition order.Transition
 }
 
 // RecordRejectedDelivery stores a delivery whose signature failed. It is kept for audit as unverified, so it
@@ -46,6 +48,7 @@ func (service *Service) RecordRejectedDelivery(ctx context.Context, cb callback,
 	if err != nil {
 		return fmt.Errorf("store rejected delivery: %w", err)
 	}
+	recordPaymentEvent(cb.EventType, ResultRejected)
 	return nil
 }
 
@@ -53,6 +56,7 @@ func (service *Service) RecordRejectedDelivery(ctx context.Context, cb callback,
 // transition, the reconciliation case and the session status commit together, or not at all (BR-49).
 func (service *Service) ApplyCallback(ctx context.Context, cb callback, payloadHash []byte) (EventReceipt, error) {
 	var receipt EventReceipt
+	var transition order.Transition
 	err := service.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var session Session
 		found := false
@@ -103,9 +107,15 @@ func (service *Service) ApplyCallback(ctx context.Context, cb callback, payloadH
 		}
 		receipt.Result, receipt.OrderStatus = decided.result, decided.orderStatus
 		receipt.ReconciliationRequired = decided.reconcile != ""
+		transition = decided.transition
 		return nil
 	})
-	return receipt, err
+	if err != nil {
+		return receipt, err
+	}
+	recordPaymentEvent(cb.EventType, receipt.Result)
+	order.RecordTransition(transition, order.TriggerPaymentCallback)
+	return receipt, nil
 }
 
 func decide(tx *gorm.DB, cb callback, session Session, found bool) (verdict, error) {
@@ -128,7 +138,7 @@ func decide(tx *gorm.DB, cb callback, session Session, found bool) (verdict, err
 		return verdict{}, fmt.Errorf("finish order: %w", err)
 	}
 	decided := classify(cb.EventType, transition)
-	decided.orderStatus = transition.Status
+	decided.orderStatus, decided.transition = transition.Status, transition
 	return decided, nil
 }
 

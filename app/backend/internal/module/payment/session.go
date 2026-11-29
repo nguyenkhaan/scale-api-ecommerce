@@ -35,6 +35,7 @@ func newSimulatorReference() string {
 // expired in the same transaction so the caller sees the truth before the 409.
 func (service *Service) CreateOrGetSession(ctx context.Context, userID, orderID string) (Session, bool, error) {
 	var session Session
+	var expired order.Transition
 	created, payable := false, true
 	err := service.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// The row lock makes payability a decision about the order as it is now: a cancel or expiry holding the
@@ -57,7 +58,8 @@ func (service *Service) CreateOrGetSession(ctx context.Context, userID, orderID 
 		}
 		if current.Overdue {
 			payable = false
-			if _, err := order.Finish(tx, orderID, order.OutcomeExpired); err != nil {
+			var err error
+			if expired, err = order.Finish(tx, orderID, order.OutcomeExpired); err != nil {
 				return fmt.Errorf("expire overdue order: %w", err)
 			}
 			return nil
@@ -87,10 +89,11 @@ func (service *Service) CreateOrGetSession(ctx context.Context, userID, orderID 
 		session = fresh
 		return nil
 	})
-	switch {
-	case err != nil:
+	if err != nil {
 		return Session{}, false, err
-	case !payable:
+	}
+	order.RecordTransition(expired, order.TriggerPaymentSession)
+	if !payable {
 		return Session{}, false, ErrNotPayable
 	}
 	return session, created, nil

@@ -76,6 +76,7 @@ func TestFinishConfirmedSpendsStockAndQuotaOnce(t *testing.T) {
 	if regular.OnHand != fixture.regularBefore.OnHand-1 || regular.Reserved != fixture.regularBefore.Reserved-1 {
 		t.Errorf("regular counters = %+v, want one unit sold from %+v", regular, fixture.regularBefore)
 	}
+	lifecycleMarkPaid(t, fixture.db, fixture.orderID)
 	lifecycleRequireInvariants(t, fixture.db)
 }
 
@@ -158,6 +159,7 @@ func TestFinishConcurrentConfirmAndCancelHaveOneWinner(t *testing.T) {
 		if applied != 1 {
 			t.Fatalf("round %d: %d transitions applied, want exactly 1", round, applied)
 		}
+		lifecycleMarkPaid(t, database, fixture.orderID)
 		lifecycleRequireInvariants(t, database)
 		database.Exec("TRUNCATE cart_items, inventory_reservations, order_items, orders, flash_sale_customer_usage, flash_sale_items, flash_sale_campaigns, inventories, skus, products, categories, users CASCADE")
 	}

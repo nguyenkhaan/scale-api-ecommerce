@@ -13,6 +13,8 @@ type Config struct {
 	DatabaseUrl string
 	Port        string
 	Env         string
+	// MetricsAddr is the internal listener for the API's /metrics (METRICS_ADDR); empty disables it.
+	MetricsAddr string
 }
 
 func loadDotEnv() error {
@@ -49,5 +51,6 @@ func Load() (Config, error) {
 		DatabaseUrl: databaseUrl,
 		Port:        port,
 		Env:         env,
+		MetricsAddr: strings.TrimSpace(os.Getenv("METRICS_ADDR")),
 	}, nil
 }
