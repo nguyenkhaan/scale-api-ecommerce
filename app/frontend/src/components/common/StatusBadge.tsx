@@ -8,11 +8,13 @@ export type StatusBadgeProps = {
   value: string
   audience?: StatusAudience
   className?: string
+  /** Dense admin tables show the label alone; the text already carries the state. */
+  showIcon?: boolean
 }
 
 type StatusDefinition = {
   label: string | ((audience: StatusAudience) => string)
-  tone: 'neutral' | 'warning' | 'primary' | 'success' | 'danger'
+  tone: 'neutral' | 'warning' | 'primary' | 'success' | 'danger' | 'sale'
   icon: 'edit' | 'calendar' | 'bolt' | 'pause' | 'check' | 'clock' | 'alert' | 'tag'
 }
 
@@ -34,25 +36,26 @@ const definitions: Record<StatusDomain, Record<string, StatusDefinition>> = {
     draft: { label: 'Nháp', tone: 'neutral', icon: 'edit' },
     scheduled: {
       label: (audience) => (audience === 'admin' ? 'Đã lên lịch' : 'Sắp diễn ra'),
-      tone: 'warning',
+      tone: 'primary',
       icon: 'calendar',
     },
-    active: { label: 'Đang diễn ra', tone: 'primary', icon: 'bolt' },
-    stopped: { label: 'Đã dừng', tone: 'neutral', icon: 'pause' },
+    active: { label: 'Đang diễn ra', tone: 'sale', icon: 'bolt' },
+    stopped: { label: 'Đã dừng', tone: 'warning', icon: 'pause' },
     ended: { label: 'Đã kết thúc', tone: 'neutral', icon: 'check' },
   },
   priceSource: {
     regular: { label: 'Giá thường', tone: 'neutral', icon: 'tag' },
-    flash_sale: { label: 'Flash sale', tone: 'primary', icon: 'bolt' },
+    flash_sale: { label: 'Flash sale', tone: 'sale', icon: 'bolt' },
   },
 }
 
 const toneClasses: Record<StatusDefinition['tone'], string> = {
-  neutral: 'border-[var(--ss-color-input-border)] bg-[var(--ss-color-app-bg)] text-[var(--ss-color-muted)]',
-  warning: 'border-[var(--ss-color-warning)] bg-amber-50 text-[var(--ss-color-warning-strong)]',
-  primary: 'border-red-200 bg-red-50 text-[var(--ss-color-primary-strong)]',
-  success: 'border-teal-300 bg-teal-50 text-[var(--ss-color-success-strong)]',
-  danger: 'border-red-300 bg-red-50 text-[var(--ss-color-danger)]',
+  neutral: 'badge-neutral',
+  warning: 'badge-warning',
+  primary: 'badge-brand',
+  success: 'badge-success',
+  danger: 'badge-danger',
+  sale: 'badge-sale-soft',
 }
 
 function StatusIcon({ icon }: { icon: StatusDefinition['icon'] }) {
@@ -70,12 +73,12 @@ function StatusIcon({ icon }: { icon: StatusDefinition['icon'] }) {
   )
 }
 
-export function StatusBadge({ domain, value, audience = 'customer', className = '' }: StatusBadgeProps) {
+export function StatusBadge({ domain, value, audience = 'customer', className = '', showIcon = true }: StatusBadgeProps) {
   const definition = definitions[domain][value] ?? { label: 'Không xác định', tone: 'neutral', icon: 'alert' as const }
   const label = typeof definition.label === 'function' ? definition.label(audience) : definition.label
   return (
-    <span className={`inline-flex items-center gap-1 rounded-[var(--ss-radius-control)] border px-2 py-0.5 text-xs font-semibold ${toneClasses[definition.tone]} ${className}`} data-status-domain={domain} data-status-value={value}>
-      <StatusIcon icon={definition.icon} />
+    <span className={`badge ${toneClasses[definition.tone]} ${className}`} data-status-domain={domain} data-status-value={value}>
+      {showIcon && <StatusIcon icon={definition.icon} />}
       {label}
     </span>
   )

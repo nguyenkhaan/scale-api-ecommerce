@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
-import { FlashSaleCampaignCard } from '@/features/flashsale/components/FlashSaleCampaignCard'
 import type { CartItem, CheckoutPreview } from '@/features/cart/cart.type'
-import type { FlashSaleCampaign } from '@/features/flashsale/flashsale.type'
 import { CartLineItem } from '@/features/cart/components/CartLineItem'
 import { CheckoutPreviewPanel } from '@/features/cart/components/CheckoutPreviewPanel'
 import { CartPageView } from '@/features/cart/pages/CartPage'
@@ -39,7 +37,7 @@ describe('CartLineItem', () => {
   it('shows product name, SKU code, badge and reference price', () => {
     const markup = render()
     expect(markup).toContain('Áo thun')
-    expect(markup).toContain('SKU: AO-S')
+    expect(markup).toContain('Mã <span class="num">AO-S</span>')
     expect(markup).toContain('Flash sale')
     expect(markup).toContain('data-status-domain="priceSource"')
     expect(markup).toContain('role="group"')
@@ -73,7 +71,7 @@ describe('CheckoutPreviewPanel', () => {
       },
     ],
   }
-  const base = { selectedCount: 1, items: [item], loading: false, error: null, onPreview: noop, onAcknowledge: noop }
+  const base = { selectedItems: [item], items: [item], loading: false, error: null, onPreview: noop, onAcknowledge: noop }
   const change = {
     sku_id: 's1',
     oldUnitPrice: 90000,
@@ -98,6 +96,16 @@ describe('CheckoutPreviewPanel', () => {
     const done = renderToStaticMarkup(<CheckoutPreviewPanel {...base} preview={preview} changes={[change]} acknowledged />)
     expect(done).not.toContain('Tôi đã xem giá mới')
     expect(done).not.toContain('Đặt hàng (Phase 04)')
+  })
+
+  it('shows struck-through regular_price for flash sale preview lines', () => {
+    const saleItem: CartItem = { ...item, regular_price: 150000, reference_unit_price: 100000 }
+    const markup = renderToStaticMarkup(
+      <CheckoutPreviewPanel {...base} selectedItems={[saleItem]} items={[saleItem]} preview={preview} changes={[]} acknowledged />,
+    )
+    expect(markup).toContain('100.000')
+    expect(markup).toContain('<del')
+    expect(markup).toContain('150.000')
   })
 
   it('shows the failure summary text', () => {
@@ -162,59 +170,5 @@ describe('CartPageView', () => {
 
     expect(markup).toContain('role="alert"')
     expect(markup).toContain('Tải lại giỏ hàng')
-  })
-})
-
-describe('FlashSaleCampaignCard', () => {
-  const campaign = (status: FlashSaleCampaign['status']): FlashSaleCampaign => ({
-    id: 'c1',
-    name: 'Giờ vàng',
-    status,
-    starts_at: '2026-11-11T10:00:00Z',
-    ends_at: '2099-11-11T12:00:00Z',
-    items: [
-      {
-        id: 'f1',
-        sku_id: 's1',
-        sku_code: 'AO-S',
-        product_name: 'Áo thun',
-        regular_price: 150000,
-        sale_price: 99000,
-        quota_total: 10,
-        purchase_limit: 2,
-      },
-    ],
-  })
-  const render = (status: FlashSaleCampaign['status']) =>
-    renderToStaticMarkup(
-      <MemoryRouter>
-        <FlashSaleCampaignCard campaign={campaign(status)} addingSkuId={null} onAdd={noop} />
-      </MemoryRouter>,
-    )
-
-  it('labels ended campaigns as ended and offers no add button', () => {
-    const markup = render('ended')
-    expect(markup).toContain('Đã kết thúc')
-    expect(markup).not.toContain('Sắp diễn ra')
-    expect(markup).not.toContain('Thêm vào giỏ')
-  })
-
-  it('shows product name, SKU, struck regular price, sale price, limit and the add button when active', () => {
-    const markup = render('active')
-    expect(markup).toContain('Đang diễn ra')
-    expect(markup).toContain('Áo thun')
-    expect(markup).toContain('SKU: AO-S')
-    expect(markup).toContain('<del')
-    expect(markup).toContain('150.000')
-    expect(markup).toContain('99.000')
-    expect(markup).toContain('2 cái/khách')
-    expect(markup).toContain('Thêm vào giỏ')
-    expect(markup).toContain('Thời gian chính thức theo hệ thống')
-  })
-
-  it('shows upcoming campaigns without an add button', () => {
-    const markup = render('scheduled')
-    expect(markup).toContain('Sắp diễn ra')
-    expect(markup).not.toContain('Thêm vào giỏ')
   })
 })

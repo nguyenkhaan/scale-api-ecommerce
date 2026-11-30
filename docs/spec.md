@@ -71,6 +71,8 @@ ALLOW_SEED=true go run ./cmd/seed  # only with ENV=dev, development, or test; re
 go build ./...
 go test ./...
 RUN_SEED_INTEGRATION=true go test -tags=integration ./test -run TestSeedCommandLoadsDevelopmentFixture  # test seed dùng DATABASE_URL trong .env
+go run ./cmd/verify-invariants  # oracle INV-01–12 chỉ đọc, exit 1 khi có vi phạm
+METRICS_ADDR=127.0.0.1:9464 go run ./cmd/api  # /metrics trên listener nội bộ riêng
 go vet ./...
 gofmt -w .
 
@@ -81,6 +83,7 @@ bun run build
 bun run lint
 bun run test
 bun run typecheck
+CHROME_PATH="<path to chrome>" bun run test:e2e  # Playwright tự chạy API + Vite trên fixture development
 ```
 
 ### Hợp đồng lệnh phải có sau bootstrap

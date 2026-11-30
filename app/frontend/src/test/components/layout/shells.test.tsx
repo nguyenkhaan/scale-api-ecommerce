@@ -45,7 +45,7 @@ describe('application shells', () => {
     expect(markup).toContain('Đăng ký')
   })
 
-  it('allows authenticated customer navigation to wrap on narrow screens', () => {
+  it('shows a collapsed account menu and the current cart link for a signed-in customer', () => {
     const markup = renderWithAuth(
       <MemoryRouter initialEntries={['/cart']}>
         <CustomerHeader />
@@ -53,8 +53,11 @@ describe('application shells', () => {
       customer,
     )
 
-    expect(markup).toContain('w-full min-w-0 flex-wrap')
-    expect(markup).toContain('sm:w-auto')
+    expect(markup).toContain('aria-expanded="false"')
+    expect(markup).toContain('mở menu tài khoản')
+    expect(markup).not.toContain('Đăng xuất')
+    expect(markup).toMatch(/aria-current="page"[^>]*href="\/cart"/)
+    expect(markup).not.toContain('Đăng nhập')
   })
 
   it('renders customer content through an outlet under the public shell', () => {
@@ -85,7 +88,7 @@ describe('application shells', () => {
       admin,
     )
 
-    expect(markup).toContain('Quản lý Flash Sale')
+    expect(markup).toContain('Flash sale</a>')
     expect(markup).toContain('aria-current="page"')
     expect(markup).toContain('admin@example.com')
     expect(markup).not.toContain('Tồn kho')
@@ -107,7 +110,7 @@ describe('application shells', () => {
       null,
     )
 
-    expect(publicCatalog).toContain('Sản phẩm')
+    expect(publicCatalog).toContain('Tất cả sản phẩm')
     expect(protectedCart).not.toContain('Giỏ hàng của bạn')
     expect(protectedCart).toContain('Đăng nhập')
   })

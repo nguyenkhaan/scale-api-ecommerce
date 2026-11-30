@@ -4,6 +4,7 @@ import (
 	"cloudian/cloudian-scale/internal/config"
 	"cloudian/cloudian-scale/internal/database"
 	"cloudian/cloudian-scale/internal/httpserver"
+	"cloudian/cloudian-scale/internal/metrics"
 	"cloudian/cloudian-scale/internal/module/auth"
 	"cloudian/cloudian-scale/internal/module/cart"
 	"cloudian/cloudian-scale/internal/module/catalog"
@@ -39,6 +40,13 @@ func run() error {
 		return err
 	}
 	defer postgresDatabase.Close()
+	metricsAddr, err := metrics.Start(context.Background(), applicationConfig.MetricsAddr, postgresDatabase.SQL())
+	if err != nil {
+		return err
+	}
+	if metricsAddr != "" {
+		log.Printf("metrics listening on %s/metrics", metricsAddr)
+	}
 	//Khoi tao service moi o day, sau do tien hanh truyen vao ben trong depedency
 	authService, err := auth.NewService(postgresDatabase.ORM(), auth.DefaultPasswordCost)
 	if err != nil {

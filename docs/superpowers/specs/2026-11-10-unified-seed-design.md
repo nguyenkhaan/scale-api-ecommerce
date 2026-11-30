@@ -41,3 +41,13 @@ Replace the separate admin and catalog seed commands with one development-only s
 - Use explicit `INSERT ... ON CONFLICT ... DO UPDATE` behavior keyed by fixture primary/unique keys, never destructive resets.
 - Remove old seed commands and bootstrap seed code/tests, replacing them with focused tests for fixture validation, password hashing, idempotency, row counts, and relational invariants.
 - Document `go run ./cmd/seed` and its environment guard in the repository README.
+
+## Demo catalog revision (28/11/2026)
+
+The fixture doubles as the v2 UI demo data, so the row-count rule is relaxed for the catalog:
+
+- Operational tables (sessions, login throttles, inventory adjustments, customer usage, carts, cart items) keep exactly four rows. Catalog tables (categories, products, SKUs, inventories, campaigns, campaign items) need at least four.
+- Images are root-relative paths (`/img/products/*.svg`) served by the frontend; the catalog validator accepts them alongside absolute `http(s)` URLs and rejects protocol-relative `//host` values.
+- Campaigns carry `starts_in_minutes` and `duration_minutes` instead of fixed timestamps. The seed resolves them against the database clock, truncated to the minute, so a freshly seeded database always has one running and one upcoming sale.
+- Campaign status may be `draft`, `scheduled` or `stopped`. A SKU belongs to at most one non-draft campaign, and every campaign SKU has a fixture inventory row.
+- The seed refuses to run while pending orders hold fixture stock, and it rewrites sold quota and customer usage from the confirmed order history.

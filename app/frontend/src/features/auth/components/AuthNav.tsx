@@ -1,11 +1,10 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+
+import { Icon } from '@/components/common/Icon'
 
 import { roleLabels, useAuth } from '../auth.hook'
 import type { AuthState } from '../auth.type'
-
-const focusRing = 'outline-offset-4 focus-visible:outline-2 focus-visible:outline-white'
-const linkClass = `inline-flex min-h-11 items-center text-sm font-semibold text-white underline-offset-4 hover:underline ${focusRing}`
 
 type AuthNavViewProps = {
   state: AuthState
@@ -13,31 +12,59 @@ type AuthNavViewProps = {
   logoutFailed?: boolean
 }
 
+/** Header account control: sign-in links for guests, an account disclosure menu for signed-in users. */
 export function AuthNavView({ state, onLogout, logoutFailed = false }: AuthNavViewProps) {
-  if (state.status === 'loading') return null
+  // The menu remembers the page it was opened on, so navigating anywhere closes it without an effect.
+  const { pathname } = useLocation()
+  const [openOn, setOpenOn] = useState<string | null>(null)
+  const open = openOn === pathname
+  const toggle = () => setOpenOn(open ? null : pathname)
+  const menuId = useId()
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === 'Escape' : !rootRef.current?.contains(event.target as Node)) setOpenOn(null)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+
+  if (state.status === 'loading') return <span className="header-action" aria-hidden="true"><Icon name="user" /></span>
 
   if (state.status === 'anonymous') {
     return (
       <>
-        <Link to="/login" className={linkClass}>Đăng nhập</Link>
-        <Link to="/register" className={linkClass}>Đăng ký</Link>
+        <Link className="header-action" to="/login"><Icon name="user" /><span className="label">Đăng nhập</span></Link>
+        <Link className="header-action max-sm:hidden" to="/register"><span className="label">Đăng ký</span></Link>
       </>
     )
   }
 
+  const { user } = state
   return (
-    <>
-      <Link to="/account" className={linkClass}>
-        <span className="max-w-40 truncate sm:max-w-64">{state.user.email}</span>
-        <span className="ml-2 border border-white/60 px-1.5 py-0.5 text-xs font-medium text-white">
-          {roleLabels[state.user.role]}
-        </span>
-      </Link>
-      <button type="button" onClick={onLogout} className={`min-h-11 border border-white px-3 text-sm font-semibold text-white hover:bg-red-600/30 ${focusRing}`}>
-        Đăng xuất
+    <div className="account-menu" ref={rootRef}>
+      <button type="button" className="header-action" aria-expanded={open} aria-controls={menuId} onClick={toggle}>
+        <Icon name="user" />
+        <span className="label">{user.email.split('@')[0]}</span>
+        <span className="sr-only">, mở menu tài khoản</span>
       </button>
-      {logoutFailed && <p role="alert" className="w-full text-sm font-semibold text-white sm:w-auto">Đăng xuất chưa thành công. Vui lòng thử lại.</p>}
-    </>
+      {open && (
+        <div className="account-pop" id={menuId}>
+          <p className="who m-0"><b>{user.email}</b>{roleLabels[user.role]}</p>
+          <Link to="/account"><Icon name="user" className="icon-sm" />Tài khoản của tôi</Link>
+          <Link to="/orders"><Icon name="orders" className="icon-sm" />Đơn hàng của tôi</Link>
+          {user.role === 'admin' && <Link to="/admin"><Icon name="ext" />Trang quản trị</Link>}
+          <button type="button" className="danger" onClick={onLogout}><Icon name="logout" />Đăng xuất</button>
+        </div>
+      )}
+      {logoutFailed && <p role="alert" className="account-pop m-0 text-[var(--danger)]">Đăng xuất chưa thành công. Vui lòng thử lại.</p>}
+    </div>
   )
 }
 
@@ -48,9 +75,9 @@ export function AuthNav() {
 
   const handleLogout = async () => {
     setLogoutFailed(false)
-    navigate('/', { replace: true })
     try {
       await logout()
+      navigate('/', { replace: true })
     } catch {
       setLogoutFailed(true)
     }

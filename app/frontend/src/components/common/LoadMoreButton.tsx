@@ -8,7 +8,7 @@ export type LoadMoreButtonProps = {
 
 export function LoadMoreButton({ loading, disabled = false, onClick }: LoadMoreButtonProps) {
   return (
-    <Button variant="secondary" loading={loading} disabled={disabled} onClick={onClick}>
+    <Button variant="secondary" className="btn-outline-brand min-w-60" loading={loading} disabled={disabled} onClick={onClick}>
       Tải thêm
     </Button>
   )

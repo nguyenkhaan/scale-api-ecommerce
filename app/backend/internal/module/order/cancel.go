@@ -38,6 +38,7 @@ func (q *OrderQueries) CancelOrder(ctx context.Context, userID, orderID string) 
 	if err != nil {
 		return OrderResponse{}, err
 	}
+	RecordTransition(transition, TriggerCancel)
 	if transition.Status != string(OutcomeCancelled) {
 		return OrderResponse{}, &StateConflictError{Status: transition.Status}
 	}

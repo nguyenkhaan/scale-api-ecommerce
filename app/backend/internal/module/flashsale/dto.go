@@ -32,6 +32,11 @@ type FlashSaleItemResponse struct {
 	SalePrice     int64  `json:"sale_price"`
 	QuotaTotal    int64  `json:"quota_total"`
 	PurchaseLimit int    `json:"purchase_limit"`
+	// Display-only fields; checkout always re-reads price and quota under lock.
+	ProductID      string  `json:"product_id"`
+	ImageURL       *string `json:"image_url"`
+	QuotaSold      int64   `json:"quota_sold"`
+	QuotaRemaining int64   `json:"quota_remaining"`
 }
 
 type FlashSaleResponse struct {

@@ -11,6 +11,8 @@ export type CreateProductRequest = ApiSchemas['CreateProductRequest']
 export type UpdateProductRequest = ApiSchemas['UpdateProductRequest']
 export type CreateSkuInput = ApiSchemas['CreateSkuInput']
 export type UpdateSkuRequest = ApiSchemas['UpdateSkuRequest']
+export type Inventory = ApiSchemas['Inventory']
+export type InventoryPage = ApiSchemas['InventoryPage']
 export type ProductListParams = NonNullable<operations['listProducts']['parameters']['query']>
 export type AdminProductListParams = NonNullable<operations['listAdminProducts']['parameters']['query']>
 

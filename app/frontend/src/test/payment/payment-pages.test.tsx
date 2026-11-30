@@ -51,13 +51,15 @@ describe('PaymentPageView', () => {
     expect(markup).toContain('Đặt lại')
   })
 
-  it('explains cancelled and expired orders and offers to buy again', () => {
+  it('explains cancelled and expired orders and links back to shopping', () => {
     const cancelled = render(<PaymentPageView {...pageProps({ order: makeOrder({ status: 'cancelled', payable: false }) })} />)
     const expired = render(<PaymentPageView {...pageProps({ order: makeOrder({ status: 'expired', payable: false }) })} />)
     expect(cancelled).toContain('Đơn hàng đã được hủy')
-    expect(cancelled).toContain('Mua lại')
+    expect(cancelled).toContain('Tiếp tục mua sắm')
+    expect(cancelled).not.toContain('Mua lại')
     expect(expired).toContain('hết hạn thanh toán')
-    expect(expired).toContain('Mua lại')
+    expect(expired).toContain('Tiếp tục mua sắm')
+    expect(expired).not.toContain('Mua lại')
   })
 
   it('shows the release message once for an overdue pending order', () => {

@@ -8,15 +8,19 @@ import (
 
 // itemRow is one campaign item joined with the SKU and product data shown in responses.
 type itemRow struct {
-	ID            string `gorm:"column:id"`
-	CampaignID    string `gorm:"column:campaign_id"`
-	SKUID         string `gorm:"column:sku_id"`
-	SKUCode       string `gorm:"column:sku_code"`
-	ProductName   string `gorm:"column:product_name"`
-	RegularPrice  int64  `gorm:"column:regular_price"`
-	SalePrice     int64  `gorm:"column:sale_price"`
-	QuotaTotal    int64  `gorm:"column:quota_total"`
-	PurchaseLimit int    `gorm:"column:purchase_limit"`
+	ID             string  `gorm:"column:id"`
+	CampaignID     string  `gorm:"column:campaign_id"`
+	SKUID          string  `gorm:"column:sku_id"`
+	SKUCode        string  `gorm:"column:sku_code"`
+	ProductName    string  `gorm:"column:product_name"`
+	RegularPrice   int64   `gorm:"column:regular_price"`
+	SalePrice      int64   `gorm:"column:sale_price"`
+	QuotaTotal     int64   `gorm:"column:quota_total"`
+	PurchaseLimit  int     `gorm:"column:purchase_limit"`
+	ProductID      string  `gorm:"column:product_id"`
+	ImageURL       *string `gorm:"column:image_url"`
+	QuotaSold      int64   `gorm:"column:quota_sold"`
+	QuotaRemaining int64   `gorm:"column:quota_remaining"`
 }
 
 // loadItemsByCampaign loads the items of all given campaigns with one joined query.
@@ -28,7 +32,9 @@ func loadItemsByCampaign(db *gorm.DB, campaignIDs []string) (map[string][]itemRo
 	var rows []itemRow
 	err := db.Raw(`
 		SELECT i.id, i.campaign_id, i.sku_id, s.code AS sku_code, p.name AS product_name,
-		       s.regular_price, i.sale_price, i.quota_total, i.purchase_limit
+		       s.regular_price, i.sale_price, i.quota_total, i.purchase_limit,
+		       p.id AS product_id, p.image_url, i.quota_sold,
+		       GREATEST(i.quota_total - i.quota_sold - i.quota_reserved, 0) AS quota_remaining
 		FROM flash_sale_items i
 		JOIN skus s ON s.id = i.sku_id
 		JOIN products p ON p.id = s.product_id
@@ -59,14 +65,18 @@ func buildResponses(db *gorm.DB, campaigns []campaignRow) ([]FlashSaleResponse, 
 		items := make([]FlashSaleItemResponse, len(rows))
 		for j, row := range rows {
 			items[j] = FlashSaleItemResponse{
-				ID:            row.ID,
-				SKUID:         row.SKUID,
-				SKUCode:       row.SKUCode,
-				ProductName:   row.ProductName,
-				RegularPrice:  row.RegularPrice,
-				SalePrice:     row.SalePrice,
-				QuotaTotal:    row.QuotaTotal,
-				PurchaseLimit: row.PurchaseLimit,
+				ID:             row.ID,
+				SKUID:          row.SKUID,
+				SKUCode:        row.SKUCode,
+				ProductName:    row.ProductName,
+				RegularPrice:   row.RegularPrice,
+				SalePrice:      row.SalePrice,
+				QuotaTotal:     row.QuotaTotal,
+				PurchaseLimit:  row.PurchaseLimit,
+				ProductID:      row.ProductID,
+				ImageURL:       row.ImageURL,
+				QuotaSold:      row.QuotaSold,
+				QuotaRemaining: row.QuotaRemaining,
 			}
 		}
 		responses[i] = FlashSaleResponse{

@@ -44,10 +44,15 @@ export function formatCountdown(expiresAt: string, nowMs: number): string | null
   return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`
 }
 
+/** "Đen / M": attribute values only, as the order cards print the variant. */
+export function itemVariantText(attributes: OrderItem['sku_attributes']): string {
+  return Object.values(attributes ?? {}).filter((value) => typeof value === 'string' || typeof value === 'number').join(' / ')
+}
+
 export function itemAttributesText(attributes: OrderItem['sku_attributes']): string {
   if (!attributes) return ''
   return Object.entries(attributes)
-    .map(([key, value]) => `${key}: ${String(value)}`)
+    .map(([key, value]) => `${key.charAt(0).toLocaleUpperCase('vi')}${key.slice(1)}: ${String(value)}`)
     .join(' · ')
 }
 

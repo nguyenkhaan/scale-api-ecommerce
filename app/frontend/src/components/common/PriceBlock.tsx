@@ -14,7 +14,7 @@ export function PriceBlock({ regularPrice, effectivePrice, source, endsAt, compa
     return (
       <div data-price-source={source} className="flex flex-col gap-1">
         <span className="text-xs text-[var(--ss-color-muted)]">Giá thường</span>
-        <strong className={`${compact ? 'text-sm' : 'text-base'} font-semibold text-[var(--ss-color-primary-strong)]`}>{formatVND(effectivePrice)}</strong>
+        <strong className={`${compact ? 'text-sm' : 'text-base'} num font-semibold text-[var(--ink)]`}>{formatVND(effectivePrice)}</strong>
       </div>
     )
   }
@@ -23,7 +23,7 @@ export function PriceBlock({ regularPrice, effectivePrice, source, endsAt, compa
     <div data-price-source={source} className="flex flex-col gap-1">
       <span className="text-xs text-[var(--ss-color-muted)]">Có ưu đãi đang chạy</span>
       <div className="flex flex-wrap items-baseline gap-2">
-        <strong className={`${compact ? 'text-base' : 'text-xl'} font-bold text-[var(--ss-color-primary)]`}>
+        <strong className={`${compact ? 'text-base' : 'text-xl'} num font-bold text-[var(--price)]`}>
           <span className="sr-only">Giá ưu đãi </span>
           {formatVND(effectivePrice)}
         </strong>

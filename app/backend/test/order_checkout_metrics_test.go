@@ -27,15 +27,23 @@ func TestCheckoutCountersAndLogsOmitSecrets(t *testing.T) {
 	log.SetOutput(&logs)
 	t.Cleanup(func() { log.SetOutput(oldWriter) })
 	const secretKey = "secret-idempotency-key-01"
-	if _, err := checkoutPlaceOrder(t, service, customer.ID, secretKey, request); err != nil {
-		t.Fatalf("create order: %v", err)
-	}
-	if _, err := checkoutPlaceOrder(t, service, customer.ID, secretKey, request); err != nil {
-		t.Fatalf("replay order: %v", err)
-	}
-	cartExec(t, database, `UPDATE skus SET regular_price = 110000 WHERE id = ?`, skuID)
-	if result, err := checkoutPlaceOrder(t, service, customer.ID, "secret-rejected-key-01", request); err != nil || result.Status != http.StatusConflict {
-		t.Fatalf("reject price change = %+v, %v", result, err)
+	outcomes := []map[string]string{{"outcome": "created"}, {"outcome": "replayed"}, {"outcome": "rejected"}}
+	exported := metricDelta(t, "salescale_checkout_requests_total", outcomes, func() {
+		if _, err := checkoutPlaceOrder(t, service, customer.ID, secretKey, request); err != nil {
+			t.Fatalf("create order: %v", err)
+		}
+		if _, err := checkoutPlaceOrder(t, service, customer.ID, secretKey, request); err != nil {
+			t.Fatalf("replay order: %v", err)
+		}
+		cartExec(t, database, `UPDATE skus SET regular_price = 110000 WHERE id = ?`, skuID)
+		if result, err := checkoutPlaceOrder(t, service, customer.ID, "secret-rejected-key-01", request); err != nil || result.Status != http.StatusConflict {
+			t.Fatalf("reject price change = %+v, %v", result, err)
+		}
+	})
+	for i, delta := range exported {
+		if delta != 1 {
+			t.Errorf("exported checkout series %v grew by %v, want 1", outcomes[i], delta)
+		}
 	}
 	snapshot := counters.Snapshot()
 	for outcome, want := range map[order.CheckoutOutcome]int64{

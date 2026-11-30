@@ -1,22 +1,63 @@
+/* SaleScale UI v2 tokens (docs/ui-design/v2/assets/salescale.css). Blue brand, red price/flash sale, warm paper
+   background, 8px cards without shadow. The --ss-* names are kept as aliases so older utility classes re-skin. */
 :root {
-  --ss-color-app-bg: #f5f5f5;
-  --ss-color-surface: #ffffff;
-  --ss-color-text: #222222;
-  --ss-color-muted: #757575;
-  --ss-color-border: #e8e8e8;
-  --ss-color-input-border: #bdbdbd;
-  --ss-color-primary: #ee4d2d;
-  --ss-color-primary-strong: #d73211;
-  --ss-color-success: #26aa99;
-  --ss-color-success-strong: #00796b;
-  --ss-color-warning: #ffbf00;
-  --ss-color-warning-strong: #8a6100;
-  --ss-color-danger: #d0011b;
-  --ss-color-danger-surface: #fff1f0;
-  --ss-color-info: #2673dd;
-  --ss-color-info-surface: #f0f7ff;
+  --brand: #0b6cf0;
+  --brand-strong: #0a58c2;
+  --brand-soft: #e8f1fe;
+  --brand-ink: #ffffff;
 
-  --ss-font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --bg: #f7f4ee;
+  --surface: #ffffff;
+  --surface-2: #fbfaf7;
+  --ink: #27272a;
+  --ink-2: #4b4b52;
+  --muted: #808089;
+  --line: #ece8e1;
+  --line-strong: #ddd7cc;
+
+  --price: #ff424e;
+  --price-soft: #fff0f1;
+  --sale: #ff424e;
+  --sale-deep: #d92b39;
+  --gold: #fdb022;
+  --success: #00a86b;
+  --success-soft: #e6f7f0;
+  --warning: #b26b00;
+  --warning-soft: #fff6e0;
+  --danger: #d0011b;
+  --danger-soft: #fdecee;
+  --info-soft: #eef3fb;
+
+  --radius: 8px;
+  --radius-sm: 4px;
+  --radius-pill: 999px;
+
+  --font: "Be Vietnam Pro", system-ui, "Segoe UI", sans-serif;
+  --font-hand: "Patrick Hand", "Comic Sans MS", cursive;
+  --highlight: #ffd43b;
+  --container: 1600px;
+  --gutter: 16px;
+
+  /* Aliases used by the existing Tailwind utility classes. */
+  --ss-color-app-bg: var(--bg);
+  --ss-color-surface: var(--surface);
+  --ss-color-text: var(--ink);
+  --ss-color-muted: var(--muted);
+  --ss-color-border: var(--line);
+  --ss-color-input-border: var(--line-strong);
+  --ss-color-primary: var(--brand);
+  --ss-color-primary-strong: var(--brand-strong);
+  --ss-color-price: var(--price);
+  --ss-color-success: var(--success);
+  --ss-color-success-strong: #00744a;
+  --ss-color-warning: var(--gold);
+  --ss-color-warning-strong: var(--warning);
+  --ss-color-danger: var(--danger);
+  --ss-color-danger-surface: var(--danger-soft);
+  --ss-color-info: var(--brand);
+  --ss-color-info-surface: var(--info-soft);
+
+  --ss-font-sans: var(--font);
 
   --ss-space-1: 4px;
   --ss-space-2: 8px;
@@ -25,9 +66,9 @@
   --ss-space-5: 24px;
   --ss-space-6: 32px;
 
-  --ss-radius-control: 2px;
-  --ss-radius-card: 4px;
+  --ss-radius-control: var(--radius-sm);
+  --ss-radius-card: var(--radius);
   --ss-control-height: 40px;
   --ss-touch-target: 44px;
-  --ss-focus-ring: 0 0 0 3px rgb(238 77 45 / 28%);
+  --ss-focus-ring: 0 0 0 3px rgb(11 108 240 / 22%);
 }

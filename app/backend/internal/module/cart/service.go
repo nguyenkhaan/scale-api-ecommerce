@@ -2,6 +2,7 @@ package cart
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -82,15 +83,21 @@ func loadCartView(db *gorm.DB, cartID string) (CartResponse, error) {
 		       ci.intended_price_source AS price_source, ci.flash_sale_item_id,
 		       p.name AS product_name, s.code AS sku_code,
 		       CASE WHEN ci.intended_price_source = 'flash_sale' AND fi.id IS NOT NULL
-		            THEN fi.sale_price ELSE s.regular_price END AS reference_unit_price
+		            THEN fi.sale_price ELSE s.regular_price END AS reference_unit_price,
+		       p.id AS product_id, p.image_url, s.attributes::text AS sku_attributes, s.regular_price,
+		       c.name AS campaign_name, c.ends_at AS sale_ends_at, fi.purchase_limit
 		FROM cart_items ci
 		JOIN skus s ON s.id = ci.sku_id
 		JOIN products p ON p.id = s.product_id
 		LEFT JOIN flash_sale_items fi ON fi.id = ci.flash_sale_item_id
+		LEFT JOIN flash_sale_campaigns c ON c.id = fi.campaign_id
 		WHERE ci.cart_id = ?
 		ORDER BY ci.created_at, ci.id`, cartID).Scan(&items).Error
 	if err != nil {
 		return CartResponse{}, fmt.Errorf("load cart items: %w", err)
+	}
+	for i := range items {
+		items[i].SKUAttributes = json.RawMessage(items[i].SKUAttributesText)
 	}
 	return CartResponse{ID: cartID, Items: items}, nil
 }

@@ -256,7 +256,8 @@ func TestPlaceOrderSaleQuotaExhaustedRejectsWithoutRegularFallback(t *testing.T)
 	if count := cartCount(t, database, `SELECT count(*) FROM orders WHERE user_id = ?`, customer.ID); count != 0 {
 		t.Errorf("quota rejection created %d orders", count)
 	}
-	lifecycleRequireInvariants(t, database)
+	// quota_sold is set directly above, without the confirmed orders behind it, so INV-07 is not checked here.
+	requireInvariants(t, database, "INV-01", "INV-02", "INV-03", "INV-04", "INV-05", "INV-06", "INV-08", "INV-09", "INV-10", "INV-11")
 }
 
 func TestPlaceOrderStaleCartVersionReturnsCartItemChanged(t *testing.T) {

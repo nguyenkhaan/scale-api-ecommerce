@@ -10,6 +10,7 @@ import type {
   CategoryPage,
   CreateProductRequest,
   CreateSkuInput,
+  InventoryPage,
   ProductListParams,
   CatalogProduct,
   ProductPage,
@@ -60,6 +61,10 @@ export async function getProduct(productID: string): Promise<CatalogProduct> {
 
 export async function listAdminProducts(params: AdminProductListParams): Promise<ProductPage> {
   return request(privateClient.get<ProductPage>('/admin/products', { params }))
+}
+
+export async function listInventories(params: { limit?: number; cursor?: string } = {}): Promise<InventoryPage> {
+  return request(privateClient.get<InventoryPage>('/admin/inventories', { params }))
 }
 
 export async function getAdminProduct(productID: string): Promise<CatalogProduct> {

@@ -9,8 +9,7 @@ type Props = {
   onChange: (field: keyof RecipientInput, value: string) => void
 }
 
-const inputClass =
-  'mt-1 min-h-11 w-full rounded-[var(--ss-radius-control)] border border-[var(--ss-color-input-border)] bg-white px-3 py-2 text-base text-[var(--ss-color-text)] focus:border-[var(--ss-color-primary)] focus:outline-none aria-[invalid=true]:border-[var(--ss-color-danger)] disabled:bg-[var(--ss-color-app-bg)]'
+const inputClass = 'input h-11 w-full aria-[invalid=true]:border-[var(--danger)] disabled:bg-[var(--surface-2)]'
 
 export function RecipientForm({ value, errors, disabled, onChange }: Props) {
   return (
@@ -22,7 +21,7 @@ export function RecipientForm({ value, errors, disabled, onChange }: Props) {
         {(control) => <input {...control} disabled={disabled} inputMode="tel" value={value.phone} onChange={(event) => onChange('phone', event.target.value)} className={inputClass} />}
       </FormField>
       <FormField id="checkout-recipient-address" label="Địa chỉ" errorMessages={errors.address ? [errors.address] : []}>
-        {(control) => <textarea {...control} disabled={disabled} rows={3} value={value.address} onChange={(event) => onChange('address', event.target.value)} className={`${inputClass} resize-y`} />}
+        {(control) => <textarea {...control} disabled={disabled} rows={3} value={value.address} onChange={(event) => onChange('address', event.target.value)} className={`${inputClass} h-auto resize-y py-2`} />}
       </FormField>
     </div>
   )

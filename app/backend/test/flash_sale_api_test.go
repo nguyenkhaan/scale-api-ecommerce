@@ -274,6 +274,11 @@ func TestPublicFlashSaleListingAndDetail(t *testing.T) {
 	if len(bodyAfter.Items) != 1 {
 		t.Fatalf("public list items len = %d, want 1", len(bodyAfter.Items))
 	}
+	// Display fields let the storefront link the deal and draw "Đã bán X/Y" without exposing held quota.
+	if items := bodyAfter.Items[0].Items; len(items) != 1 || items[0].ProductID != productID ||
+		items[0].QuotaSold != 0 || items[0].QuotaRemaining != 5 {
+		t.Errorf("public item display fields = %+v, want product %s, sold 0, remaining 5", bodyAfter.Items[0].Items, productID)
+	}
 
 	// Verify no internal inventory fields leak
 	for _, privateField := range []string{"on_hand", "reserved"} {

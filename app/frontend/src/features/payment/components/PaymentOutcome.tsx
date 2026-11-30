@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-import { Alert } from '@/components/common'
+import { Icon, type IconName } from '@/components/common/Icon'
 import { formatDateTime } from '@/lib/format'
 import type { Order } from '@/features/bill/bill.type'
 
 import type { PaymentViewKind } from '../payment.logic'
 
-const linkClass = 'inline-flex min-h-11 items-center rounded-[var(--ss-radius-control)] px-4 py-2 text-sm font-semibold'
-const primaryLink = `${linkClass} bg-[var(--ss-color-primary)] text-white hover:bg-[var(--ss-color-primary-strong)]`
-const secondaryLink = `${linkClass} border border-[var(--ss-color-input-border)] text-[var(--ss-color-text)] hover:bg-[var(--ss-color-app-bg)]`
+const primaryLink = 'btn btn-primary btn-lg'
+const secondaryLink = 'btn btn-lg'
 
 type Props = { kind: PaymentViewKind; order: Order }
 
@@ -37,15 +36,15 @@ export function PaymentOutcome({ kind, order }: Props) {
       )
     case 'cancelled':
       return (
-        <Outcome tone="info" title="Đơn hàng đã được hủy" text="Đơn này không còn cần thanh toán. Bạn có thể mua lại bất cứ lúc nào.">
-          <Link to="/products" className={primaryLink}>Mua lại</Link>
+        <Outcome tone="info" title="Đơn hàng đã được hủy" text="Đơn này không còn cần thanh toán.">
+          <Link to="/products" className={primaryLink}>Tiếp tục mua sắm</Link>
           {viewOrder}
         </Outcome>
       )
     case 'expired':
       return (
-        <Outcome tone="warning" title="Đơn hàng đã hết hạn thanh toán" text="Hàng đã được trả lại kho. Bạn có thể mua lại nếu vẫn muốn.">
-          <Link to="/products" className={primaryLink}>Mua lại</Link>
+        <Outcome tone="warning" title="Đơn hàng đã hết hạn thanh toán" text="Hàng đã được trả lại kho nên đơn này không thể thanh toán nữa.">
+          <Link to="/products" className={primaryLink}>Tiếp tục mua sắm</Link>
           {viewOrder}
         </Outcome>
       )
@@ -78,14 +77,24 @@ export function PaymentOutcome({ kind, order }: Props) {
 
 type OutcomeProps = { tone: 'info' | 'success' | 'warning' | 'danger'; title: string; text: string; children: ReactNode }
 
+const callouts: Record<OutcomeProps['tone'], { className: string; icon: IconName }> = {
+  info: { className: 'ord-callout--brand', icon: 'clock' },
+  success: { className: 'ord-callout--success', icon: 'shield' },
+  warning: { className: 'ord-callout--warning', icon: 'info' },
+  danger: { className: 'ord-callout--danger', icon: 'info' },
+}
+
+/** v2 callout: a coloured edge, the official outcome and what the customer can do next. */
 function Outcome({ tone, title, text, children }: OutcomeProps) {
+  const callout = callouts[tone]
   return (
-    <section aria-label="Kết quả thanh toán" className="space-y-3">
-      <Alert tone={tone}>
-        <p className="font-semibold">{title}</p>
-        <p className="mt-1">{text}</p>
-      </Alert>
-      <div className="flex flex-wrap gap-2">{children}</div>
+    <section aria-label="Kết quả thanh toán" className={`ord-callout ${callout.className}`}>
+      <Icon name={callout.icon} />
+      <div>
+        <h2>{title}</h2>
+        <p>{text}</p>
+        <div className="ord-callout-actions">{children}</div>
+      </div>
     </section>
   )
 }

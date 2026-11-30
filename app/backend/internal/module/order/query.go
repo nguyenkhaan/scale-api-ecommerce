@@ -143,9 +143,12 @@ func attachItems(ctx context.Context, db *gorm.DB, rows []orderRow) ([]OrderResp
 	}
 	var items []itemRow
 	if err := db.WithContext(ctx).Raw(
-		`SELECT id, order_id, sku_id, sku_code, product_name, sku_attributes::text AS sku_attributes,
-			quantity, unit_price, subtotal, price_source
-		 FROM order_items WHERE order_id IN ? ORDER BY order_id, sku_code, id`, ids,
+		`SELECT oi.id, oi.order_id, oi.sku_id, oi.sku_code, oi.product_name, oi.sku_attributes::text AS sku_attributes,
+			oi.quantity, oi.unit_price, oi.subtotal, oi.price_source, p.image_url AS product_image_url
+		 FROM order_items oi
+		 JOIN skus s ON s.id = oi.sku_id
+		 JOIN products p ON p.id = s.product_id
+		 WHERE oi.order_id IN ? ORDER BY oi.order_id, oi.sku_code, oi.id`, ids,
 	).Scan(&items).Error; err != nil {
 		return nil, fmt.Errorf("load order items: %w", err)
 	}
@@ -155,6 +158,7 @@ func attachItems(ctx context.Context, db *gorm.DB, rows []orderRow) ([]OrderResp
 			ID: item.ID, SKUID: item.SKUID, SKUCode: item.SKUCode, ProductName: item.ProductName,
 			SKUAttributes: json.RawMessage(item.SKUAttributes), Quantity: item.Quantity,
 			UnitPrice: item.UnitPrice, Subtotal: item.Subtotal, PriceSource: item.PriceSource,
+			ProductImageURL: item.ProductImageURL,
 		})
 	}
 	return orders, nil

@@ -1,10 +1,12 @@
 package backend_test
 
 import (
+	"context"
 	"fmt"
 	"sync/atomic"
 	"testing"
 
+	"cloudian/cloudian-scale/internal/verification"
 	"gorm.io/gorm"
 )
 
@@ -112,49 +114,48 @@ func lifecycleSeedPendingOrder(t *testing.T, database *gorm.DB, userID string, e
 	return orderID
 }
 
-// lifecycleRequireInvariants runs the INV oracles for reservations and counters (INV-02/03/08/09/10/11).
-// Every query returns offending rows; any row fails the test.
+// lifecycleRequireInvariants runs the shared INV oracles that SQL-seeded fixtures can satisfy. INV-12 is left
+// out because cartSeedSKU writes stock without its ledger row; invariant_oracle_test.go proves INV-12.
 func lifecycleRequireInvariants(t *testing.T, database *gorm.DB) {
 	t.Helper()
-	oracles := map[string]string{
-		"INV-02 inventories.reserved = active reservations": `
-			SELECT i.sku_id FROM inventories i
-			LEFT JOIN inventory_reservations r ON r.sku_id = i.sku_id AND r.status = 'active'
-			GROUP BY i.sku_id, i.reserved HAVING i.reserved <> COALESCE(SUM(r.quantity), 0)`,
-		"INV-03 pending orders hold every line": `
-			SELECT o.id FROM orders o JOIN order_items oi ON oi.order_id = o.id
-			LEFT JOIN inventory_reservations r ON r.order_item_id = oi.id AND r.status = 'active'
-			WHERE o.status = 'pending_payment' GROUP BY o.id HAVING COUNT(*) <> COUNT(r.id)`,
-		"INV-08 terminal orders hold nothing": `
-			SELECT o.id FROM orders o JOIN order_items oi ON oi.order_id = o.id
-			JOIN inventory_reservations r ON r.order_item_id = oi.id
-			WHERE (o.status <> 'pending_payment' AND r.status = 'active')
-			   OR (o.status = 'confirmed' AND r.status <> 'finalized')
-			   OR (o.status IN ('payment_failed', 'cancelled', 'expired') AND r.status <> 'released')`,
-		"INV-09 quota_reserved = active flash reservations": `
-			SELECT f.id FROM flash_sale_items f
-			LEFT JOIN order_items oi ON oi.flash_sale_item_id = f.id
-			LEFT JOIN inventory_reservations r ON r.order_item_id = oi.id AND r.status = 'active'
-			GROUP BY f.id, f.quota_reserved HAVING f.quota_reserved <> COALESCE(SUM(r.quantity), 0)`,
-		"INV-10 usage.reserved_quantity = active flash reservations of that customer": `
-			SELECT u.flash_sale_item_id FROM flash_sale_customer_usage u
-			LEFT JOIN orders o ON o.user_id = u.user_id
-			LEFT JOIN order_items oi ON oi.order_id = o.id AND oi.flash_sale_item_id = u.flash_sale_item_id
-			LEFT JOIN inventory_reservations r ON r.order_item_id = oi.id AND r.status = 'active'
-			GROUP BY u.flash_sale_item_id, u.user_id, u.reserved_quantity
-			HAVING u.reserved_quantity <> COALESCE(SUM(r.quantity), 0)`,
-		"INV-11 order total = sum of line snapshots": `
-			SELECT o.id FROM orders o JOIN order_items oi ON oi.order_id = o.id
-			GROUP BY o.id, o.total_amount HAVING o.total_amount <> SUM(oi.subtotal)`,
+	var ids []string
+	for _, oracle := range verification.Oracles() {
+		if oracle.ID != "INV-12" {
+			ids = append(ids, oracle.ID)
+		}
 	}
-	for name, query := range oracles {
-		var offending []string
-		if err := database.Raw(query).Scan(&offending).Error; err != nil {
-			t.Fatalf("%s: %v", name, err)
+	requireInvariants(t, database, ids...)
+}
+
+// lifecycleMarkPaid records the payment session and applied success event a real confirmation leaves behind,
+// for tests that confirm through order.Finish directly. It does nothing unless the order is confirmed, so it
+// can follow a race whose winner is unknown.
+func lifecycleMarkPaid(t *testing.T, database *gorm.DB, orderID string) {
+	t.Helper()
+	statements := []string{
+		`INSERT INTO payment_sessions (order_id, status, amount, simulator_reference)
+		 SELECT id, 'succeeded', total_amount, 'SIM-TEST-' || id FROM orders WHERE id = ? AND status = 'confirmed'`,
+		`INSERT INTO payment_events (event_id, payment_session_id, event_type, amount, currency, payload_hash,
+			source_verified, result)
+		 SELECT gen_random_uuid(), s.id, 'succeeded', s.amount, s.currency, sha256(s.id::text::bytea), true, 'applied'
+		 FROM payment_sessions s WHERE s.order_id = ?`,
+	}
+	for _, statement := range statements {
+		if err := database.Exec(statement, orderID).Error; err != nil {
+			t.Fatalf("record payment of confirmed order: %v", err)
 		}
-		if len(offending) > 0 {
-			t.Errorf("%s violated by %v", name, offending)
-		}
+	}
+}
+
+// requireInvariants fails the test for every violated oracle among ids (all oracles when ids is empty).
+func requireInvariants(t *testing.T, database *gorm.DB, ids ...string) {
+	t.Helper()
+	violations, err := verification.Check(context.Background(), database, ids...)
+	if err != nil {
+		t.Fatalf("run invariant oracles: %v", err)
+	}
+	for _, violation := range violations {
+		t.Errorf("%s (%s) violated by %v", violation.ID, violation.Rule, violation.Offenders)
 	}
 }
 

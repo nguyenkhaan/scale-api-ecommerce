@@ -1,6 +1,7 @@
 package backend_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -339,6 +340,8 @@ func TestUpdateProductRejectsInvalidPatchesBeforeService(t *testing.T) {
 		{name: "name null", body: `{"name":null}`},
 		{name: "invalid category", body: `{"category_id":"not-a-uuid"}`},
 		{name: "active null", body: `{"active":null}`},
+		{name: "relative image path", body: `{"image_url":"img/x.svg"}`},
+		{name: "protocol-relative image", body: `{"image_url":"//cdn.example.test/x.svg"}`},
 	}
 
 	for _, testCase := range testCases {
@@ -387,6 +390,48 @@ func TestUpdateProductDistinguishesNullFromOmittedFields(t *testing.T) {
 	}
 	if updated.Name.Present || updated.Description.Present || !updated.Active.Present || updated.Active.Value {
 		t.Errorf("field presence = %+v", updated)
+	}
+}
+
+func TestUpdateProductAcceptsAbsoluteAndRootRelativeImages(t *testing.T) {
+	for _, imageURL := range []string{"https://cdn.example.test/x.svg", "http://cdn.example.test/x.png", "/img/products/headphones.svg"} {
+		gin.SetMode(gin.TestMode)
+		router := gin.New()
+		service := &catalogServiceStub{updatedProduct: catalog.ProductResponse{ID: "62000000-0000-4000-8000-000000000001"}}
+		catalog.RegisterAdminRoutes(router.Group("/api"), catalog.NewController(service), setCatalogTestIdentity(model.RoleAdmin), middleware.RequireRole(model.RoleAdmin))
+
+		request := httptest.NewRequest(http.MethodPatch, "/api/admin/products/62000000-0000-4000-8000-000000000001",
+			strings.NewReader(`{"image_url":"`+imageURL+`"}`))
+		request.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, request)
+
+		if response.Code != http.StatusOK || service.updatedRequest.ImageURL.Value == nil || *service.updatedRequest.ImageURL.Value != imageURL {
+			t.Errorf("image_url %q: status = %d, stored = %v", imageURL, response.Code, service.updatedRequest.ImageURL.Value)
+		}
+	}
+}
+
+func TestUpdateProductRejectsUnsafeImageURLs(t *testing.T) {
+	for _, imageURL := range []string{"javascript:alert(1)", "data:text/html,<script>", "//evil.example/x.svg", `/\evil.example/x.svg`} {
+		gin.SetMode(gin.TestMode)
+		router := gin.New()
+		service := &catalogServiceStub{}
+		catalog.RegisterAdminRoutes(router.Group("/api"), catalog.NewController(service), setCatalogTestIdentity(model.RoleAdmin), middleware.RequireRole(model.RoleAdmin))
+
+		body, err := json.Marshal(map[string]string{"image_url": imageURL})
+		if err != nil {
+			t.Fatalf("marshal payload: %v", err)
+		}
+		request := httptest.NewRequest(http.MethodPatch, "/api/admin/products/62000000-0000-4000-8000-000000000001", bytes.NewReader(body))
+		request.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, request)
+
+		requireCatalogProblem(t, response, http.StatusUnprocessableEntity, problem.CodeValidation)
+		if service.updateProductCalls != 0 {
+			t.Fatalf("image_url %q: update calls = %d, want 0", imageURL, service.updateProductCalls)
+		}
 	}
 }
 

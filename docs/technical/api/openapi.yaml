@@ -1187,6 +1187,7 @@ components:
         attributes: { type: object, additionalProperties: true }
         regular_price: { type: integer, format: int64, minimum: 1 }
         active: { type: boolean }
+        max_quantity_per_order: { type: integer, minimum: 1, description: "Số lượng tối đa của SKU trong một đơn" }
         current_offer:
           oneOf:
             - $ref: '#/components/schemas/CurrentOffer'
@@ -1215,7 +1216,7 @@ components:
         description: { type: string }
         image_url:
           oneOf:
-            - { type: string, format: uri }
+            - { type: string, format: uri-reference }
             - { type: 'null' }
         active: { type: boolean }
         skus:
@@ -1290,6 +1291,31 @@ components:
           format: int64
           readOnly: true
           description: Giá tham khảo hiện tại theo nguồn giá của dòng; giá có thẩm quyền chỉ có ở preview/checkout.
+        product_id: { type: string, format: uuid, readOnly: true }
+        image_url:
+          readOnly: true
+          oneOf:
+            - { type: string }
+            - { type: 'null' }
+        sku_attributes: { type: object, additionalProperties: true, readOnly: true }
+        regular_price: { type: integer, format: int64, readOnly: true, description: "Giá thường hiện tại, để hiện giá gạch và mức giảm" }
+        campaign_name:
+          readOnly: true
+          description: Tên chương trình của dòng flash sale; null với dòng giá thường
+          oneOf:
+            - { type: string }
+            - { type: 'null' }
+        sale_ends_at:
+          readOnly: true
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: 'null' }
+        purchase_limit:
+          readOnly: true
+          description: Giới hạn mua mỗi tài khoản của suất sale; null với dòng giá thường
+          oneOf:
+            - { type: integer, minimum: 1 }
+            - { type: 'null' }
 
     Cart:
       type: object
@@ -1389,6 +1415,12 @@ components:
         unit_price: { type: integer, format: int64, minimum: 1 }
         subtotal: { type: integer, format: int64, minimum: 1 }
         price_source: { type: string, enum: [regular, flash_sale] }
+        product_image_url:
+          readOnly: true
+          description: "Ảnh minh họa để hiển thị; hiện lấy ảnh đang dùng của sản phẩm, sẽ là bản chụp khi có cột order_items.product_image_url"
+          oneOf:
+            - { type: string }
+            - { type: 'null' }
 
     Order:
       type: object
@@ -1516,7 +1548,7 @@ components:
         category_id: { type: string, format: uuid }
         name: { type: string, minLength: 1, maxLength: 200 }
         description: { type: string, maxLength: 5000 }
-        image_url: { type: string, format: uri }
+        image_url: { type: string, format: uri-reference, description: URL tuyệt đối hoặc đường dẫn gốc của site như /img/products/headphones.svg }
         skus:
           type: array
           minItems: 1
@@ -1536,7 +1568,7 @@ components:
         description: { type: string, maxLength: 5000 }
         image_url:
           oneOf:
-            - { type: string, format: uri }
+            - { type: string, format: uri-reference, description: URL tuyệt đối hoặc đường dẫn gốc của site }
             - { type: 'null' }
         active: { type: boolean }
 
@@ -1670,7 +1702,7 @@ components:
 
     FlashSaleItem:
       type: object
-      required: [id, sku_id, sku_code, product_name, regular_price, sale_price, quota_total, purchase_limit]
+      required: [id, sku_id, sku_code, product_name, regular_price, sale_price, quota_total, purchase_limit, product_id, image_url, quota_sold, quota_remaining]
       properties:
         id: { type: string, format: uuid }
         sku_id: { type: string, format: uuid }
@@ -1680,6 +1712,21 @@ components:
         sale_price: { type: integer, format: int64, minimum: 1 }
         quota_total: { type: integer, format: int64, minimum: 1 }
         purchase_limit: { type: integer, minimum: 1 }
+        product_id: { type: string, format: uuid, description: Sản phẩm chứa SKU, để mở trang chi tiết }
+        image_url:
+          oneOf:
+            - { type: string }
+            - { type: 'null' }
+        quota_sold:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Suất đã bán (đơn đã xác nhận), chỉ để hiển thị "Đã bán X/Y suất"
+        quota_remaining:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Suất còn mở = quota_total − đã bán − đang giữ bởi đơn chờ thanh toán; chỉ để hiển thị "còn N suất", checkout luôn kiểm lại dưới khóa
 
     FlashSalePage:
       type: object

@@ -85,6 +85,26 @@ ALLOW_SEED=true go run ./cmd/seed
 
 The fixture has two accounts: `admin@gmail.com` (admin) and `customer@gmail.com` (customer). Its password is development-only and is stored in PostgreSQL as a bcrypt hash, never plaintext.
 
+The seed refuses to run while pending orders still hold fixture stock (cancel them or let the expiry worker end them first), and it keeps sold quota and purchase usage equal to the confirmed order history.
+
+The fixture is also the UI demo catalog: visible categories, products with images under `app/frontend/public/img/products/`, and flash-sale campaigns whose windows are relative to the seed run (`starts_in_minutes`, `duration_minutes` in `data.json`). One campaign is running for 12 hours after a seed, so re-run the seed to start a fresh live sale.
+
+Check the business invariants `INV-01`–`INV-12` against the database in `DATABASE_URL`. The command only reads and exits non-zero on any violation; run it after tests or load runs have finished:
+
+```bash
+go run ./cmd/verify-invariants            # every oracle
+go run ./cmd/verify-invariants INV-02 INV-12
+```
+
+Prometheus metrics are served on an internal listener, never on the public API port. Set `METRICS_ADDR` for the API and `EXPIRY_WORKER_METRICS_ADDR` for the expiry worker (see `.env.example`), then scrape `http://<addr>/metrics`. Empty values disable the listener.
+
+Run the browser journeys (catalog, checkout/cancel and simulator payment success/failure). Playwright starts the API and Vite itself and uses the seeded development fixture:
+
+```bash
+cd app/frontend
+CHROME_PATH="<path to chrome>" bun run test:e2e
+```
+
 To run the seed-command integration check against the database in `app/backend/.env`, opt in explicitly:
 
 ```bash

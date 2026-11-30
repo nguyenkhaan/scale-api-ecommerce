@@ -1,4 +1,7 @@
-import { Button } from '@/components/common'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+
+import { Icon } from '@/components/common/Icon'
 import type { User } from '@/features/auth/auth.type'
 
 export type AdminHeaderProps = {
@@ -6,16 +9,24 @@ export type AdminHeaderProps = {
   onLogout: () => void
 }
 
+/** Slim admin top bar: product/SKU search (opens the product list filtered), the signed-in admin and logout. */
 export function AdminHeader({ user, onLogout }: AdminHeaderProps) {
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
   return (
-    <header className="flex min-h-14 items-center justify-between gap-4 border-b border-[var(--ss-color-border)] bg-[var(--ss-color-surface)] px-4 sm:px-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ss-color-muted)]">Khu vực quản trị</p>
-        <p className="text-sm font-semibold text-[var(--ss-color-text)]">SaleScale</p>
-      </div>
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="max-w-40 truncate text-sm text-[var(--ss-color-muted)] sm:max-w-64">{user.email}</span>
-        <Button variant="ghost" onClick={onLogout}>Đăng xuất</Button>
+    <header className="admin-top">
+      <form className="admin-search" role="search" onSubmit={(event) => {
+        event.preventDefault()
+        navigate(query.trim() ? `/admin/products?q=${encodeURIComponent(query.trim())}` : '/admin/products')
+      }}>
+        <Icon name="search" />
+        <label className="sr-only" htmlFor="admin-search">Tìm sản phẩm, mã SKU</label>
+        <input id="admin-search" type="search" placeholder="Tìm sản phẩm, mã SKU…" value={query} onChange={(event) => setQuery(event.target.value)} />
+      </form>
+      <div className="admin-user">
+        <span className="avatar" aria-hidden="true">{user.email.slice(0, 2).toUpperCase()}</span>
+        <span className="email">{user.email}</span>
+        <button type="button" className="btn btn-sm" onClick={onLogout}>Đăng xuất</button>
       </div>
     </header>
   )

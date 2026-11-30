@@ -21,6 +21,12 @@ export default defineConfig({
     {
       command: 'go run ./cmd/api',
       cwd: '../backend',
+      // The simulator callback needs a signing secret; only local environments accept the public placeholder, so
+      // the API is pinned to a local ENV unless the runner sets one.
+      env: {
+        ENV: process.env.ENV ?? 'test',
+        PAYMENT_SIMULATOR_SECRET: process.env.PAYMENT_SIMULATOR_SECRET ?? 'dev-only-simulator-secret-change-me',
+      },
       url: 'http://127.0.0.1:4000/api/health/ready',
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 
 import { Alert, Button, FeedbackState } from '@/components/common'
+import { Icon } from '@/components/common/Icon'
 import { isApiError } from '@/lib/api-error'
 import { useOrderQuery } from '@/features/bill/bill.hook'
 import { describeOrderLoadError } from '@/features/bill/bill.logic'
@@ -42,11 +43,21 @@ export function PaymentPage() {
 export function PaymentPageView({ order, loading, loadError, notFound, sessionState, onRetryLoad }: PaymentPageViewProps) {
   const failure = sessionState.failure
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="border-b border-[var(--ss-color-border)] pb-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--ss-color-text)]">Thanh toán mô phỏng</h1>
-        <p className="mt-1 text-sm text-[var(--ss-color-muted)]">Trạng thái hiển thị theo hệ thống và tự cập nhật.</p>
+    <>
+      <nav className="breadcrumb -mt-3" aria-label="Đường dẫn">
+        <Link to="/">Trang chủ</Link><Icon name="chevron" /><Link to="/orders">Đơn của tôi</Link>
+        {order && <><Icon name="chevron" /><Link to={`/orders/${order.id}`}>Đơn {order.order_number}</Link></>}
+        <Icon name="chevron" /><span aria-current="page">Thanh toán</span>
+      </nav>
+      <div className="ord-pay-top">
+        <h1 className="ord-h1">Thanh toán mô phỏng</h1>
+        <div className="panel ord-pay-steps">
+          <ol className="steps" aria-label="Các bước mua hàng">
+            <li className="done">Giỏ hàng</li><li className="done">Xem trước đơn</li><li aria-current="step">Thanh toán</li>
+          </ol>
+        </div>
       </div>
+      <div className="ord-pay-main mx-auto max-w-4xl">
 
       {loading && <FeedbackState kind="loading" title="Đang tải thông tin thanh toán" message="Vui lòng chờ trong giây lát." />}
       {!loading && notFound && (
@@ -72,6 +83,7 @@ export function PaymentPageView({ order, loading, loadError, notFound, sessionSt
           <PaymentOutcome kind={selectPaymentView(order)} order={order} />
         </>
       )}
-    </div>
+      </div>
+    </>
   )
 }

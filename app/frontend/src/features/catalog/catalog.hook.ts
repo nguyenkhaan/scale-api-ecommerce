@@ -1,8 +1,9 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { formatVND } from '@/lib/format'
 
-import { getAdminProduct, getProduct, isCatalogApiError, listAdminProducts, listCategories, listProducts } from './catalog.service'
+import { getAdminProduct, getProduct, isCatalogApiError, listAdminProducts, listCategories, listInventories, listProducts, updateProduct } from './catalog.service'
+import { sortCategories } from './catalog.view'
 import type { CatalogProduct, CatalogSku, ProductListParams } from './catalog.type'
 
 const pageSize = 20
@@ -33,8 +34,10 @@ export function useProductsQuery(query: string, categoryID = '') {
   })
 }
 
+const inStorefrontOrder = (page: Awaited<ReturnType<typeof listCategories>>) => ({ ...page, items: sortCategories(page.items) })
+
 export function useCategoriesQuery() {
-  return useQuery({ queryKey: catalogQueryKeys.categories, queryFn: listCategories, retry: false })
+  return useQuery({ queryKey: catalogQueryKeys.categories, queryFn: listCategories, retry: false, select: inStorefrontOrder })
 }
 
 export function useProductQuery(productID: string) {
@@ -51,6 +54,20 @@ export function useAdminProductsQuery(status: 'active' | 'inactive' | undefined)
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => listAdminProducts({ limit: pageSize, status, cursor: pageParam }),
     getNextPageParam: (page) => page.next_cursor ?? undefined,
+  })
+}
+
+/** Every inventory row (the demo catalog is small, so one page of 100 covers it). */
+export function useAdminInventoriesQuery() {
+  return useQuery({ queryKey: ['catalog', 'admin-inventories'], queryFn: () => listInventories({ limit: 100 }), retry: false })
+}
+
+/** Stops or resumes selling a product; history stays intact either way. */
+export function useSetProductActive() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ productId, active }: { productId: string; active: boolean }) => updateProduct(productId, { active }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['catalog'] }),
   })
 }
 

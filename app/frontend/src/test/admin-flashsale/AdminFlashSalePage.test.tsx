@@ -24,6 +24,10 @@ const campaign = (status: FlashSaleCampaign['status']): FlashSaleCampaign => ({
       sale_price: 129000,
       quota_total: 10,
       purchase_limit: 2,
+      product_id: 'p1',
+      image_url: null,
+      quota_sold: 3,
+      quota_remaining: 6,
     },
   ],
 })
@@ -109,6 +113,24 @@ describe('AdminFlashSalePageView', () => {
     expect(empty).not.toContain('Sản phẩm')
     expect(error).toContain('role="alert"')
     expect(error).toContain('Thử lại')
+  })
+
+  it('summarises the running campaign and lists campaigns with state-specific row actions', () => {
+    const items = [campaign('active'), campaign('scheduled'), campaign('draft')]
+    const markup = renderToStaticMarkup(
+      <MemoryRouter><AdminFlashSalePageView {...baseProps} list={{ items, loading: false, loadingMore: false, error: null, hasMore: false, reload: async () => {}, loadMore: async () => {} }} /></MemoryRouter>,
+    )
+
+    expect(markup).toContain('Đang chạy')
+    expect(markup).toContain('role="timer"')
+    expect(markup).toContain('Đang giữ')
+    expect(markup).toContain('Theo dõi')
+    expect(markup).toContain('Đã khóa giá và suất')
+    expect(markup).toContain('Khách chưa thấy')
+    expect(markup).toContain('aria-label="Sửa Flash Sale 11.11"')
+    expect(markup).toContain('aria-label="Theo dõi Flash Sale 11.11" aria-expanded="false"')
+    expect(markup).toContain('aria-pressed="true"')
+    expect(markup).not.toContain('Dừng chiến dịch')
   })
 
   it('keeps the admin landing page free of emoji and unimplemented navigation', () => {
