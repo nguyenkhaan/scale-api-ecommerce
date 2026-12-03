@@ -1,7 +1,7 @@
 import { StatusBadge } from '@/components/common'
 import { Icon } from '@/components/common/Icon'
 import type { FlashSaleCampaign } from '@/features/flashsale/flashsale.type'
-import { formatDate } from '@/lib/format'
+import { useStoreFormat } from '@/context/store-timezone'
 
 import type { AdminAction } from '../admin-flashsale.logic'
 import { campaignQuota, hasSales, rowActionLabel, statusNote, windowClock } from '../admin-flashsale.view'
@@ -18,6 +18,7 @@ type Props = {
 
 /** One campaign of the admin list; expands in place to its SKUs and lifecycle actions. */
 export function AdminCampaignRow({ campaign, expanded, busy, onToggle, onAction }: Props) {
+  const { timeZone, formatDate } = useStoreFormat()
   const live = campaign.status === 'active'
   const quota = campaignQuota(campaign)
   const note = statusNote(campaign.status)
@@ -32,7 +33,7 @@ export function AdminCampaignRow({ campaign, expanded, busy, onToggle, onAction 
           </button>
           <small className="afs-sub">{campaign.items.length} sản phẩm</small>
         </td>
-        <td data-label="Thời gian" className="num"><span className="afs-date">{formatDate(campaign.starts_at)}</span><small className="afs-sub">{windowClock(campaign)}</small></td>
+        <td data-label="Thời gian" className="num"><span className="afs-date">{formatDate(campaign.starts_at)}</span><small className="afs-sub">{windowClock(campaign, timeZone)}</small></td>
         <td data-label="Trạng thái">
           <StatusBadge domain="flashSale" value={campaign.status} audience="admin" showIcon={false} />
           {note && <small className="afs-sub afs-note">{campaign.status === 'scheduled' && <Icon name="lock" />}{note}</small>}

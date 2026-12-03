@@ -1,3 +1,4 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { Link } from 'react-router-dom'
 
 import { Icon } from '@/components/common/Icon'
@@ -5,7 +6,7 @@ import { ProductImage } from '@/components/common/ProductImage'
 import { activeSkus } from '@/features/catalog/catalog.hook'
 import { cardPrice } from '@/features/catalog/catalog.view'
 import type { CatalogProduct } from '@/features/catalog/catalog.type'
-import { formatClock, formatVND, relativeDay } from '@/lib/format'
+import { formatVND } from '@/lib/format'
 
 type Props = {
   product: CatalogProduct
@@ -14,6 +15,7 @@ type Props = {
 
 /** Dense v2 product card. The whole card opens the product page, where the customer picks a SKU and price source. */
 export function ProductCard({ product, categoryName }: Props) {
+  const { formatClock, relativeDay } = useStoreFormat()
   const price = cardPrice(product)
   const variants = activeSkus(product).length
   return (

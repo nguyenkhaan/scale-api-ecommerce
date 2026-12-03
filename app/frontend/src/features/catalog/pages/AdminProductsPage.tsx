@@ -1,3 +1,4 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
@@ -5,7 +6,7 @@ import { FeedbackState, LoadMoreButton } from '@/components/common'
 import { Icon } from '@/components/common/Icon'
 import { useAdminInventoriesQuery, useAdminProductsQuery, useCategoriesQuery, useSetProductActive } from '@/features/catalog/catalog.hook'
 import { usePublicFlashSalesQuery } from '@/features/flashsale/flashsale.hook'
-import { formatClock } from '@/lib/format'
+
 
 import { adminProductKpis, inTab, liveSalePrices, lowStockThreshold, priceRange, productStock, type AdminProductTab } from '../admin-products.view'
 import { isCatalogApiError } from '../catalog.service'
@@ -27,6 +28,7 @@ export function AdminProductsPage() {
 
 /** Keyed by the header search, so a new search from the top bar resets the local filters. */
 function AdminProductsList({ initialQuery }: { initialQuery: string }) {
+  const { formatClock } = useStoreFormat()
   const [tab, setTab] = useState<AdminProductTab>('all')
   const [query, setQuery] = useState(initialQuery)
   const [categoryId, setCategoryId] = useState('')

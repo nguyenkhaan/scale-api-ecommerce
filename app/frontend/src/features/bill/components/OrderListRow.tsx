@@ -1,9 +1,10 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { Link } from 'react-router-dom'
 
 import { StatusBadge } from '@/components/common'
 import { Icon } from '@/components/common/Icon'
 import { ProductImage } from '@/components/common/ProductImage'
-import { formatClockDate, formatVND } from '@/lib/format'
+import { formatVND } from '@/lib/format'
 
 import { canPayOrder, itemVariantText, totalQuantity } from '../bill.logic'
 import type { Order } from '../bill.type'
@@ -11,6 +12,7 @@ import { OrderCountdown } from './OrderCountdown'
 
 /** One order in "Đơn của tôi" (v2 card): status, payment deadline or reconciliation note, lines, total, actions. */
 export function OrderListRow({ order }: { order: Order }) {
+  const { formatClockDate } = useStoreFormat()
   const payable = canPayOrder(order)
   const titleId = `order-${order.id}`
   return (

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useStoreFormat } from '@/context/store-timezone'
 import { useNavigate } from 'react-router-dom'
 import { Alert, Button } from '@/components/common'
 import { loginRedirectPath } from '@/features/auth/auth.hook'
@@ -76,13 +77,14 @@ export function AdminFlashSalePage() {
 
 /** Admin flash sale list (v2 AdminFlashSales): running-campaign summary, then the filterable campaign table. */
 export function AdminFlashSalePageView({ list, busyId, notice, onCreate, onAction, onLoadMore, onNoticeAction }: AdminFlashSalePageViewProps) {
+  const { timeZone } = useStoreFormat()
   const [filter, setFilter] = useState<CampaignFilter>(allCampaigns)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const live = list.items.find((campaign) => campaign.status === 'active')
   const toggle = (campaignId: string) => setExpandedId((current) => (current === campaignId ? null : campaignId))
 
   const track = (campaign: FlashSaleCampaign) => {
-    if (!filterCampaigns(list.items, effectiveFilter(list.items, filter)).includes(campaign)) setFilter(allCampaigns)
+    if (!filterCampaigns(list.items, effectiveFilter(list.items, filter, timeZone), timeZone).includes(campaign)) setFilter(allCampaigns)
     setExpandedId(campaign.id)
   }
 

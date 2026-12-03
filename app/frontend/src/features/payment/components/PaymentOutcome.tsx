@@ -1,8 +1,9 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Icon, type IconName } from '@/components/common/Icon'
-import { formatDateTime } from '@/lib/format'
+
 import type { Order } from '@/features/bill/bill.type'
 
 import type { PaymentViewKind } from '../payment.logic'
@@ -14,6 +15,7 @@ type Props = { kind: PaymentViewKind; order: Order }
 
 /** Outcome panel for the official order state. Pending states never use failure wording. */
 export function PaymentOutcome({ kind, order }: Props) {
+  const { formatDateTime } = useStoreFormat()
   const viewOrder = (
     <Link to={`/orders/${order.id}`} className={kind === 'confirmed' ? primaryLink : secondaryLink}>
       Xem đơn

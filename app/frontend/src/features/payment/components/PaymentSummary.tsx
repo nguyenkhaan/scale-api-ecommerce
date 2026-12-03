@@ -1,3 +1,4 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { Link } from 'react-router-dom'
 
 import { StatusBadge } from '@/components/common'
@@ -5,7 +6,7 @@ import { Icon } from '@/components/common/Icon'
 import { OrderCountdown } from '@/features/bill/components/OrderCountdown'
 import { canPayOrder, ORDER_POLL_INTERVAL_MS } from '@/features/bill/bill.logic'
 import type { Order } from '@/features/bill/bill.type'
-import { formatClockDate, formatVND } from '@/lib/format'
+import { formatVND } from '@/lib/format'
 
 import type { PaymentSession } from '../payment.type'
 
@@ -17,6 +18,7 @@ type Props = {
 
 /** The payment session (v2 Payment): amount, order, reference, deadline and the official states from the server. */
 export function PaymentSummary({ order, session, onDeadlineReached }: Props) {
+  const { formatClockDate } = useStoreFormat()
   const payable = canPayOrder(order)
   return (
     <section className="panel ord-session" aria-labelledby="payment-session-heading">

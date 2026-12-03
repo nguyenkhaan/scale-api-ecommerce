@@ -1,8 +1,9 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { Link } from 'react-router-dom'
 
 import { Alert, FeedbackState } from '@/components/common'
 import { cartGroups } from '@/features/cart/cart.view'
-import { formatClock } from '@/lib/format'
+
 import { Icon } from '@/components/common/Icon'
 import { CartLineItem } from '@/features/cart/components/CartLineItem'
 import { CheckoutPreviewPanel } from '@/features/cart/components/CheckoutPreviewPanel'
@@ -33,6 +34,7 @@ export type CartPageViewProps = {
 }
 
 export function CartPageView({ cart, checkout, placeOrder }: CartPageViewProps) {
+  const { formatClock } = useStoreFormat()
   const { items, selectedItems } = cart
   const isSelected = (item: CartItem) => selectedItems.some((selected) => selected.id === item.id)
   // Selecting a group selects every line of it; clearing it clears them all.

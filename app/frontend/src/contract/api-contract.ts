@@ -1039,6 +1039,8 @@ export interface components {
                 order_id: string;
                 /** Format: uuid */
                 payment_event_id: string;
+                /** Format: uuid; null when the event has no linked payment session. */
+                payment_session_id: string | null;
                 reason: string;
                 /** @enum {string} */
                 status: "open" | "reviewed";

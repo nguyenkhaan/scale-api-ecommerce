@@ -7,7 +7,7 @@ export type Category = { id: string; name: string; slug: string; description: st
 export type Page<T> = { items: T[]; has_more: boolean }
 export type AdminOrder = Pick<Order, 'id' | 'order_number' | 'status' | 'total_amount' | 'currency' | 'created_at' | 'expires_at'>
 export type OrderDetail = { order: Order; terminal_at: string | null; payment_events: { event_id: string; event_type: string; result: string; received_at: string }[] }
-export type Reconciliation = { id: string; order_id: string; payment_event_id: string; reason: string; status: 'open' | 'reviewed'; review_note: string | null; reviewed_at: string | null; created_at: string; event_id: string; event_type: string; result: string; amount: number; currency: string; source_verified: boolean; received_at: string }
+export type Reconciliation = { id: string; order_id: string; payment_event_id: string; payment_session_id: string | null; reason: string; status: 'open' | 'reviewed'; review_note: string | null; reviewed_at: string | null; created_at: string; event_id: string; event_type: string; result: string; amount: number; currency: string; source_verified: boolean; received_at: string }
 export type SaleStatistics = { campaign_id: string; reserved: number; sold: number; rejected_checkouts: number }
 
 export function createAdminP1Client(options: JsonHttpOptions) {

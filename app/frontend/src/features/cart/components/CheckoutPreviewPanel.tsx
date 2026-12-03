@@ -5,6 +5,7 @@ import type { PreviewChange } from '@/features/cart/cart.logic'
 import type { CartItem, CheckoutPreview } from '@/features/cart/cart.type'
 import { referenceSummary } from '@/features/cart/cart.view'
 import { formatVND } from '@/lib/format'
+import { useStoreFormat } from '@/context/store-timezone'
 
 type Props = {
   selectedItems: CartItem[]
@@ -22,6 +23,7 @@ type Props = {
 const sourceLabel = (source: CartItem['price_source']) => (source === 'flash_sale' ? 'Flash Sale' : 'Giá thường')
 
 export function CheckoutPreviewPanel(props: Props) {
+  const { formatClock } = useStoreFormat()
   const { selectedItems, items, preview, changes, acknowledged, loading, error } = props
   const selectedCount = selectedItems.length
   const lineName = (skuId: string) => items.find((item) => item.sku_id === skuId)?.product_name ?? 'Sản phẩm'
@@ -107,7 +109,7 @@ export function CheckoutPreviewPanel(props: Props) {
 
               <div className="summary-total">
                 <span>Tổng cộng ({preview.currency})</span>
-                <span className="price">{formatVND(preview.total_amount)}<small>Xem trước lúc {new Date(preview.previewed_at).toLocaleTimeString('vi-VN')}</small></span>
+                <span className="price">{formatVND(preview.total_amount)}<small>Xem trước lúc {formatClock(preview.previewed_at)}</small></span>
               </div>
 
               {changes.length > 0 && !acknowledged && (

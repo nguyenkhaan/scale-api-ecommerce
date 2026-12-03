@@ -1,10 +1,11 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { Link } from 'react-router-dom'
 
 import { ProductImage } from '@/components/common/ProductImage'
 import { categoryIcon } from '@/features/catalog/catalog.view'
 import type { CatalogCategory } from '@/features/catalog/catalog.type'
 import type { FlashSaleCampaign } from '@/features/flashsale/flashsale.service'
-import { formatClock, relativeDay } from '@/lib/format'
+
 
 // Editorial spotlight beside the banner; it points at a real category (v2 data decision: fixed text, live link).
 const spotlightSlug = 'lam-dep'
@@ -13,6 +14,7 @@ type Props = { upcoming?: FlashSaleCampaign; categories: CatalogCategory[] }
 
 /** Two small cards beside the banner: the next campaign, and a category spotlight (or the payment rule). */
 export function PromoSide({ upcoming, categories }: Props) {
+  const { formatClock, relativeDay } = useStoreFormat()
   const spotlight = categories.find((category) => category.slug === spotlightSlug)
   return (
     <div className="promo-side">

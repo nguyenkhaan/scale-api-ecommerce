@@ -5,12 +5,12 @@ import { discountPercent } from '@/features/flashsale/flashsale.view'
 import type { FlashSaleItem } from '@/features/flashsale/flashsale.service'
 import type { CatalogSku } from '@/features/catalog/catalog.type'
 import { formatClock, formatDate, formatDateTime, formatVND } from '@/lib/format'
+import { useStoreFormat } from '@/context/store-timezone'
 
 /** "20:00 – 22:00, 10/10/2026" for a one-day window, full date-times otherwise. */
-function saleWindow(startsAt: string, endsAt: string): string {
-  const start = new Date(startsAt)
-  if (start.toDateString() !== new Date(endsAt).toDateString()) return `${formatDateTime(startsAt)} – ${formatDateTime(endsAt)}`
-  return `${formatClock(startsAt)} – ${formatClock(endsAt)}, ${formatDate(startsAt)}`
+function saleWindow(startsAt: string, endsAt: string, timeZone?: string): string {
+  if (formatDate(startsAt, timeZone) !== formatDate(endsAt, timeZone)) return `${formatDateTime(startsAt, timeZone)} – ${formatDateTime(endsAt, timeZone)}`
+  return `${formatClock(startsAt, timeZone)} – ${formatClock(endsAt, timeZone)}, ${formatDate(startsAt, timeZone)}`
 }
 
 type Props = {
@@ -21,6 +21,7 @@ type Props = {
 
 /** Price of the selected SKU: the red flash sale block while an offer runs, otherwise the plain regular price. */
 export function ProductPriceBlock({ sku, sale }: Props) {
+  const { timeZone } = useStoreFormat()
   const offer = sku.current_offer
   if (!offer) {
     return (
@@ -45,7 +46,7 @@ export function ProductPriceBlock({ sku, sale }: Props) {
           {sale && <QuotaBar item={sale.item} />}
           <span className="opt-label">Tối đa <b>{offer.purchase_limit}</b> sản phẩm/tài khoản{sale ? '' : ' · số suất có hạn'}</span>
         </div>
-        <span className="clock-note"><Icon name="info" />{saleWindow(offer.starts_at, offer.ends_at)} · thời gian chính thức theo hệ thống</span>
+        <span className="clock-note"><Icon name="info" />{saleWindow(offer.starts_at, offer.ends_at, timeZone)} · thời gian chính thức theo hệ thống</span>
       </div>
     </section>
   )

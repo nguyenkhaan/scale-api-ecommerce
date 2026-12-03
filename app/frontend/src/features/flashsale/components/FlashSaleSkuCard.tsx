@@ -1,8 +1,9 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { Link } from 'react-router-dom'
 
 import { Icon } from '@/components/common/Icon'
 import { ProductImage } from '@/components/common/ProductImage'
-import { formatClock, formatVND } from '@/lib/format'
+import { formatVND } from '@/lib/format'
 
 import { discountPercent, quotaView, type CampaignKind } from '../flashsale.view'
 import type { FlashSaleItem } from '../flashsale.service'
@@ -18,6 +19,7 @@ type Props = {
 
 /** One SKU of a campaign page. Buying adds the sale line to the cart; stock and quota are held only at checkout. */
 export function FlashSaleSkuCard({ item, kind, startsAt, busy, onBuy }: Props) {
+  const { formatClock } = useStoreFormat()
   const percent = discountPercent(item.sale_price, item.regular_price)
   const closed = kind === 'ended'
   const quota = quotaView(item)

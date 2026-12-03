@@ -35,6 +35,7 @@ const reasonTranslations: Array<[string, string]> = [
   ['must be a valid UUID', 'không hợp lệ'],
   ['must be at most 200 characters', 'tối đa 200 ký tự'],
   ['must be strictly after starts_at', 'phải sau thời điểm bắt đầu'],
+  ['is an ambiguous or nonexistent local time', 'không xác định hoặc không tồn tại do chuyển múi giờ; hãy chọn thời điểm khác'],
   ['must have at least one item', 'cần có ít nhất một SKU'],
   ['must contain at least one item', 'cần có ít nhất một mục'],
   ['cannot exceed 20', 'tối đa 20 mục'],

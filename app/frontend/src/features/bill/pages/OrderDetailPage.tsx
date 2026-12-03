@@ -1,10 +1,11 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { Alert, Button, FeedbackState, StatusBadge } from '@/components/common'
 import { Icon } from '@/components/common/Icon'
 import { isApiError } from '@/lib/api-error'
-import { formatClockDate, formatVND } from '@/lib/format'
+import { formatVND } from '@/lib/format'
 
 import { useCancelOrder, useOrderQuery, type CancelNotice } from '../bill.hook'
 import { canCancelOrder, canPayOrder, describeOrderLoadError, orderAvailability, totalQuantity } from '../bill.logic'
@@ -85,6 +86,7 @@ export function OrderDetailView(props: OrderDetailViewProps) {
 }
 
 function OrderDetailBody({ order, notice, cancelOpen, cancelling, onOpenCancel, onCloseCancel, onConfirmCancel, onDeadlineReached }: OrderDetailViewProps & { order: Order }) {
+  const { formatClockDate } = useStoreFormat()
   const payable = canPayOrder(order)
   const overdue = orderAvailability(order) === 'overdue'
   const quantity = totalQuantity(order)

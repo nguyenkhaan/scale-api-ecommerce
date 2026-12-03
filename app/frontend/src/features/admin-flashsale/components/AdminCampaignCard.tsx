@@ -1,8 +1,9 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { Button, StatusBadge } from '@/components/common'
 import { QuotaBar } from '@/features/flashsale/components/QuotaBar'
 import type { FlashSaleCampaign } from '@/features/flashsale/flashsale.type'
 import { discountPercent } from '@/features/flashsale/flashsale.view'
-import { formatDateTime, formatVND } from '@/lib/format'
+import { formatVND } from '@/lib/format'
 import { adminActionLabels, adminActionsFor, type AdminAction } from '../admin-flashsale.logic'
 import { useEffect, useState } from 'react'
 import { adminP1, type SaleStatistics } from '@/features/admin-p1/admin-p1.service'
@@ -22,6 +23,7 @@ const actionVariant: Record<AdminAction, 'primary' | 'secondary' | 'danger' | 'g
 
 /** A campaign's detail, shown when its list row is expanded: lifecycle actions, then a line-only table of its SKUs. */
 export function AdminCampaignCard({ campaign, busy, onAction }: Props) {
+  const { formatDateTime } = useStoreFormat()
   const actions = adminActionsFor(campaign.status)
   const [stats, setStats] = useState<SaleStatistics | null>(null)
   const [statsError, setStatsError] = useState(false)

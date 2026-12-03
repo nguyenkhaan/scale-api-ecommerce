@@ -1,3 +1,4 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -7,7 +8,7 @@ import { ProductImage } from '@/components/common/ProductImage'
 import type { AddToCartInput } from '@/features/cart/cart.logic'
 import type { CatalogProduct, CatalogSku } from '@/features/catalog/catalog.type'
 import { skuLabel } from '@/features/catalog/catalog.view'
-import { formatClock, formatVND } from '@/lib/format'
+import { formatVND } from '@/lib/format'
 
 const maxQuantity = 99
 
@@ -20,6 +21,7 @@ type Props = {
 
 /** Buy box: price source, quantity and add-to-cart. Adding never holds stock; the server re-quotes at preview. */
 export function ProductBuyBox({ product, sku, busy, onAdd }: Props) {
+  const { formatClock } = useStoreFormat()
   const offer = sku.current_offer ?? null
   const [chosen, setChosen] = useState<'flash_sale' | 'regular'>(offer ? 'flash_sale' : 'regular')
   const [quantity, setQuantity] = useState(1)

@@ -1,15 +1,17 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { Link } from 'react-router-dom'
 
 import { Icon } from '@/components/common/Icon'
 import { CountdownText } from '@/features/flashsale/components/CountdownBoxes'
 import { campaignSummary } from '@/features/flashsale/flashsale.view'
 import type { FlashSaleCampaign } from '@/features/flashsale/flashsale.service'
-import { formatClock, formatDateTime } from '@/lib/format'
+
 
 type Props = { live?: FlashSaleCampaign; upcoming?: FlashSaleCampaign }
 
 /** Big banner: the live campaign with its real discount, countdown and sold quota, or the next one when none runs. */
 export function PromoHero({ live, upcoming }: Props) {
+  const { formatClock, formatDateTime } = useStoreFormat()
   if (!live) {
     return (
       <Link className="promo promo-calm" to={upcoming ? '/flash-sales' : '/products'}>

@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { adminP1 } from '@/features/admin-p1/admin-p1.service'
+import { useStoreFormat } from '@/context/store-timezone'
 
 export function SiteFooter() {
   const store = useQuery({ queryKey: ['store'], queryFn: adminP1.getStore, retry: false })
+  const { timeZone } = useStoreFormat()
   return (
     <footer className="site-footer">
       <div className="ss-container">
@@ -28,7 +30,7 @@ export function SiteFooter() {
         </div>
         <div className="footer-bottom">
           <span>© 2026 SaleScale · Đồ án mô phỏng hệ thống flash sale</span>
-          <span>Thời gian hiển thị theo giờ hệ thống</span>
+          <span>{timeZone ? `Thời gian hiển thị theo ${timeZone}` : 'Thời gian hiển thị theo múi giờ thiết bị'}</span>
         </div>
       </div>
     </footer>

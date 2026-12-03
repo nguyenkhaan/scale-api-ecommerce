@@ -1,4 +1,5 @@
-import { formatDateTime, formatVND } from '@/lib/format'
+import { useStoreFormat } from '@/context/store-timezone'
+import { formatVND } from '@/lib/format'
 import { StatusBadge } from './StatusBadge'
 
 export type PriceBlockProps = {
@@ -10,6 +11,7 @@ export type PriceBlockProps = {
 }
 
 export function PriceBlock({ regularPrice, effectivePrice, source, endsAt, compact = false }: PriceBlockProps) {
+  const { formatDateTime } = useStoreFormat()
   if (source === 'regular') {
     return (
       <div data-price-source={source} className="flex flex-col gap-1">

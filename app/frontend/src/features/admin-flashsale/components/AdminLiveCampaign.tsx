@@ -1,7 +1,7 @@
 import { formatCountdown } from '@/features/flashsale/flashsale.logic'
 import type { FlashSaleCampaign } from '@/features/flashsale/flashsale.type'
 import { useNow } from '@/features/flashsale/use-now'
-import { relativeDay } from '@/lib/format'
+import { useStoreFormat } from '@/context/store-timezone'
 
 import { campaignQuota, windowClock } from '../admin-flashsale.view'
 import { SoldTrack } from './SoldTrack'
@@ -10,6 +10,7 @@ type Props = { campaign: FlashSaleCampaign; onTrack: () => void }
 
 /** Summary of the running campaign: time left, sold suất and suất still held by unpaid orders. */
 export function AdminLiveCampaign({ campaign, onTrack }: Props) {
+  const { timeZone, relativeDay } = useStoreFormat()
   const now = useNow()
   const quota = campaignQuota(campaign)
   const day = relativeDay(campaign.starts_at, new Date(now))
@@ -18,7 +19,7 @@ export function AdminLiveCampaign({ campaign, onTrack }: Props) {
       <div className="afs-live-main">
         <span className="afs-live-tag">Đang chạy</span>
         <h2 id="afs-live-t">{campaign.name}</h2>
-        <p>{day.charAt(0).toLocaleUpperCase('vi') + day.slice(1)}, {windowClock(campaign)} · {campaign.items.length} sản phẩm</p>
+        <p>{day.charAt(0).toLocaleUpperCase('vi') + day.slice(1)}, {windowClock(campaign, timeZone)} · {campaign.items.length} sản phẩm</p>
       </div>
       <div className="afs-live-stat">
         <span>Còn lại</span>

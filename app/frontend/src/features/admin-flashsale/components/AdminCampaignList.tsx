@@ -1,4 +1,5 @@
 import { FeedbackState, LoadMoreButton } from '@/components/common'
+import { useStoreFormat } from '@/context/store-timezone'
 import type { FlashSaleCampaign } from '@/features/flashsale/flashsale.type'
 
 import type { AdminAction } from '../admin-flashsale.logic'
@@ -28,8 +29,9 @@ type Props = {
 
 /** Campaign table with status tabs, name search and a month filter; filtering is local to the loaded pages. */
 export function AdminCampaignList({ list, filter: requested, onFilter, expandedId, onToggle, busyId, onAction, onLoadMore }: Props) {
-  const filter = effectiveFilter(list.items, requested)
-  const shown = filterCampaigns(list.items, filter)
+  const { timeZone } = useStoreFormat()
+  const filter = effectiveFilter(list.items, requested, timeZone)
+  const shown = filterCampaigns(list.items, filter, timeZone)
   return (
     <section className="panel admin-panel" aria-labelledby="afs-list-t">
       <h2 id="afs-list-t" className="sr-only">Danh sách chương trình</h2>
@@ -46,7 +48,7 @@ export function AdminCampaignList({ list, filter: requested, onFilter, expandedI
         <label className="sr-only" htmlFor="fs-m">Tháng</label>
         <select id="fs-m" className="select" value={filter.month} onChange={(event) => onFilter({ ...filter, month: event.target.value })}>
           <option value="">Mọi tháng</option>
-          {monthOptions(list.items).map((month) => <option key={month.key} value={month.key}>{month.label}</option>)}
+          {monthOptions(list.items, timeZone).map((month) => <option key={month.key} value={month.key}>{month.label}</option>)}
         </select>
       </div>
 

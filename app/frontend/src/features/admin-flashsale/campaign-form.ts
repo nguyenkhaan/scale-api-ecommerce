@@ -1,5 +1,6 @@
 import type { FieldViolation } from '@/lib/api-error'
 import type { CreateFlashSaleRequest, FlashSaleCampaign } from '@/features/flashsale/flashsale.type'
+import { formatZonedInput, parseZonedInput } from '@/lib/zoned-input'
 
 export type FormItem = { sku_id: string; sale_price: string; quota_total: string; purchase_limit: string }
 
@@ -14,20 +15,16 @@ export const emptyItem = (): FormItem => ({ sku_id: '', sale_price: '', quota_to
 
 export const emptyForm = (): CampaignForm => ({ name: '', startsAt: '', endsAt: '', items: [emptyItem()] })
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
 /** ISO instant -> `YYYY-MM-DDTHH:mm` in the browser's zone, as `datetime-local` expects. */
-export function toLocalInput(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+export function toLocalInput(iso: string, timeZone?: string): string {
+  return formatZonedInput(iso, timeZone)
 }
 
-export function formFromCampaign(campaign: FlashSaleCampaign): CampaignForm {
+export function formFromCampaign(campaign: FlashSaleCampaign, timeZone?: string): CampaignForm {
   return {
     name: campaign.name,
-    startsAt: toLocalInput(campaign.starts_at),
-    endsAt: toLocalInput(campaign.ends_at),
+    startsAt: toLocalInput(campaign.starts_at, timeZone),
+    endsAt: toLocalInput(campaign.ends_at, timeZone),
     items: campaign.items.map((item) => ({
       sku_id: item.sku_id,
       sale_price: String(item.sale_price),
@@ -47,16 +44,16 @@ export type BuildResult =
  * Client-side pre-checks with the same field names the API uses, so inline errors look identical.
  * The server stays authoritative: these only save a round trip for obvious mistakes.
  */
-export function buildRequest(form: CampaignForm, regularPriceOf: (skuId: string) => number | undefined): BuildResult {
+export function buildRequest(form: CampaignForm, regularPriceOf: (skuId: string) => number | undefined, timeZone?: string): BuildResult {
   const violations: FieldViolation[] = []
   const add = (field: string, reason: string) => violations.push({ field, reason })
 
   if (form.name.trim() === '') add('name', 'is required')
-  const starts = new Date(form.startsAt)
-  const ends = new Date(form.endsAt)
-  if (form.startsAt === '' || Number.isNaN(starts.getTime())) add('starts_at', 'is required')
-  if (form.endsAt === '' || Number.isNaN(ends.getTime())) add('ends_at', 'is required')
-  if (violations.every((v) => v.field !== 'starts_at' && v.field !== 'ends_at') && ends <= starts) {
+  const starts = parseZonedInput(form.startsAt, timeZone)
+  const ends = parseZonedInput(form.endsAt, timeZone)
+  if (!starts) add('starts_at', form.startsAt ? 'is an ambiguous or nonexistent local time' : 'is required')
+  if (!ends) add('ends_at', form.endsAt ? 'is an ambiguous or nonexistent local time' : 'is required')
+  if (starts && ends && ends <= starts) {
     add('ends_at', 'must be strictly after starts_at')
   }
   if (form.items.length === 0) add('items', 'must have at least one item')
@@ -83,8 +80,8 @@ export function buildRequest(form: CampaignForm, regularPriceOf: (skuId: string)
     ok: true,
     request: {
       name: form.name.trim(),
-      starts_at: starts.toISOString(),
-      ends_at: ends.toISOString(),
+      starts_at: starts!,
+      ends_at: ends!,
       items: form.items.map((item) => ({
         sku_id: item.sku_id,
         sale_price: Number(item.sale_price),

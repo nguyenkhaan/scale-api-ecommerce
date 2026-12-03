@@ -82,6 +82,12 @@ describe('buildRequest', () => {
       expect(result.violations.map((v) => v.field)).toEqual(['ends_at', 'items[0].sale_price'])
     }
   })
+
+  it('interprets schedule times in the store timezone', () => {
+    const result = buildRequest(valid(), () => 1000, 'Asia/Ho_Chi_Minh')
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.request.starts_at).toBe('2026-11-11T03:00:00.000Z')
+  })
 })
 
 describe('isClaimedField', () => {

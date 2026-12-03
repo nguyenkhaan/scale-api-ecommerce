@@ -1,8 +1,9 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { Link } from 'react-router-dom'
 
 import { Icon } from '@/components/common/Icon'
 import { ProductImage } from '@/components/common/ProductImage'
-import { formatClock, formatClockDate, formatDayMonth } from '@/lib/format'
+
 
 import { campaignKind, campaignSummary } from '../flashsale.view'
 import type { FlashSaleCampaign } from '../flashsale.service'
@@ -20,6 +21,7 @@ const badges = {
 
 /** One campaign in the list: its window, products, sold quota or start time, and a link to its page. */
 export function FlashSaleCampaignRow({ campaign }: { campaign: FlashSaleCampaign }) {
+  const { formatClock, formatClockDate, formatDayMonth } = useStoreFormat()
   const kind = campaignKind(campaign.status)
   const summary = campaignSummary(campaign)
   const more = campaign.items.length - thumbs

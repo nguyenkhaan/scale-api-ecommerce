@@ -1,6 +1,6 @@
 import type { FlashSaleCampaign, FlashSaleStatus } from '@/features/flashsale/flashsale.type'
 import { quotaView } from '@/features/flashsale/flashsale.view'
-import { formatClock, formatDayMonth } from '@/lib/format'
+import { formatClock, formatDayMonth, formatDate } from '@/lib/format'
 
 export type AdminSaleTab = 'all' | FlashSaleStatus
 
@@ -44,40 +44,41 @@ export function statusNote(status: FlashSaleStatus): string | null {
 }
 
 /** `20:00 – 22:00`, with the end day added when the window crosses midnight. */
-export function windowClock(campaign: FlashSaleCampaign): string {
-  const sameDay = new Date(campaign.starts_at).toDateString() === new Date(campaign.ends_at).toDateString()
-  const end = sameDay ? formatClock(campaign.ends_at) : `${formatClock(campaign.ends_at)}, ${formatDayMonth(campaign.ends_at)}`
-  return `${formatClock(campaign.starts_at)} – ${end}`
+export function windowClock(campaign: FlashSaleCampaign, timeZone?: string): string {
+  const sameDay = formatDate(campaign.starts_at, timeZone) === formatDate(campaign.ends_at, timeZone)
+  const end = sameDay ? formatClock(campaign.ends_at, timeZone) : `${formatClock(campaign.ends_at, timeZone)}, ${formatDayMonth(campaign.ends_at, timeZone)}`
+  return `${formatClock(campaign.starts_at, timeZone)} – ${end}`
 }
 
 /** `2026-11` in the viewer's calendar, for the month filter. */
-export function monthKey(isoString: string): string {
+export function monthKey(isoString: string, timeZone?: string): string {
   const date = new Date(isoString)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit' }).formatToParts(date)
+  return `${parts.find((part) => part.type === 'year')?.value}-${parts.find((part) => part.type === 'month')?.value}`
 }
 
-export function monthOptions(campaigns: FlashSaleCampaign[]): { key: string; label: string }[] {
-  const keys = [...new Set(campaigns.map((campaign) => monthKey(campaign.starts_at)))].sort().reverse()
+export function monthOptions(campaigns: FlashSaleCampaign[], timeZone?: string): { key: string; label: string }[] {
+  const keys = [...new Set(campaigns.map((campaign) => monthKey(campaign.starts_at, timeZone)))].sort().reverse()
   return keys.map((key) => ({ key, label: `Tháng ${Number(key.slice(5))}/${key.slice(0, 4)}` }))
 }
 
 export type CampaignFilter = { tab: AdminSaleTab; query: string; month: string }
 
 /** Drops a month that no loaded campaign is in any more (after a reload or a date edit), so the select and the list agree. */
-export function effectiveFilter(campaigns: FlashSaleCampaign[], filter: CampaignFilter): CampaignFilter {
-  if (!filter.month || campaigns.some((campaign) => monthKey(campaign.starts_at) === filter.month)) return filter
+export function effectiveFilter(campaigns: FlashSaleCampaign[], filter: CampaignFilter, timeZone?: string): CampaignFilter {
+  if (!filter.month || campaigns.some((campaign) => monthKey(campaign.starts_at, timeZone) === filter.month)) return filter
   return { ...filter, month: '' }
 }
 
 /** NFC first, so text typed with a combining-mark Vietnamese input method still matches stored names. */
 const searchable = (text: string) => text.normalize('NFC').toLocaleLowerCase('vi')
 
-export function filterCampaigns(campaigns: FlashSaleCampaign[], { tab, query, month }: CampaignFilter): FlashSaleCampaign[] {
+export function filterCampaigns(campaigns: FlashSaleCampaign[], { tab, query, month }: CampaignFilter, timeZone?: string): FlashSaleCampaign[] {
   const needle = searchable(query.trim())
   return campaigns
     .filter((campaign) =>
       (tab === 'all' || campaign.status === tab) &&
-      (!month || monthKey(campaign.starts_at) === month) &&
+      (!month || monthKey(campaign.starts_at, timeZone) === month) &&
       (!needle || searchable(campaign.name).includes(needle)))
     .sort((a, b) => statusRank[a.status] - statusRank[b.status])
 }

@@ -1984,11 +1984,12 @@ components:
           type: array
           items:
             type: object
-            required: [id, order_id, payment_event_id, reason, status]
+            required: [id, order_id, payment_event_id, payment_session_id, reason, status]
             properties:
               id: { type: string, format: uuid }
               order_id: { type: string, format: uuid }
               payment_event_id: { type: string, format: uuid }
+              payment_session_id: { type: [string, 'null'], format: uuid, description: Phiên thanh toán liên quan nếu có }
               reason: { type: string }
               status: { type: string, enum: [open, reviewed] }
               review_note: { type: [string, 'null'] }

@@ -78,6 +78,18 @@ func TestAdminReviewDoesNotChangeOrderOrInventory(t *testing.T) {
 	if err := db.Raw(`INSERT INTO payment_reconciliations (payment_event_id,order_id,reason) VALUES (?,?,'late') RETURNING id`, eventID, orderID).Scan(&reviewID).Error; err != nil {
 		t.Fatal(err)
 	}
+	list := admin.send(t, http.MethodGet, "/api/admin/payment-reconciliations?status=open", nil)
+	if list.Code != http.StatusOK {
+		t.Fatalf("list: %d %s", list.Code, list.Body.String())
+	}
+	page := decodeJSON[struct {
+		Items []struct {
+			PaymentSessionID *string `json:"payment_session_id"`
+		} `json:"items"`
+	}](t, list)
+	if len(page.Items) != 1 || page.Items[0].PaymentSessionID == nil || *page.Items[0].PaymentSessionID != sessionID {
+		t.Fatalf("payment session in list: %+v, want %s", page.Items, sessionID)
+	}
 	response := admin.send(t, http.MethodPost, "/api/admin/payment-reconciliations/"+reviewID+"/review", map[string]any{"note": "Reviewed"}, admin.csrfHeader()...)
 	if response.Code != http.StatusNoContent {
 		t.Fatalf("review: %d %s", response.Code, response.Body.String())

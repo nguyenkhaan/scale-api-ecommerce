@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useStoreFormat } from '@/context/store-timezone'
 import { Alert, Button, Dialog, FormField, StatusBadge } from '@/components/common'
 import { mergeCampaignSkuOptions, type SkuOption } from '@/features/catalog/catalog.hook'
 import { isApiError, type FieldViolation } from '@/lib/api-error'
@@ -28,8 +29,10 @@ type Props = {
 }
 
 export function CampaignFormModal({ campaign, skuOptions, skuLoadError, onSubmit, onClose, onRecover }: Props) {
+  const { timeZone } = useStoreFormat()
+  const [formTimeZone] = useState(timeZone)
   const formRef = useRef<HTMLFormElement>(null)
-  const [form, setForm] = useState<CampaignForm>(() => (campaign ? formFromCampaign(campaign) : emptyForm()))
+  const [form, setForm] = useState<CampaignForm>(() => (campaign ? formFromCampaign(campaign, formTimeZone) : emptyForm()))
   const [violations, setViolations] = useState<FieldViolation[]>([])
   const [formError, setFormError] = useState<string | null>(null)
   const [requiresLogin, setRequiresLogin] = useState(false)
@@ -53,7 +56,7 @@ export function CampaignFormModal({ campaign, skuOptions, skuLoadError, onSubmit
     event.preventDefault()
     setFormError(null)
     setRequiresLogin(false)
-    const built = buildRequest(form, regularPriceOf)
+    const built = buildRequest(form, regularPriceOf, formTimeZone)
     if (!built.ok) {
       setViolations(built.violations)
       return
@@ -85,6 +88,7 @@ export function CampaignFormModal({ campaign, skuOptions, skuLoadError, onSubmit
         Chiến dịch sẽ ở trạng thái bản nháp.
         <StatusBadge domain="flashSale" value="draft" audience="admin" />
       </p>
+      <p className="text-xs text-[var(--ss-color-muted)]">Nhập thời gian theo {formTimeZone ?? `múi giờ thiết bị (${Intl.DateTimeFormat().resolvedOptions().timeZone})`}.</p>
 
         {(formError || summary.length > 0 || skuLoadError) && (
           <Alert tone="danger" className="mt-4 text-xs">

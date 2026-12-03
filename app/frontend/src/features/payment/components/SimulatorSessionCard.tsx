@@ -1,7 +1,8 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import { useState } from 'react'
 
 import { Alert, StatusBadge, Surface } from '@/components/common'
-import { formatDateTime, formatVND } from '@/lib/format'
+import { formatVND } from '@/lib/format'
 
 import { buildSimulatorRequest, defaultSimulatorForm, describeSimulatorError, type SimulatorFormErrors, type SimulatorFormValues } from '../simulator.logic'
 import type { ScheduledPaymentEvent, SimulatorEventRequest, SimulatorSession } from '../payment.type'
@@ -13,6 +14,7 @@ type Props = {
 }
 
 export function SimulatorSessionCard({ session, schedule }: Props) {
+  const { formatDateTime } = useStoreFormat()
   const [values, setValues] = useState<SimulatorFormValues>(defaultSimulatorForm)
   const [errors, setErrors] = useState<SimulatorFormErrors>({})
   const [submitting, setSubmitting] = useState(false)

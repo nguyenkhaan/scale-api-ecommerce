@@ -1,3 +1,4 @@
+import { useStoreFormat } from '@/context/store-timezone'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
@@ -6,7 +7,7 @@ import { Icon } from '@/components/common/Icon'
 import { CartActionNotice } from '@/features/cart/components/CartActionNotice'
 import { useAddToCart } from '@/features/cart/cart.hook'
 import { isApiError } from '@/lib/api-error'
-import { formatClock, formatClockDate } from '@/lib/format'
+
 
 import { CountdownBoxes } from '../components/CountdownBoxes'
 import { FlashSaleSkuCard } from '../components/FlashSaleSkuCard'
@@ -61,9 +62,10 @@ type ViewProps = {
 
 /** Campaign page (v2 FlashSaleDetail): red banner with the window and countdown, SKU grid and the rules. */
 export function FlashSaleDetailView({ campaign, busySkuId, onBuy, notice }: ViewProps) {
+  const { formatClock, formatClockDate, formatDate } = useStoreFormat()
   const kind = campaignKind(campaign.status)
   const closed = kind === 'ended'
-  const window = `${formatClock(campaign.starts_at)} – ${formatClock(campaign.ends_at)}, ${new Date(campaign.starts_at).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
+  const window = `${formatClock(campaign.starts_at)} – ${formatClock(campaign.ends_at)}, ${formatDate(campaign.starts_at)}`
   return (
     <>
       <nav className="breadcrumb -mt-3" aria-label="Đường dẫn">

@@ -137,7 +137,7 @@ func (q *OrderQueries) listReconciliations(c *gin.Context) {
 	if !ok {
 		return
 	}
-	query := q.db.WithContext(c.Request.Context()).Table("payment_reconciliations r").Select("r.id, r.order_id, r.payment_event_id, r.reason, r.status, r.review_note, r.reviewed_by, r.reviewed_at, r.created_at, e.event_id, e.event_type, e.result, e.amount, e.currency, e.source_verified, e.received_at").Joins("JOIN payment_events e ON e.id=r.payment_event_id")
+	query := q.db.WithContext(c.Request.Context()).Table("payment_reconciliations r").Select("r.id, r.order_id, r.payment_event_id, e.payment_session_id, r.reason, r.status, r.review_note, r.reviewed_by, r.reviewed_at, r.created_at, e.event_id, e.event_type, e.result, e.amount, e.currency, e.source_verified, e.received_at").Joins("JOIN payment_events e ON e.id=r.payment_event_id")
 	if status := c.Query("status"); status != "" {
 		if status != "open" && status != "reviewed" {
 			problem.AbortValidation(c, []problem.Violation{{Field: "status", Reason: "must be open or reviewed"}})
