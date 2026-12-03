@@ -198,9 +198,9 @@ func isLocalRabbitHost(host string) bool {
 func TestIsLocalDockerEndpoint(t *testing.T) {
 	for endpoint, want := range map[string]bool{
 		"unix:///var/run/docker.sock":    true,
-		"tcp://localhost:2376":           true,
-		"tcp://127.0.0.1:2376":           true,
-		"tcp://[::1]:2376":               true,
+		"tcp://localhost:2376":           false,
+		"tcp://127.0.0.1:2376":           false,
+		"tcp://[::1]:2376":               false,
 		"tcp://192.168.1.10:2376":        false,
 		"tcp://docker.example.test:2376": false,
 		"ssh://cloud@example.test":       false,
@@ -222,8 +222,6 @@ func isLocalDockerEndpoint(endpoint string) bool {
 	switch parsed.Scheme {
 	case "unix":
 		return parsed.Path != ""
-	case "tcp":
-		return isLocalRabbitHost(parsed.Hostname())
 	default:
 		return false
 	}
