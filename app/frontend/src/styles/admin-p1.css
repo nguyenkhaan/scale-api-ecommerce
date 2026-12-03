@@ -1,0 +1,22 @@
+@layer components {
+  .p1-pad { padding: 16px; }
+  .p1-fields { display: grid; gap: 16px; padding: 20px; max-width: 760px; }
+  .p1-textarea { min-height: 90px; height: auto; padding: 10px 12px; resize: vertical; }
+  .p1-hint, .p1-sub { display: block; color: var(--muted); font-size: 13px; margin: 4px 0; }
+  .p1-error { color: var(--danger); }
+  .p1-actions, .p1-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .p1-pagination { justify-content: center; padding: 16px; }
+  .p1-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px; }
+  .p1-filters label { display: grid; gap: 5px; font-size: 13px; flex: 1 1 160px; }
+  .p1-filters .input, .p1-filters .select { width: 100%; }
+  .p1-detail { display: grid; gap: 14px; overflow-wrap: anywhere; }
+  .p1-detail p { margin: 4px 0; }
+  .p1-detail h3 { font-weight: 600; margin: 0 0 6px; }
+  .p1-detail li { margin: 4px 0; }
+  .p1-statistics { display: flex; flex-wrap: wrap; gap: 12px 30px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .p1-statistics div { display: grid; gap: 4px; }
+  .p1-statistics span, .p1-statistics p { color: var(--muted); font-size: 12px; }
+  .p1-statistics b { font-size: 18px; }
+  .p1-statistics p { flex-basis: 100%; margin: 0; }
+  .p1-store-logo { display: block; max-width: 120px; max-height: 56px; object-fit: contain; margin-bottom: 8px; }
+}

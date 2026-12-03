@@ -11,6 +11,7 @@
 @import "./styles/admin.css";
 @import "./styles/admin-form.css";
 @import "./styles/admin-flashsale.css";
+@import "./styles/admin-p1.css";
 
 /* Element defaults live in the base layer: unlayered rules would beat every component class (an `a` rule
    would repaint the logo, the sale banner and every link-styled card). */

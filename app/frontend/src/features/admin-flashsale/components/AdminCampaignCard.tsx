@@ -4,6 +4,8 @@ import type { FlashSaleCampaign } from '@/features/flashsale/flashsale.type'
 import { discountPercent } from '@/features/flashsale/flashsale.view'
 import { formatDateTime, formatVND } from '@/lib/format'
 import { adminActionLabels, adminActionsFor, type AdminAction } from '../admin-flashsale.logic'
+import { useEffect, useState } from 'react'
+import { adminP1, type SaleStatistics } from '@/features/admin-p1/admin-p1.service'
 
 type Props = {
   campaign: FlashSaleCampaign
@@ -21,6 +23,14 @@ const actionVariant: Record<AdminAction, 'primary' | 'secondary' | 'danger' | 'g
 /** A campaign's detail, shown when its list row is expanded: lifecycle actions, then a line-only table of its SKUs. */
 export function AdminCampaignCard({ campaign, busy, onAction }: Props) {
   const actions = adminActionsFor(campaign.status)
+  const [stats, setStats] = useState<SaleStatistics | null>(null)
+  const [statsError, setStatsError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let active = true
+    adminP1.statistics(campaign.id).then((data) => { if (active) { setStats(data); setStatsError(false) } }).catch(() => { if (active) setStatsError(true) })
+    return () => { active = false }
+  }, [campaign.id, attempt])
   return (
     <article className="afs-detail">
       <div className="panel-head flex-wrap">
@@ -40,6 +50,7 @@ export function AdminCampaignCard({ campaign, busy, onAction }: Props) {
           ))}
         </div>
       </div>
+      {statsError ? <p className="p1-pad" role="alert">Không thể tải thống kê. <button className="btn btn-sm" onClick={() => setAttempt((value) => value + 1)}>Thử lại</button></p> : stats ? <div className="p1-statistics" aria-label="Thống kê chương trình"><div><span>Đang giữ</span><b>{stats.reserved}</b></div><div><span>Đã bán</span><b>{stats.sold}</b></div><div><span>Checkout bị từ chối</span><b>{stats.rejected_checkouts}</b></div><p>Số lượt từ chối chỉ tính từ khi chức năng được triển khai.</p></div> : <p className="p1-pad">Đang tải thống kê…</p>}
       <div className="overflow-x-auto">
         <table className="data-table">
           <thead>

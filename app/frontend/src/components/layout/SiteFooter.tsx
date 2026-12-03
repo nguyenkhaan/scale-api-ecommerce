@@ -1,13 +1,17 @@
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { adminP1 } from '@/features/admin-p1/admin-p1.service'
 
 export function SiteFooter() {
+  const store = useQuery({ queryKey: ['store'], queryFn: adminP1.getStore, retry: false })
   return (
     <footer className="site-footer">
       <div className="ss-container">
         <div className="footer-grid">
           <div>
-            <h2>SaleScale</h2>
-            <ul><li>Flash sale hằng ngày với số suất giới hạn</li><li>Giá và suất do hệ thống xác nhận khi đặt đơn</li></ul>
+            {store.data?.logo_url && <img src={store.data.logo_url} alt={`Logo ${store.data.name}`} className="p1-store-logo" />}
+            <h2>{store.data?.name ?? 'SaleScale'}</h2>
+            <ul><li>{store.data?.description || 'Flash sale hằng ngày với số suất giới hạn'}</li><li>Giá và suất do hệ thống xác nhận khi đặt đơn</li></ul>
           </div>
           <div>
             <h2>Mua sắm</h2>
@@ -19,7 +23,7 @@ export function SiteFooter() {
           </div>
           <div>
             <h2>Hỗ trợ</h2>
-            <ul><li>Hotline 1900 0000 (mô phỏng)</li><li>hotro@salescale.vn</li><li>Thanh toán là mô phỏng, không dùng tiền thật</li></ul>
+            <ul>{store.data?.contact && <li>{store.data.contact}</li>}<li>Thanh toán là mô phỏng, không dùng tiền thật</li></ul>
           </div>
         </div>
         <div className="footer-bottom">

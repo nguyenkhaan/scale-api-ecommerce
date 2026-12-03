@@ -21,6 +21,10 @@ import { OrdersPage } from '@/features/bill/pages/OrdersPage'
 import { PaymentPage } from '@/features/payment/pages/PaymentPage'
 import { PaymentSimulatorPage } from '@/features/payment/pages/PaymentSimulatorPage'
 import { AdminShell, CustomerShell } from '@/components/layout'
+import { StorePage } from '@/features/admin-p1/StorePage'
+import { CategoriesPage } from '@/features/admin-p1/CategoriesPage'
+import { OrdersPage as AdminOrdersPage } from '@/features/admin-p1/OrdersPage'
+import { ReconciliationsPage } from '@/features/admin-p1/ReconciliationsPage'
 
 export function AppRoute() {
   return (
@@ -59,6 +63,10 @@ export function AppRoute() {
         <Route path="products" element={<AdminProductsPage />} />
         <Route path="products/:productId" element={<AdminProductPage />} />
         <Route path="flash-sales" element={<AdminFlashSalePage />} />
+        <Route path="store" element={<StorePage />} />
+        <Route path="categories" element={<CategoriesPage />} />
+        <Route path="orders" element={<AdminOrdersPage />} />
+        <Route path="reconciliations" element={<ReconciliationsPage />} />
         <Route path="payment-simulator" element={<PaymentSimulatorPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

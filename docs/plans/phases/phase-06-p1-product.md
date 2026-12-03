@@ -9,10 +9,12 @@
 ## Step 1 — Admin và cấu hình còn thiếu
 
 - [x] BE: API category admin, cấu hình cửa hàng, thống kê sale, tìm đơn/đối soát và ghi chú; ghi rõ quyền, schema và test.
-- [ ] FE: màn hình thông tin cửa hàng, category, thống kê sale, đơn và đối soát tối giản.
+- [x] FE: màn hình thông tin cửa hàng, category, thống kê sale, đơn và đối soát tối giản.
 - [ ] Kiểm: admin/owner guard, ghi chú không đổi order/inventory; build và browser acceptance.
 
-**BE:** đã thêm route cửa hàng, danh mục, thống kê sale, đơn và đối soát; hướng dẫn kiểm thủ công tại [manual-phase-06-admin-api.md](../../technical/manual-phase-06-admin-api.md). Các kiểm thử mục tiêu đã chạy trước yêu cầu chỉ chạy unit test gồm quyền admin/CSRF, lưu cấu hình, ẩn danh mục, replay checkout và ghi chú không đổi đơn/tồn. Bộ integration đầy đủ đã timeout sau 10 phút; chưa có bằng chứng chạy lại toàn bộ. FE và browser acceptance vẫn chưa hoàn thành.
+**BE:** đã thêm route cửa hàng, danh mục, thống kê sale, đơn và đối soát; hướng dẫn kiểm thủ công tại [manual-phase-06-admin-api.md](../../technical/manual-phase-06-admin-api.md). Các kiểm thử mục tiêu đã chạy trước yêu cầu chỉ chạy unit test gồm quyền admin/CSRF, lưu cấu hình, ẩn danh mục, replay checkout và ghi chú không đổi đơn/tồn. Bộ integration đầy đủ đã timeout sau 10 phút; chưa có bằng chứng chạy lại toàn bộ.
+
+**FE:** thêm các trang `/admin/store`, `/admin/categories`, `/admin/orders`, `/admin/reconciliations`, thống kê trong chi tiết flash sale và thông tin công khai trong footer; dùng cookie session và CSRF từ client hiện có. Browser acceptance và các mục nghiệm thu chi tiết bên dưới vẫn chờ xác nhận.
 
 ### Chi tiết thực hiện Step 1
 
