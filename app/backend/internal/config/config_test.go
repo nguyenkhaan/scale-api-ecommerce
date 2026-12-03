@@ -25,3 +25,15 @@ func TestLoadDoesNotFallBackToDevelopmentDatabaseInTestEnvironment(t *testing.T)
 		t.Fatal("Load() error = nil, want missing TEST_DATABASE_URL to fail closed")
 	}
 }
+
+func TestLoadRabbitMQURLRequiresConfiguredBroker(t *testing.T) {
+	t.Setenv("RABBITMQ_URL", "  ")
+	if _, err := LoadRabbitMQURL(); err == nil {
+		t.Fatal("LoadRabbitMQURL() error = nil, want missing broker URL to fail")
+	}
+	t.Setenv("RABBITMQ_URL", " amqp://rabbitmq/test ")
+	url, err := LoadRabbitMQURL()
+	if err != nil || url != "amqp://rabbitmq/test" {
+		t.Fatalf("LoadRabbitMQURL() = %q, %v; want trimmed URL", url, err)
+	}
+}

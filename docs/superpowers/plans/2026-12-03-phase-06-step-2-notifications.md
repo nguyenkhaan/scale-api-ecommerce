@@ -60,7 +60,7 @@
 - [x] Add outbox/notification schema and event insert code.
 - [x] Run focused PostgreSQL tests and migration checks on `TEST_DATABASE_URL`.
 - [x] Apply migration to the local test DB and confirm Goose status.
-- [ ] Commit `feat: persist order notification outbox events`.
+- [x] Commit `feat: persist order notification outbox events` (`aa99c41`).
 
 ### Task 3: Outbox publisher
 
@@ -68,9 +68,9 @@
 
 **Acceptance:** bounded claims use PostgreSQL leases and `SKIP LOCKED`; AMQP messages are persistent; publisher confirm and routability precede `published_at`; failures retain/retry the outbox row; restart/multiple publishers are safe.
 
-- [ ] Write failing claim/lease/backoff tests.
-- [ ] Implement topology declaration, publisher confirm, outbox lease, reconnect and retry loop.
-- [ ] Run focused unit and PostgreSQL/RabbitMQ tests.
+- [x] Write failing claim/lease/backoff tests.
+- [x] Implement topology declaration, publisher confirm, outbox lease, reconnect and retry loop.
+- [x] Run focused unit and PostgreSQL/RabbitMQ tests.
 - [ ] Commit `feat: publish order outbox through rabbitmq`.
 
 ### Task 4: Idempotent notification consumer

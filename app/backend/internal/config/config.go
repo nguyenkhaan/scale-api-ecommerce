@@ -60,3 +60,14 @@ func Load() (Config, error) {
 		MetricsAddr: strings.TrimSpace(os.Getenv("METRICS_ADDR")),
 	}, nil
 }
+
+func LoadRabbitMQURL() (string, error) {
+	if err := loadDotEnv(); err != nil {
+		return "", err
+	}
+	url := strings.TrimSpace(os.Getenv("RABBITMQ_URL"))
+	if url == "" {
+		return "", errors.New("RABBITMQ_URL is required for notification workers")
+	}
+	return url, nil
+}

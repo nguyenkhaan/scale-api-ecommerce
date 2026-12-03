@@ -38,6 +38,7 @@ Update `.env` with the connection string from Neon:
 ```dotenv
 DATABASE_URL=<NEON_CONNECTION_STRING>
 TEST_DATABASE_URL=postgres://scalingsale:scalingsale_dev@127.0.0.1:5433/scalingsale_test?sslmode=disable
+RABBITMQ_URL=amqp://scalingsale:scalingsale_dev@127.0.0.1:5672/scalingsale
 PORT=4000
 ENV=dev
 ```
@@ -49,6 +50,12 @@ docker compose up -d postgres rabbitmq
 ```
 
 `ENV=test` selects `TEST_DATABASE_URL`; other environments continue to use `DATABASE_URL`.
+
+The order notification outbox publisher runs separately from the API. Keep `RABBITMQ_URL` in the local `.env`, then start it from `app/backend` after applying migrations:
+
+```bash
+ENV=test go run ./cmd/outbox-publisher
+```
 
 Do not commit `.env` or write the connection string to logs. Start the API with hot reload:
 
