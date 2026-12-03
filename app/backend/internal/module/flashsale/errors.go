@@ -34,8 +34,8 @@ type ConflictError struct {
 
 func (e *ConflictError) Error() string { return e.Code + ": " + e.Detail }
 
-func stateConflict(detail string) error {
-	return &ConflictError{Code: problem.CodeStateTransitionConflict, Detail: detail}
+func saleConflict(code, detail string) error {
+	return &ConflictError{Code: code, Detail: detail}
 }
 
 func scheduleOverlap(detail string) error {

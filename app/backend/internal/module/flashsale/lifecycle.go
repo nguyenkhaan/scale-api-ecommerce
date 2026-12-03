@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"cloudian/cloudian-scale/internal/httpserver/problem"
 	"gorm.io/gorm"
 )
 
@@ -18,10 +19,10 @@ func (s *Service) Schedule(ctx context.Context, campaignID string) (FlashSaleRes
 			return err
 		}
 		if campaign.Status != "draft" {
-			return stateConflict("Only a draft campaign can be scheduled.")
+			return saleConflict(problem.CodeSaleNotDraft, "Only a draft campaign can be scheduled.")
 		}
 		if !campaign.EndsAt.After(campaign.DBNow) {
-			return stateConflict("The campaign window has already ended.")
+			return saleConflict(problem.CodeSaleWindowEnded, "The campaign window has already ended.")
 		}
 
 		items, err := loadScheduleItems(tx, campaign.ID)
@@ -65,7 +66,7 @@ func (s *Service) Schedule(ctx context.Context, campaignID string) (FlashSaleRes
 			return fmt.Errorf("schedule campaign: %w", result.Error)
 		}
 		if result.RowsAffected != 1 {
-			return stateConflict("Only a draft campaign can be scheduled.")
+			return saleConflict(problem.CodeSaleNotDraft, "Only a draft campaign can be scheduled.")
 		}
 		campaign, err = loadCampaign(tx, campaign.ID)
 		if err != nil {
@@ -105,7 +106,7 @@ func (s *Service) CancelSchedule(ctx context.Context, campaignID string) (FlashS
 	return s.guardedTransition(ctx, campaignID, `
 		UPDATE flash_sale_campaigns SET status = 'draft', updated_at = now()
 		WHERE id = ? AND status = 'scheduled' AND starts_at > now()
-		RETURNING `+campaignWithNow, "cancel the schedule of")
+		RETURNING `+campaignWithNow, "cancel the schedule of", problem.CodeSaleCannotCancelSchedule)
 }
 
 // Stop halts a running campaign. Upcoming campaigns must be cancelled instead and ended ones stay as is.
@@ -113,12 +114,12 @@ func (s *Service) Stop(ctx context.Context, campaignID string) (FlashSaleRespons
 	return s.guardedTransition(ctx, campaignID, `
 		UPDATE flash_sale_campaigns SET status = 'stopped', updated_at = now()
 		WHERE id = ? AND status = 'scheduled' AND starts_at <= now() AND ends_at > now()
-		RETURNING `+campaignWithNow, "stop")
+		RETURNING `+campaignWithNow, "stop", problem.CodeSaleCannotStop)
 }
 
 // guardedTransition runs a single guarded UPDATE ... RETURNING. When no row matches, it reports 404 for
 // a missing campaign and a state conflict otherwise.
-func (s *Service) guardedTransition(ctx context.Context, campaignID, statement, action string) (FlashSaleResponse, error) {
+func (s *Service) guardedTransition(ctx context.Context, campaignID, statement, action, code string) (FlashSaleResponse, error) {
 	db := s.database.WithContext(ctx)
 	var rows []campaignRow
 	if err := db.Raw(statement, campaignID).Scan(&rows).Error; err != nil {
@@ -129,7 +130,7 @@ func (s *Service) guardedTransition(ctx context.Context, campaignID, statement, 
 		if err != nil {
 			return FlashSaleResponse{}, err
 		}
-		return FlashSaleResponse{}, stateConflict(fmt.Sprintf("Cannot %s a campaign that is %s.", action, current.effectiveStatus()))
+		return FlashSaleResponse{}, saleConflict(code, fmt.Sprintf("Cannot %s a campaign that is %s.", action, current.effectiveStatus()))
 	}
 	return buildResponse(db, rows[0])
 }

@@ -142,7 +142,7 @@ func TestAdminFlashSaleDraftAndScheduleLifecycle(t *testing.T) {
 
 	// 4. Updating scheduled campaign should fail with 409 CONFLICT
 	failUpdateRes := admin.send(t, http.MethodPatch, "/api/admin/flash-sales/"+created.ID, updatePayload, admin.csrfHeader()...)
-	requireProblem(t, failUpdateRes, http.StatusConflict, problem.CodeStateTransitionConflict)
+	requireProblem(t, failUpdateRes, http.StatusConflict, problem.CodeSaleNotDraft)
 
 	// 5. Cancel schedule before start -> reverts to draft
 	cancelRes := admin.send(t, http.MethodPost, "/api/admin/flash-sales/"+created.ID+"/cancel-schedule", nil, admin.csrfHeader()...)

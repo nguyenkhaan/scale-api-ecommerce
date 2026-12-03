@@ -1079,7 +1079,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "VALIDATION_ERROR" | "UNAUTHENTICATED" | "FORBIDDEN" | "RESOURCE_NOT_FOUND" | "EMAIL_ALREADY_REGISTERED" | "SKU_CODE_ALREADY_EXISTS" | "INVENTORY_BELOW_RESERVED" | "SALE_SCHEDULE_OVERLAP" | "CART_ITEM_CHANGED" | "PRICE_CHANGED" | "ITEM_UNAVAILABLE" | "INSUFFICIENT_STOCK" | "SALE_NOT_ACTIVE" | "SALE_QUOTA_EXCEEDED" | "PURCHASE_LIMIT_EXCEEDED" | "IDEMPOTENCY_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "ORDER_NOT_PAYABLE" | "STATE_TRANSITION_CONFLICT" | "RATE_LIMITED" | "INTERNAL_ERROR";
+            code: "VALIDATION_ERROR" | "UNAUTHENTICATED" | "FORBIDDEN" | "RESOURCE_NOT_FOUND" | "EMAIL_ALREADY_REGISTERED" | "SKU_CODE_ALREADY_EXISTS" | "INVENTORY_BELOW_RESERVED" | "SALE_SCHEDULE_OVERLAP" | "SALE_WINDOW_ENDED" | "SALE_NOT_DRAFT" | "SALE_ITEM_IN_USE" | "SALE_QUOTA_BELOW_COMMITTED" | "SALE_CANNOT_CANCEL_SCHEDULE" | "SALE_CANNOT_STOP" | "CART_ITEM_CHANGED" | "PRICE_CHANGED" | "ITEM_UNAVAILABLE" | "INSUFFICIENT_STOCK" | "SALE_NOT_ACTIVE" | "SALE_QUOTA_EXCEEDED" | "PURCHASE_LIMIT_EXCEEDED" | "IDEMPOTENCY_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "ORDER_NOT_PAYABLE" | "STATE_TRANSITION_CONFLICT" | "RATE_LIMITED" | "INTERNAL_ERROR";
             detail?: string;
             request_id: string;
             violations?: components["schemas"]["FieldViolation"][];
@@ -2159,7 +2159,7 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             /**
-             * @description `STATE_TRANSITION_CONFLICT` khi campaign không còn là draft hoặc khung giờ đã kết thúc theo
+             * @description `SALE_NOT_DRAFT` khi campaign không còn là draft; `SALE_WINDOW_ENDED` khi khung giờ đã kết thúc theo
              *     giờ database; `SALE_SCHEDULE_OVERLAP` khi một SKU đã thuộc campaign scheduled/stopped khác
              *     có khoảng thời gian chồng lấn (kiểm trong transaction có khóa theo SKU).
              */

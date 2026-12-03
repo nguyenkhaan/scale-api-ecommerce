@@ -27,12 +27,26 @@ describe('describeAdminFailure', () => {
     expect(overlap.text).toContain('trùng khung giờ')
     const conflict = describeAdminFailure(new ApiError({ status: 409, code: 'STATE_TRANSITION_CONFLICT' }))
     expect(conflict.stateConflict).toBe(true)
-    expect(conflict.text).toContain('thời gian kết thúc đã qua')
+    expect(conflict.text).not.toContain('thời gian kết thúc đã qua')
     expect(conflict.text).not.toContain('STATE_TRANSITION_CONFLICT')
   })
 
+  it('explains each flash sale conflict separately', () => {
+    const cases = [
+      ['SALE_WINDOW_ENDED', 'thời gian kết thúc'],
+      ['SALE_NOT_DRAFT', 'bản nháp'],
+      ['SALE_ITEM_IN_USE', 'giỏ hàng'],
+      ['SALE_QUOTA_BELOW_COMMITTED', 'đang giữ hoặc đã bán'],
+      ['SALE_CANNOT_CANCEL_SCHEDULE', 'hủy lịch'],
+      ['SALE_CANNOT_STOP', 'dừng'],
+    ] as const
+    for (const [code, message] of cases) {
+      expect(describeAdminFailure(new ApiError({ status: 409, code })).text).toContain(message)
+    }
+  })
+
   it('marks authentication failures for login recovery', () => {
-    const failure = describeAdminFailure(new ApiError({ status: 403, code: 'FORBIDDEN' }))
+    const failure = describeAdminFailure(new ApiError({ status: 401, code: 'UNAUTHENTICATED' }))
     expect(failure.requiresLogin).toBe(true)
     expect(failure.stateConflict).toBe(false)
   })

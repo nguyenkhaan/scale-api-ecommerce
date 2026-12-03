@@ -904,7 +904,10 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/Conflict'
+          description: '`SALE_NOT_DRAFT` nếu không còn là nháp; `SALE_ITEM_IN_USE` nếu SKU đang được tham chiếu; `SALE_QUOTA_BELOW_COMMITTED` nếu quota thấp hơn số đã giữ hoặc bán.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '422':
           $ref: '#/components/responses/ValidationError'
 
@@ -928,7 +931,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           description: |
-            `STATE_TRANSITION_CONFLICT` khi campaign không còn là draft hoặc khung giờ đã kết thúc theo
+            `SALE_NOT_DRAFT` khi campaign không còn là draft; `SALE_WINDOW_ENDED` khi khung giờ đã kết thúc theo
             giờ database; `SALE_SCHEDULE_OVERLAP` khi một SKU đã thuộc campaign scheduled/stopped khác
             có khoảng thời gian chồng lấn (kiểm trong transaction có khóa theo SKU).
           content:
@@ -959,7 +962,10 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          $ref: '#/components/responses/Conflict'
+          description: '`SALE_CANNOT_CANCEL_SCHEDULE` khi chiến dịch không còn là lịch chưa bắt đầu.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /admin/flash-sales/{flashSaleId}/stop:
     post:
@@ -980,7 +986,10 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          $ref: '#/components/responses/Conflict'
+          description: '`SALE_CANNOT_STOP` khi chiến dịch không đang diễn ra.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /admin/orders:
     get:
@@ -2056,6 +2065,12 @@ components:
             - SKU_CODE_ALREADY_EXISTS
             - INVENTORY_BELOW_RESERVED
             - SALE_SCHEDULE_OVERLAP
+            - SALE_WINDOW_ENDED
+            - SALE_NOT_DRAFT
+            - SALE_ITEM_IN_USE
+            - SALE_QUOTA_BELOW_COMMITTED
+            - SALE_CANNOT_CANCEL_SCHEDULE
+            - SALE_CANNOT_STOP
             - CART_ITEM_CHANGED
             - PRICE_CHANGED
             - ITEM_UNAVAILABLE

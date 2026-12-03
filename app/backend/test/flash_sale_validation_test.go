@@ -160,7 +160,7 @@ func TestFlashSalePatchRemovingCartReferencedItemIsConflictNotServerError(t *tes
 		"name":  "Renamed",
 		"items": []map[string]any{flashSaleItemPayload(skuA, 1500)},
 	})
-	body := requireProblem(t, res, http.StatusConflict, problem.CodeStateTransitionConflict)
+	body := requireProblem(t, res, http.StatusConflict, problem.CodeSaleItemInUse)
 	if body.Detail == "" {
 		t.Error("conflict has no detail")
 	}

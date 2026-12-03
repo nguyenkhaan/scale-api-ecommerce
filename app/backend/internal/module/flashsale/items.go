@@ -110,7 +110,7 @@ func syncItems(tx *gorm.DB, campaignID string, wanted []CreateFlashSaleItem) err
 			if pgErrorCode(err) == sqlStateForeignKeyViolation ||
 				pgErrorCode(err) == sqlStateIntegrityViolation ||
 				errors.Is(err, gorm.ErrForeignKeyViolated) {
-				return stateConflict("An item cannot be removed because carts or customer usage still reference it.")
+				return saleConflict(problem.CodeSaleItemInUse, "An item cannot be removed because carts or customer usage still reference it.")
 			}
 			return fmt.Errorf("delete removed items: %w", err)
 		}
@@ -143,8 +143,8 @@ func updateKeptItems(tx *gorm.DB, campaignID string, kept []CreateFlashSaleItem)
 		FROM (VALUES `+strings.Join(tuples, ", ")+`) AS v(sku_id, sale_price, quota_total, purchase_limit)
 		WHERE i.sku_id = v.sku_id AND i.campaign_id = ?`, args...).Error
 	if err != nil {
-		if pgErrorCode(err) == sqlStateCheckViolation {
-			return stateConflict("quota_total cannot be lowered below the quota already reserved or sold.")
+		if pgErrorCode(err) == sqlStateCheckViolation || errors.Is(err, gorm.ErrCheckConstraintViolated) {
+			return saleConflict(problem.CodeSaleQuotaBelowCommitted, "quota_total cannot be lowered below the quota already reserved or sold.")
 		}
 		return fmt.Errorf("update kept items: %w", err)
 	}

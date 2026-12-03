@@ -26,12 +26,12 @@ func TestFlashSaleStopOnlyStopsRunningCampaign(t *testing.T) {
 	if got := decodeJSON[flashsale.FlashSaleResponse](t, stopRes); got.Status != "stopped" {
 		t.Errorf("stopped response status = %q, want stopped", got.Status)
 	}
-	requireProblem(t, env.action(running.ID, "stop"), http.StatusConflict, problem.CodeStateTransitionConflict)
+	requireProblem(t, env.action(running.ID, "stop"), http.StatusConflict, problem.CodeSaleCannotStop)
 
 	upcomingSKU := env.sku(100_000)
 	upcoming := env.draft(time.Hour, 2*time.Hour, upcomingSKU)
 	env.mustSchedule(upcoming.ID)
-	requireProblem(t, env.action(upcoming.ID, "stop"), http.StatusConflict, problem.CodeStateTransitionConflict)
+	requireProblem(t, env.action(upcoming.ID, "stop"), http.StatusConflict, problem.CodeSaleCannotStop)
 	if got := env.storedStatus(upcoming.ID); got != "scheduled" {
 		t.Errorf("upcoming campaign status after rejected stop = %q, want scheduled", got)
 	}
@@ -40,7 +40,7 @@ func TestFlashSaleStopOnlyStopsRunningCampaign(t *testing.T) {
 	ended := env.draft(time.Hour, 2*time.Hour, endedSKU)
 	env.mustSchedule(ended.ID)
 	env.setWindow(ended.ID, "now() - interval '2 hours'", "now() - interval '1 hour'")
-	requireProblem(t, env.action(ended.ID, "stop"), http.StatusConflict, problem.CodeStateTransitionConflict)
+	requireProblem(t, env.action(ended.ID, "stop"), http.StatusConflict, problem.CodeSaleCannotStop)
 	if got := env.storedStatus(ended.ID); got != "scheduled" {
 		t.Errorf("ended campaign stored status after rejected stop = %q, want scheduled", got)
 	}
@@ -63,11 +63,11 @@ func TestFlashSaleCancelScheduleUsesDatabaseTime(t *testing.T) {
 	if got := decodeJSON[flashsale.FlashSaleResponse](t, cancelRes); got.Status != "draft" {
 		t.Errorf("cancelled status = %q, want draft", got.Status)
 	}
-	requireProblem(t, env.action(upcoming.ID, "cancel-schedule"), http.StatusConflict, problem.CodeStateTransitionConflict)
+	requireProblem(t, env.action(upcoming.ID, "cancel-schedule"), http.StatusConflict, problem.CodeSaleCannotCancelSchedule)
 
 	env.mustSchedule(upcoming.ID)
 	env.setWindow(upcoming.ID, "now() - interval '1 minute'", "now() + interval '1 hour'")
-	requireProblem(t, env.action(upcoming.ID, "cancel-schedule"), http.StatusConflict, problem.CodeStateTransitionConflict)
+	requireProblem(t, env.action(upcoming.ID, "cancel-schedule"), http.StatusConflict, problem.CodeSaleCannotCancelSchedule)
 	if got := env.storedStatus(upcoming.ID); got != "scheduled" {
 		t.Errorf("started campaign status after rejected cancel = %q, want scheduled", got)
 	}
@@ -79,7 +79,7 @@ func TestFlashSaleScheduleRejectsEndedWindowAndUnknownCampaign(t *testing.T) {
 
 	draft := env.draft(time.Hour, 2*time.Hour, sku)
 	env.setWindow(draft.ID, "now() - interval '2 hours'", "now() - interval '1 hour'")
-	requireProblem(t, env.action(draft.ID, "schedule"), http.StatusConflict, problem.CodeStateTransitionConflict)
+	requireProblem(t, env.action(draft.ID, "schedule"), http.StatusConflict, problem.CodeSaleWindowEnded)
 	if got := env.storedStatus(draft.ID); got != "draft" {
 		t.Errorf("draft status after rejected schedule = %q, want draft", got)
 	}
@@ -93,7 +93,7 @@ func TestFlashSaleScheduleRejectsEndedWindowAndUnknownCampaign(t *testing.T) {
 
 	scheduled := env.draft(time.Hour, 2*time.Hour, env.sku(100_000))
 	env.mustSchedule(scheduled.ID)
-	requireProblem(t, env.action(scheduled.ID, "schedule"), http.StatusConflict, problem.CodeStateTransitionConflict)
+	requireProblem(t, env.action(scheduled.ID, "schedule"), http.StatusConflict, problem.CodeSaleNotDraft)
 }
 
 func TestFlashSaleStoppedCampaignStillBlocksOverlappingSchedule(t *testing.T) {

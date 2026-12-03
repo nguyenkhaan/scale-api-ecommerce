@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"cloudian/cloudian-scale/internal/httpserver/problem"
 	"gorm.io/gorm"
 )
 
@@ -60,7 +61,7 @@ func (s *Service) UpdateDraft(ctx context.Context, campaignID string, req Update
 			return err
 		}
 		if campaign.Status != "draft" {
-			return stateConflict("Campaign can only be modified while it is a draft; cancel the schedule first.")
+			return saleConflict(problem.CodeSaleNotDraft, "Campaign can only be modified while it is a draft; cancel the schedule first.")
 		}
 		if patch.Name != nil {
 			campaign.Name = *patch.Name
