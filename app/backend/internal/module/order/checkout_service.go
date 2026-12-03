@@ -183,6 +183,28 @@ func (s *CheckoutService) persistRejection(
 	recordedCode *string,
 	body problem.Problem,
 ) error {
+	campaigns := make(map[string]struct{})
+	for _, line := range input.Request.Lines {
+		if line.FlashSaleItemID == nil {
+			continue
+		}
+		for _, failure := range body.LineErrors {
+			if failure.SKUID != line.SKUID || (failure.Code != problem.CodeSaleNotActive && failure.Code != problem.CodeSaleQuotaExceeded && failure.Code != problem.CodePurchaseLimitExceeded) {
+				continue
+			}
+			var campaignID string
+			query := tx.Raw(`SELECT i.campaign_id FROM carts c
+				JOIN cart_items ci ON ci.cart_id = c.id AND ci.id = ? AND ci.version = ? AND ci.sku_id = ? AND ci.flash_sale_item_id = ?
+				JOIN flash_sale_items i ON i.id = ci.flash_sale_item_id AND i.sku_id = ci.sku_id
+				WHERE c.user_id = ? AND c.status = 'active'`, line.CartItemID, line.CartItemVersion, line.SKUID, *line.FlashSaleItemID, input.UserID).Scan(&campaignID)
+			if query.Error != nil {
+				return fmt.Errorf("find rejected sale campaign: %w", query.Error)
+			}
+			if query.RowsAffected > 0 {
+				campaigns[campaignID] = struct{}{}
+			}
+		}
+	}
 	if err := tx.RollbackTo("checkout_quote").Error; err != nil {
 		return fmt.Errorf("rollback rejected checkout quote: %w", err)
 	}
@@ -193,6 +215,14 @@ func (s *CheckoutService) persistRejection(
 	storedBody, err := saveIdempotencyResponse(tx, input, http.StatusConflict, encoded)
 	if err != nil {
 		return err
+	}
+	for campaignID := range campaigns {
+		if err := tx.Exec(`INSERT INTO sale_checkout_rejections (idempotency_record_id, campaign_id)
+			SELECT id, ? FROM idempotency_records
+			WHERE user_id = ? AND operation = 'place_order' AND idempotency_key = ? ON CONFLICT DO NOTHING`,
+			campaignID, input.UserID, input.IdempotencyKey).Error; err != nil {
+			return fmt.Errorf("record sale checkout rejection: %w", err)
+		}
 	}
 	*result = PlaceOrderResult{Status: http.StatusConflict, Body: storedBody, Outcome: OutcomeRejected}
 	*recordedCode = body.Code

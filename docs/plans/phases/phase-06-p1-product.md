@@ -2,13 +2,30 @@
 
 **Phụ thuộc:** 05. Trước mỗi task, chi tiết hóa OpenAPI/traceability cho contract P1 chưa đủ. **Mục tiêu:** `FR-004/005/018/023/036/041/047–049`, `TEST-26–29`.
 
-**Rà soát mã nguồn 25/11/2026 (nhánh `dev`):** `0/9` — chưa triển khai. Chưa có outbox, RabbitMQ, notification, category admin hay thống kê sale trong mã nguồn.
+**Rà soát mã nguồn 03/12/2026 (nhánh `dev`):** Danh mục công khai, cờ hiển thị danh mục, API dừng flash sale, quota đã bán/còn lại, đơn của khách và bảng đối soát đã có. Chưa thấy API quản trị danh mục/cửa hàng/đơn/đối soát, thống kê sale đầy đủ hoặc các màn hình tương ứng. Đây là rà soát mã, chưa phải bằng chứng nghiệm thu.
+
+**Phụ thuộc và quyết định:** Phase 05 còn checkpoint tổng thể chưa hoàn tất; `TEST-22/23` phụ thuộc phase 07 và `OPEN-02` chưa đóng. PRD quy định đối soát chỉ xem bằng chứng, đánh dấu rà soát và ghi chú; không tự hoàn tiền, hồi sinh đơn hoặc sửa tồn. Role hiện có là `admin` và `customer`; quyền sở hữu áp dụng cho API riêng của khách.
 
 ## Step 1 — Admin và cấu hình còn thiếu
 
-- [ ] BE: API category admin, cấu hình cửa hàng, thống kê sale, tìm đơn/đối soát và ghi chú; ghi rõ quyền, schema và test.
+- [x] BE: API category admin, cấu hình cửa hàng, thống kê sale, tìm đơn/đối soát và ghi chú; ghi rõ quyền, schema và test.
 - [ ] FE: màn hình thông tin cửa hàng, category, thống kê sale, đơn và đối soát tối giản.
 - [ ] Kiểm: admin/owner guard, ghi chú không đổi order/inventory; build và browser acceptance.
+
+**BE:** đã thêm route cửa hàng, danh mục, thống kê sale, đơn và đối soát; hướng dẫn kiểm thủ công tại [manual-phase-06-admin-api.md](../../technical/manual-phase-06-admin-api.md). Các kiểm thử mục tiêu đã chạy trước yêu cầu chỉ chạy unit test gồm quyền admin/CSRF, lưu cấu hình, ẩn danh mục, replay checkout và ghi chú không đổi đơn/tồn. Bộ integration đầy đủ đã timeout sau 10 phút; chưa có bằng chứng chạy lại toàn bộ. FE và browser acceptance vẫn chưa hoàn thành.
+
+### Chi tiết thực hiện Step 1
+
+Thứ tự đề xuất: cửa hàng và danh mục → thống kê sale → tra cứu đơn và đối soát. Trước từng nhóm, hoàn thiện OpenAPI (phân quyền, schema, lỗi, phân trang), traceability, data model và tiêu chí nghiệm thu liên quan; cập nhật PRD trước nếu thay đổi quy tắc nghiệp vụ. Chia thành task nhỏ theo quy ước dự án.
+
+- [ ] **Cửa hàng — FR-004:** lưu một cấu hình cho mỗi bản triển khai gồm tên, mô tả, URL logo, liên hệ và múi giờ hiển thị; API công khai đọc và API admin cập nhật; màn hình chỉnh sửa và hiển thị phía khách. Xác định dữ liệu mặc định, validation và hành vi khi chưa cấu hình.
+- [ ] **Danh mục — FR-005:** API và màn hình admin liệt kê, tạo, sửa, ẩn/hiện danh mục một cấp; xác định validation tên, slug và mô tả. Giữ quan hệ sản phẩm và lịch sử khi ẩn; kiểm tra tác động hiển thị và khả năng đặt hàng.
+- [ ] **Flash sale — FR-018:** bổ sung thống kê lượng đang giữ, đã bán và số checkout bị từ chối; hiển thị tại màn hình admin. Làm rõ định nghĩa, phạm vi thời gian và nguồn dữ liệu đếm từ chối, bao gồm retry cùng idempotency key và checkout nhiều chương trình. Kiểm `TEST-20`: dừng nhận đơn mới nhưng đơn đã giữ vẫn thanh toán hợp lệ.
+- [ ] **Đơn admin — FR-041:** API danh sách/chi tiết có phân trang và lọc theo mã, trạng thái, thời gian; hiển thị snapshot dòng hàng, tổng tiền, lịch sử và kết quả thanh toán. Xác định lịch sử nào dữ liệu hiện tại thực sự chứng minh được và cách xử lý đơn cũ; không dựng sự kiện không có bằng chứng.
+- [ ] **Đối soát — FR-036:** API lọc/danh sách/chi tiết trường hợp bất thường và bằng chứng đơn, phiên, sự kiện; API ghi chú và đánh dấu đã rà soát, lưu người và thời điểm; màn hình tối giản. Chốt `OPEN-02` trước nghiệm thu; không tự hoàn tiền, sửa trạng thái đơn hoặc tồn.
+- [ ] **Quyền và nghiệm thu:** admin guard ở backend, CSRF cho thao tác ghi, kiểm tra khách không truy cập dữ liệu quản trị và chỉ thấy đơn của mình; trạng thái tải/rỗng/lỗi, bàn phím và màn hình nhỏ. Kiểm contract, validation, dữ liệu đối soát không làm đổi đơn/tồn, build và hành trình trình duyệt với API thật.
+
+**Các điểm cần chốt khi đặc tả:** (1) Đề xuất đếm một checkout bị từ chối do sale cho mỗi idempotency key, không đếm lại retry; cần xác định việc gán cho nhiều chương trình và khả năng ghi nhận chính xác. (2) Đề xuất hiển thị lịch sử tối thiểu dựa trên mốc đơn và sự kiện thanh toán đã lưu; cần xác định có đáp ứng yêu cầu lịch sử hay phải bổ sung lưu vết từ thời điểm triển khai. Đây là đề xuất, chưa phải quyết định đã duyệt.
 
 ## Step 2 — Thông báo bất đồng bộ
 
@@ -16,8 +33,28 @@
 - [ ] FE: hộp thông báo riêng tư, phân trang, đánh dấu đọc; trạng thái đơn vẫn lấy từ order API.
 - [ ] Kiểm: `TEST-26–29`, RabbitMQ dừng không làm mất order, redelivery không trùng notification.
 
+### Chi tiết thực hiện Step 2
+
+Trước khi lập task, hoàn thiện OpenAPI cho danh sách/đánh dấu đã đọc, contract event AMQP, data model và traceability `FR-047–049`, `NFR-14`, `TEST-26–29`. Xác định payload, phiên bản, quyền, phân trang, lỗi và các trạng thái đơn phát sự kiện; frontend lấy trạng thái chính thức từ API đơn.
+
+- [ ] **Dữ liệu và transaction:** tạo migration cho `outbox_events` và `notifications`, có index và ràng buộc event ID duy nhất. Ghi event cùng transaction khi tạo đơn chờ và khi đơn xác nhận, thanh toán thất bại, hủy hoặc hết hạn; transition không xảy ra thì không phát event mới. Kiểm rollback và các đường cạnh tranh.
+- [ ] **Publisher:** chạy tiến trình riêng đọc outbox theo lô hữu hạn, có cơ chế phối hợp nhiều instance, retry và phục hồi sau khởi động lại. Chỉ ghi `published_at` sau publisher confirm; không giữ transaction nghiệp vụ trong lúc gọi RabbitMQ. Chấp nhận có thể gửi lặp nếu tiến trình dừng sau confirm trước khi ghi trạng thái.
+- [ ] **Consumer:** chạy worker riêng, kiểm tra event và ghi notification trong PostgreSQL với `event_id` unique; commit trước ACK để redelivery không tạo trùng. Thiết lập retry hữu hạn, dead-letter và khả năng tra cứu message lỗi; xác định giới hạn, backoff, prefetch và cách xử lý lỗi kết nối.
+- [ ] **API và giao diện inbox:** chỉ chủ tài khoản xem thông báo của mình, phân trang, đánh dấu đã đọc an toàn khi gọi lặp; mutation dùng CSRF. Giao diện có trạng thái tải/rỗng/lỗi, liên kết đơn phù hợp và không suy diễn trạng thái thanh toán từ thông báo.
+- [ ] **Kiểm thử và phục hồi:** `TEST-26` kiểm ownership và event trùng; `TEST-27` dừng RabbitMQ sau commit và xác nhận order/outbox còn, gửi bù sau phục hồi; `TEST-28` dừng consumer sau commit trước ACK và xác nhận một notification; `TEST-29` kiểm retry hữu hạn, DLQ và tra cứu. Ghi timeout chờ backlog và kiểm dữ liệu bền vững sau mỗi kịch bản.
+- [ ] **Cấu hình chạy:** bổ sung cấu hình và hướng dẫn cần thiết để chạy RabbitMQ, publisher và consumer trong môi trường lab, cùng migration và cách khởi động lại; cấu hình triển khai đầy đủ tiếp tục thuộc phase 08.
+
+**Điểm cần chốt khi đặc tả:** chính sách retry/backoff và xử lý DLQ, thứ tự hiển thị khi event đến lệch thứ tự, giới hạn nội dung dữ liệu trong event, và `OPEN-03` về mục tiêu thời gian giao thông báo sau đo E0/E1. Không suy ra ngưỡng đã được duyệt.
+
 ## Step 3 — Cổng P1
 
 - [ ] BE: metric tuổi outbox, queue backlog/retry/DLQ; kiểm quyền và trường hợp poison message.
 - [ ] FE: hoàn thiện form admin và hộp thông báo ở màn hình nhỏ/bàn phím.
 - [ ] Checkpoint: mọi P1 còn trong phạm vi có contract và test; phần bị cắt phải được duyệt trong PRD, không tự bỏ.
+
+### Chi tiết thực hiện Step 3
+
+- [ ] **Quan sát:** đo tuổi event outbox chưa gửi cũ nhất, backlog queue ready/unacked, retry, DLQ và độ trễ từ đổi trạng thái đến notification; xác định nguồn metric và cách xem trong lab. Không dùng ID người dùng/đơn/event làm metric label.
+- [ ] **An toàn và khả năng sử dụng:** kiểm tra quyền admin, quyền sở hữu inbox và CSRF ở backend; rà form admin và inbox trên màn hình nhỏ, bằng bàn phím, bao gồm trạng thái tải/rỗng/lỗi và thông báo lỗi rõ ràng.
+- [ ] **Bằng chứng nghiệm thu:** liên kết từng yêu cầu P1 còn trong phạm vi với contract và kết quả kiểm thử, gồm `FR-004/005/018/023/036/041/044/045/047–049`, `TEST-20/24/25/26–29` khi liên quan; xác minh lại bằng chứng `FR-023` đã có từ phase 05. Ghi lệnh, môi trường, kết quả và giới hạn; kiểm invariant liên quan sau các kịch bản tác động dữ liệu.
+- [ ] **Checkpoint:** chạy build và kiểm thử liên quan, nghiệm thu hành trình khách/quản trị trên trình duyệt với API thật, kiểm khôi phục worker/broker và tra cứu DLQ. Không đánh dấu hoàn tất khi thiếu bằng chứng; nếu cắt P1 phải cập nhật PRD và được duyệt. Các cổng phase 05 còn mở và việc đo E0/E1 ở phase 07 cần được theo dõi riêng, không coi là đã đạt.

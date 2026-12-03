@@ -1,0 +1,11 @@
+# Kiểm thử thủ công API quản trị Phase 06
+
+Chạy API theo `docs/spec.md`; dùng tiền tố `/api`. Đăng nhập tài khoản admin bằng `POST /api/auth/login`, giữ cookie `salescale_session` và `salescale_csrf`, gửi `X-CSRF-Token` cho POST/PUT. Dùng database thử nghiệm và dữ liệu mẫu. Một request không đăng nhập vào API admin phải trả 401; tài khoản customer phải trả 403.
+
+1. `PUT /api/admin/store` với `{"name":"Cửa hàng demo","description":"Thông tin","logo_url":"https://example.com/logo.png","contact":"demo@example.com","timezone":"Asia/Ho_Chi_Minh"}`. Kỳ vọng 200; `GET /api/store` công khai trả cùng dữ liệu. Đổi timezone thành `invalid/timezone` phải trả 422.
+2. `POST /api/admin/categories` với `{"name":"Điện tử","slug":"dien-tu","description":"Thiết bị","is_visible":true}`. Lưu `id` từ response 201. `GET /api/admin/categories?limit=20&offset=0` trả danh sách. `PUT /api/admin/categories/{id}` với cùng body và `is_visible:false`; `GET /api/categories` không còn danh mục đó, sản phẩm/lịch sử vẫn còn. Gửi thiếu CSRF phải bị từ chối.
+3. Tạo và chạy flash sale theo luồng hiện có. `GET /api/admin/flash-sales/{id}/statistics` trả `reserved`, `sold`, `rejected_checkouts`. Đặt đơn đang giữ và xác nhận thanh toán để kiểm tra số lượng tương ứng. Với checkout bị từ chối vì sale không hoạt động, hết quota hoặc quá giới hạn mua, thử lại cùng idempotency key và kiểm số từ chối chỉ tăng một lần mỗi chương trình. Số liệu từ chối bắt đầu từ khi code ghi nhận được triển khai, không bao gồm lịch sử cũ.
+4. `GET /api/admin/orders?limit=20&offset=0` và lọc `order_number`, `status`, `from`, `to` (hai mốc thời gian RFC3339, `to` là cận trên loại trừ). `GET /api/admin/orders/{id}` trả snapshot đơn và tối đa 100 sự kiện thanh toán gần nhất. `has_more` cho biết còn trang tiếp theo.
+5. Tạo tình huống callback thành công muộn bằng payment simulator. `GET /api/admin/payment-reconciliations?status=open&limit=20&offset=0` hiển thị bằng chứng; có thể lọc `order_id`. Ghi lại trạng thái đơn và tồn, gọi `POST /api/admin/payment-reconciliations/{id}/review` với `{"note":"Đã rà soát"}`, kỳ vọng 204; lọc `status=reviewed` và kiểm tra trạng thái đơn/tồn không đổi.
+
+Không có endpoint sửa đơn hoặc hoàn tiền. Thông tin lỗi trả theo problem JSON; kiểm tra đầu vào sai trả 422, ID không tồn tại trả 404.

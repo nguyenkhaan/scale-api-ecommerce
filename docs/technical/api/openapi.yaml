@@ -982,6 +982,94 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /admin/orders:
+    get:
+      operationId: listAdminOrders
+      x-requirements: [FR-041]
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: order_number, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [pending_payment, confirmed, payment_failed, cancelled, expired] } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, description: Cận trên loại trừ, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        '200':
+          description: Danh sách đơn và has_more
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, has_more]
+                properties:
+                  has_more: { type: boolean }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, order_number, status, total_amount, currency, created_at, expires_at]
+                      properties:
+                        id: { type: string, format: uuid }
+                        order_number: { type: string }
+                        status: { type: string }
+                        total_amount: { type: integer, format: int64 }
+                        currency: { type: string }
+                        created_at: { type: string, format: date-time }
+                        expires_at: { type: string, format: date-time }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/orders/{orderId}:
+    get:
+      operationId: getAdminOrder
+      x-requirements: [FR-041]
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Snapshot đơn và tối đa 100 sự kiện thanh toán gần nhất
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order, terminal_at, payment_events]
+                properties:
+                  order: { $ref: '#/components/schemas/Order' }
+                  terminal_at: { type: [string, 'null'], format: date-time }
+                  payment_events:
+                    type: array
+                    items:
+                      type: object
+                      required: [event_id, event_type, result, received_at]
+                      properties:
+                        event_id: { type: string, format: uuid }
+                        event_type: { type: string }
+                        result: { type: string }
+                        received_at: { type: string, format: date-time }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/payment-reconciliations/{id}/review:
+    post:
+      operationId: reviewPaymentReconciliation
+      x-requirements: [FR-036]
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note: { type: string, description: Ghi chú không rỗng và tối đa 2000 byte }
+      responses:
+        '204': { description: Đã lưu ghi chú và đánh dấu rà soát }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
   /admin/payment-reconciliations:
     get:
       tags: [Reconciliation]
@@ -990,8 +1078,10 @@ paths:
       x-requirements: [FR-036]
       security: [{ cookieAuth: [] }]
       parameters:
-        - $ref: '#/components/parameters/Cursor'
-        - $ref: '#/components/parameters/Limit'
+        - { name: status, in: query, schema: { type: string, enum: [open, reviewed] } }
+        - { name: order_id, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
       responses:
         '200':
           description: Event cần rà soát
@@ -1002,6 +1092,117 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /store:
+    get:
+      operationId: getStoreSettings
+      x-requirements: [FR-004]
+      responses:
+        '200':
+          description: Thông tin cửa hàng công khai
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreSettings' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/store:
+    put:
+      operationId: updateStoreSettings
+      x-requirements: [FR-004]
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StoreSettings' }
+      responses:
+        '200':
+          description: Cấu hình sau cập nhật
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoreSettings' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/categories:
+    get:
+      operationId: listAdminCategories
+      x-requirements: [FR-005]
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        '200':
+          description: Danh mục, bao gồm danh mục ẩn
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, has_more]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AdminCategory' } }
+                  has_more: { type: boolean }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createAdminCategory
+      x-requirements: [FR-005]
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryInput' }
+      responses:
+        '201':
+          description: Danh mục đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCategory' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/categories/{categoryId}:
+    put:
+      operationId: updateAdminCategory
+      x-requirements: [FR-005]
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: categoryId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryInput' }
+      responses:
+        '200':
+          description: Danh mục đã cập nhật
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCategory' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/flash-sales/{flashSaleId}/statistics:
+    get:
+      operationId: getFlashSaleStatistics
+      x-requirements: [FR-018]
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FlashSaleId' }
+      responses:
+        '200':
+          description: Lượng đang giữ, đã bán và checkout bị từ chối được ghi nhận từ khi tính năng bắt đầu hoạt động
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [campaign_id, reserved, sold, rejected_checkouts]
+                properties:
+                  campaign_id: { type: string, format: uuid }
+                  reserved: { type: integer, format: int64 }
+                  sold: { type: integer, format: int64 }
+                  rejected_checkouts: { type: integer, format: int64 }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /notifications:
     get:
       tags: [Notifications]
@@ -1142,6 +1343,32 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
 
   schemas:
+    StoreSettings:
+      type: object
+      required: [name, description, logo_url, contact, timezone]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 5000 }
+        logo_url: { type: string, maxLength: 2048, description: URL HTTP/HTTPS hoặc chuỗi rỗng }
+        contact: { type: string, maxLength: 2000 }
+        timezone: { type: string, maxLength: 100, description: Múi giờ IANA }
+    CategoryInput:
+      type: object
+      required: [name, slug, is_visible]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        slug: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: string, maxLength: 5000 }
+        is_visible: { type: boolean }
+    AdminCategory:
+      allOf:
+        - { $ref: '#/components/schemas/CategoryInput' }
+        - type: object
+          required: [id, created_at, updated_at]
+          properties:
+            id: { type: string, format: uuid }
+            created_at: { type: string, format: date-time }
+            updated_at: { type: string, format: date-time }
     User:
       type: object
       required: [id, email, role]
@@ -1742,7 +1969,7 @@ components:
 
     ReconciliationPage:
       type: object
-      required: [items]
+      required: [items, has_more]
       properties:
         items:
           type: array
@@ -1755,10 +1982,18 @@ components:
               payment_event_id: { type: string, format: uuid }
               reason: { type: string }
               status: { type: string, enum: [open, reviewed] }
-        next_cursor:
-          oneOf:
-            - { type: string }
-            - { type: 'null' }
+              review_note: { type: [string, 'null'] }
+              reviewed_by: { type: [string, 'null'], format: uuid }
+              reviewed_at: { type: [string, 'null'], format: date-time }
+              created_at: { type: string, format: date-time }
+              event_id: { type: string, format: uuid }
+              event_type: { type: string }
+              result: { type: string }
+              amount: { type: integer, format: int64 }
+              currency: { type: string }
+              source_verified: { type: boolean }
+              received_at: { type: string, format: date-time }
+        has_more: { type: boolean }
 
     NotificationPage:
       type: object

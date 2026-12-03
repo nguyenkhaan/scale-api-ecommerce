@@ -471,6 +471,11 @@ HAVING o.total_amount <> SUM(oi.subtotal);
 
 ## Boundary dữ liệu P1
 
+### Cửa hàng và thống kê checkout
+
+- Migration `00013` tạo `store_settings` với khóa singleton, tên, mô tả, URL logo, liên hệ và múi giờ; thêm `categories.description`. Chưa có cấu hình cửa hàng thì API công khai trả 404 cho đến khi admin lưu.
+- Migration `00014` tạo `sale_checkout_rejections` với khóa `(idempotency_record_id, campaign_id)`. Checkout ghi trong cùng transaction lưu kết quả từ chối, sau rollback savepoint; retry cùng khóa không tạo bản ghi mới. Chỉ ghi lỗi sale không hoạt động, hết quota hoặc vượt giới hạn mua khi dòng giỏ thuộc user và khớp phiên bản/SKU/sale item. Dữ liệu trước thời điểm triển khai không thể khôi phục chính xác.
+
 Chưa tạo migration trong phase này, nhưng contract logic được giữ:
 
 - `outbox_events(event_id PK, aggregate_type, aggregate_id, event_type, payload, occurred_at, published_at, attempts, next_attempt_at)`.

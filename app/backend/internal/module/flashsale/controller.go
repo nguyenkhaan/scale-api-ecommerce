@@ -31,6 +31,7 @@ func RegisterRoutes(
 	admin.GET("", controller.ListAdmin)
 	admin.POST("", controller.Create)
 	admin.GET("/:flashSaleId", controller.GetAdmin)
+	admin.GET("/:flashSaleId/statistics", controller.Statistics)
 	admin.PATCH("/:flashSaleId", controller.Update)
 	admin.POST("/:flashSaleId/schedule", controller.Schedule)
 	admin.POST("/:flashSaleId/cancel-schedule", controller.CancelSchedule)

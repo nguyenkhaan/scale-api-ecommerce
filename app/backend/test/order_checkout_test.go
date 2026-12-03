@@ -253,6 +253,13 @@ func TestPlaceOrderSaleQuotaExhaustedRejectsWithoutRegularFallback(t *testing.T)
 	if rejection.Code != problem.CodeSaleQuotaExceeded || len(rejection.LineErrors) != 1 || rejection.LineErrors[0].SKUID != skuID {
 		t.Errorf("quota rejection = %+v, want SALE_QUOTA_EXCEEDED", rejection)
 	}
+	replayed, err := checkoutPlaceOrder(t, checkoutNewService(t, database), customer.ID, "quota-order-01", request)
+	if err != nil || !replayed.Replayed {
+		t.Fatalf("replay = %+v, %v", replayed, err)
+	}
+	if count := cartCount(t, database, `SELECT count(*) FROM sale_checkout_rejections r JOIN flash_sale_items i ON i.campaign_id = r.campaign_id WHERE i.id = ?`, saleItem); count != 1 {
+		t.Errorf("sale rejections = %d, want 1 after replay", count)
+	}
 	if count := cartCount(t, database, `SELECT count(*) FROM orders WHERE user_id = ?`, customer.ID); count != 0 {
 		t.Errorf("quota rejection created %d orders", count)
 	}

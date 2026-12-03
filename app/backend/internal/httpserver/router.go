@@ -52,6 +52,8 @@ func NewRouter(dependencies Dependencies) *gin.Engine {
 	catalogController := catalog.NewController(dependencies.CatalogService)
 	catalog.RegisterRoutes(api, catalogController)
 	catalog.RegisterAdminRoutes(api, catalogController, requireSession, requireAdmin)
+	catalog.RegisterCategoryAdminRoutes(api, dependencies.CatalogService, requireSession, requireAdmin)
+	catalog.RegisterStoreRoutes(api, dependencies.CatalogService, requireSession, requireAdmin)
 	inventory.RegisterRoutes(
 		api,
 		inventory.NewController(dependencies.InventoryService),
@@ -68,6 +70,7 @@ func NewRouter(dependencies Dependencies) *gin.Engine {
 	}
 	if dependencies.OrderQueries != nil {
 		order.RegisterOrderRoutes(api, order.NewOrdersController(dependencies.OrderQueries), requireSession)
+		order.RegisterAdminOrderRoutes(api, dependencies.OrderQueries, requireSession, requireAdmin)
 	}
 	if dependencies.CheckoutService != nil {
 		order.RegisterCheckoutRoutes(api, order.NewCheckoutController(dependencies.CheckoutService), requireSession)

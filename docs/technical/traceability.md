@@ -19,19 +19,19 @@
 | Yêu cầu | Ưu tiên | Hợp đồng kỹ thuật chính | Endpoint/boundary | Bằng chứng |
 |---|---|---|---|---|
 | FR-001–FR-003 | P0 | DOMAIN Identity; DATA users/sessions; ADR-005 | `/v1/auth/*` | TEST-24 + auth contract/security tests |
-| FR-004 | P1 | ARCH single-store deployment | Store configuration boundary chưa chi tiết | P1 acceptance |
-| FR-005 | P1 | DATA categories | Admin category contract cần chi tiết trước P1 | Catalog acceptance |
+| FR-004 | P1 | ARCH single-store deployment; DATA store_settings | GET store; PUT admin store | `TestStoreSettingsArePublicAndOnlyAdminCanUpdate` + P1 acceptance |
+| FR-005 | P1 | DATA categories | admin categories | `TestAdminCategoryCreationRequiresAuthenticationAndCSRF` + catalog acceptance |
 | FR-006–FR-009 | P0 | DOMAIN Catalog; DATA products/skus/order snapshot | public categories/products; admin products/skus | TEST-08, TEST-20, snapshot integration, catalog browser acceptance |
 | FR-010–FR-013 | P0 | DATA inventories, adjustments, reservations | admin inventories/adjustments | TEST-01–04, TEST-11–15, TEST-21 |
 | FR-014–FR-017 | P0 | DOMAIN FlashSale; DATA campaign/items/usage | admin flash-sales; preview/order | TEST-09, TEST-10, TEST-20 |
-| FR-018 | P1 | DOMAIN FlashSale transition | admin flash-sales stop | TEST-20 + P1 statistics acceptance |
+| FR-018 | P1 | DOMAIN FlashSale transition; DATA sale_checkout_rejections | admin flash-sales stop/statistics | TEST-20 + `TestAdminFlashSaleStatistics`, `TestPlaceOrderSaleQuotaExhaustedRejectsWithoutRegularFallback` |
 | FR-019–FR-022 | P0 | DOMAIN Cart; DATA carts/items | cart; checkout preview | TEST-08, TEST-25, `order_checkout_concurrency_test.go`, live preview HTTP contract |
 | FR-023 | P1 | DATA cart item version + order snapshot | cart/order boundary | TEST-25 |
 | FR-024–FR-029 | P0 | ARCH checkout; DOMAIN Idempotency; DATA order/reservation/idempotency | orders; idempotency lookup | TEST-01–10, `order_checkout_concurrency_test.go`, `order_checkout_payment_test.go`, frontend checkout tests |
 | FR-030–FR-035 | P0 | DOMAIN Payment; DATA sessions/events/reconciliation | payment session, simulator, callback | TEST-11–18 |
-| FR-036 | P1 | DATA reconciliation | admin payment-reconciliations | reconciliation acceptance |
+| FR-036 | P1 | DATA reconciliation | admin payment-reconciliations + review | `TestAdminReviewDoesNotChangeOrderOrInventory` + reconciliation acceptance |
 | FR-037–FR-040 | P0 | DOMAIN Order state; ARCH expiry worker | orders get/list/cancel; worker boundary | TEST-13–19 |
-| FR-041 | P1 | Order read model | Admin order contract cần chi tiết trước P1 | Admin acceptance |
+| FR-041 | P1 | Order read model | admin orders | `TestAdminOrdersAndReconciliationsRequireAdmin` + admin acceptance |
 | FR-042–FR-043 | P0 | ARCH Observability | Internal metrics/log boundary | Verification of logs/metrics + benchmark |
 | FR-044–FR-045 | P1 | API toàn bộ public/admin | React + Vite | Browser acceptance |
 | FR-046 | P0 | SPEC commands; TEST gates | Runbook cần hoàn thiện cùng môi trường | Rebuild/seed/test rehearsal |
