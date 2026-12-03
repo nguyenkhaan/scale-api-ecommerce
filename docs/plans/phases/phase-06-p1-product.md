@@ -41,7 +41,7 @@ Thứ tự đề xuất: cửa hàng và danh mục → thống kê sale → tra
 
 ## Step 2 — Thông báo bất đồng bộ
 
-- [ ] BE: migration outbox/notification, ghi event cùng transaction order; publisher confirm, consumer ghi unique event ID rồi ACK, retry hữu hạn/DLQ.
+- [X] BE: migration outbox/notification, ghi event cùng transaction order; publisher confirm, consumer ghi unique event ID rồi ACK, retry hữu hạn/DLQ; API inbox giới hạn theo chủ tài khoản và CSRF.
 - [ ] FE: hộp thông báo riêng tư, phân trang, đánh dấu đọc; trạng thái đơn vẫn lấy từ order API.
 - [ ] Kiểm: `TEST-26–29`, RabbitMQ dừng không làm mất order, redelivery không trùng notification.
 
@@ -54,10 +54,11 @@ Trước khi lập task, hoàn thiện OpenAPI cho danh sách/đánh dấu đã 
 - [X] **Dữ liệu và transaction:** migration `00015` tạo `outbox_events` và `notifications`, có index và ràng buộc event ID duy nhất. Event được ghi cùng transaction khi tạo đơn chờ và khi đơn xác nhận, thanh toán thất bại, hủy hoặc hết hạn; transition không xảy ra thì không phát event mới. Đã kiểm replay idempotency key, rollback và transition áp dụng.
 - [X] **Publisher:** tiến trình riêng `cmd/outbox-publisher` claim event bằng lease PostgreSQL/`SKIP LOCKED`, publish persistent với `mandatory`, chờ confirm và kiểm returned message rồi mới ghi `published_at`. Thất bại thì nhả lease và retry vô hạn với backoff tối đa 60 giây; tiến trình tự reconnect sau khi broker trở lại. Mỗi claim hiện xử lý một event để giữ lease 2 phút trong lab (giới hạn tối đa vẫn là 50). Việc dừng sau confirm trước khi ghi trạng thái có thể gửi lặp.
 - [X] **Consumer:** worker riêng `cmd/notification-worker` kiểm schema/version/size và ID AMQP, ghi notification idempotent theo `event_id`, rồi mới ACK. Ba retry 1/5/30 giây qua queue durable, sau đó vào DLQ durable; prefetch 10, reconnect khi mất broker. RabbitMQ Management cung cấp tra cứu message DLQ.
-- [ ] **API và giao diện inbox:** chỉ chủ tài khoản xem thông báo của mình, phân trang, đánh dấu đã đọc an toàn khi gọi lặp; mutation dùng CSRF. Giao diện có trạng thái tải/rỗng/lỗi, liên kết đơn phù hợp và không suy diễn trạng thái thanh toán từ thông báo.
+- [X] **API:** `GET /api/notifications` phân trang cursor theo `occurred_at DESC, id DESC`, chỉ truy vấn user hiện tại; cursor và limit sai trả 422. `POST /api/notifications/{id}/read` yêu cầu session/CSRF, chỉ cập nhật của chủ, lặp an toàn; ID sai/không thuộc chủ đều trả 404.
+- [ ] **Giao diện inbox:** chỉ chủ tài khoản xem thông báo của mình, trạng thái đọc và phân trang; giao diện có trạng thái tải/rỗng/lỗi, liên kết đơn phù hợp và không suy diễn trạng thái thanh toán từ thông báo.
 - [ ] **Kiểm thử và phục hồi:** `TEST-26` kiểm ownership và event trùng; `TEST-27` dừng RabbitMQ sau commit và xác nhận order/outbox còn, gửi bù sau phục hồi; `TEST-28` dừng consumer sau commit trước ACK và xác nhận một notification; `TEST-29` kiểm retry hữu hạn, DLQ và tra cứu. Ghi timeout chờ backlog và kiểm dữ liệu bền vững sau mỗi kịch bản.
 - [ ] **Cấu hình chạy:** bổ sung cấu hình và hướng dẫn cần thiết để chạy RabbitMQ, publisher và consumer trong môi trường lab, cùng migration và cách khởi động lại; cấu hình triển khai đầy đủ tiếp tục thuộc phase 08.
-  - Local test PostgreSQL và RabbitMQ được khai báo trong `docker-compose.yaml`; `ENV=test` dùng `TEST_DATABASE_URL`, các môi trường khác dùng `DATABASE_URL`. Migration 00001–00015 đã áp dụng lên local test DB. `go build ./...`, kiểm thử hồi quy PostgreSQL checkout/lifecycle/payment/expiry, claim/lease/backoff, RabbitMQ confirm/routability/persistent delivery, consumer commit-before-ACK/redelivery, event ID trùng, retry/DLQ và hành trình publisher→worker đạt. API, UI và outage recovery `TEST-27` vẫn đang thực hiện.
+  - Local test PostgreSQL và RabbitMQ được khai báo trong `docker-compose.yaml`; `ENV=test` dùng `TEST_DATABASE_URL`, các môi trường khác dùng `DATABASE_URL`. Migration 00001–00015 đã áp dụng lên local test DB. Đạt kiểm thử PostgreSQL checkout/lifecycle/payment/expiry, outbox claim/lease/backoff, RabbitMQ confirm/routability/persistent delivery, consumer commit-before-ACK/redelivery, event ID trùng, retry/DLQ, publisher→worker và API owner/cursor/CSRF/read; backend build đạt. UI và outage recovery `TEST-27` vẫn đang thực hiện.
 
 **Còn mở:** `OPEN-03` — chưa đặt mục tiêu thời gian giao thông báo. Đo E0/E1 trước khi đề xuất ngưỡng; các thời gian retry ở trên chỉ định nghĩa phục hồi kỹ thuật, không thay thế SLO.
 

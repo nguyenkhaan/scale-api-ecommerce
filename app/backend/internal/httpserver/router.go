@@ -9,6 +9,7 @@ import (
 	"cloudian/cloudian-scale/internal/module/flashsale"
 	"cloudian/cloudian-scale/internal/module/health"
 	"cloudian/cloudian-scale/internal/module/inventory"
+	notificationmodule "cloudian/cloudian-scale/internal/module/notification"
 	"cloudian/cloudian-scale/internal/module/order"
 	"cloudian/cloudian-scale/internal/module/payment"
 
@@ -16,16 +17,17 @@ import (
 )
 
 type Dependencies struct {
-	Database         health.DatabasePinger
-	AuthService      *auth.Service
-	InventoryService *inventory.Service
-	CatalogService   *catalog.Service
-	FlashSaleService *flashsale.Service
-	CartService      *cart.Service
-	OrderQueries     *order.OrderQueries
-	CheckoutService  *order.CheckoutService
-	PaymentService   *payment.Service
-	SecureCookies    bool
+	Database            health.DatabasePinger
+	AuthService         *auth.Service
+	InventoryService    *inventory.Service
+	CatalogService      *catalog.Service
+	FlashSaleService    *flashsale.Service
+	CartService         *cart.Service
+	OrderQueries        *order.OrderQueries
+	CheckoutService     *order.CheckoutService
+	PaymentService      *payment.Service
+	NotificationService *notificationmodule.Service
+	SecureCookies       bool
 }
 
 func NewRouter(dependencies Dependencies) *gin.Engine {
@@ -77,6 +79,9 @@ func NewRouter(dependencies Dependencies) *gin.Engine {
 	}
 	if dependencies.PaymentService != nil {
 		payment.RegisterRoutes(api, payment.NewController(dependencies.PaymentService), requireSession, requireAdmin)
+	}
+	if dependencies.NotificationService != nil {
+		notificationmodule.RegisterRoutes(api, notificationmodule.NewController(dependencies.NotificationService), requireSession)
 	}
 	//Thuc hien RegisterRoute o day
 	return router

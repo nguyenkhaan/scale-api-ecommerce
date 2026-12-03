@@ -82,7 +82,7 @@
 - [x] Write failing validation, duplicate, retry and dead-letter tests.
 - [x] Implement manual ACK, retry queues, DLQ, and reconnect behavior.
 - [x] Run focused unit and PostgreSQL/RabbitMQ fault tests.
-- [x] Commit `feat: consume order events into notification inbox`.
+- [x] Commit `feat: consume order events into notification inbox` (`73bc138`).
 
 ### Task 5: Private inbox API
 
@@ -90,9 +90,9 @@
 
 **Acceptance:** `GET /api/notifications` is cursor-paged and owner-only; `POST /api/notifications/{id}/read` is CSRF-protected, owner-only and idempotent.
 
-- [ ] Write failing API tests for ownership, pagination, CSRF and repeated read.
-- [ ] Implement service/controller and register routes.
-- [ ] Run focused API integration tests.
+- [x] Write failing API tests for ownership, pagination, CSRF and repeated read.
+- [x] Implement service/controller and register routes.
+- [x] Run focused API integration tests.
 - [ ] Commit `feat: add private notification inbox API`.
 
 ### Task 6: Customer inbox UI

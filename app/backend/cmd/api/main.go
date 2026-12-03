@@ -10,6 +10,7 @@ import (
 	"cloudian/cloudian-scale/internal/module/catalog"
 	"cloudian/cloudian-scale/internal/module/flashsale"
 	"cloudian/cloudian-scale/internal/module/inventory"
+	notificationmodule "cloudian/cloudian-scale/internal/module/notification"
 	"cloudian/cloudian-scale/internal/module/order"
 	"cloudian/cloudian-scale/internal/module/payment"
 	"context"
@@ -76,22 +77,27 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	notificationService, err := notificationmodule.NewService(postgresDatabase.ORM())
+	if err != nil {
+		return err
+	}
 	paymentService, err := newPaymentService(postgresDatabase.ORM())
 	if err != nil {
 		return err
 	}
 	//Khoi tao dependencies
 	router := httpserver.NewRouter(httpserver.Dependencies{
-		Database:         postgresDatabase,
-		AuthService:      authService,
-		CatalogService:   catalogService,
-		InventoryService: inventoryService,
-		FlashSaleService: flashSaleService,
-		CartService:      cartService,
-		OrderQueries:     orderQueries,
-		CheckoutService:  checkoutService,
-		PaymentService:   paymentService,
-		SecureCookies:    !config.IsLocalEnvironment(applicationConfig.Env),
+		Database:            postgresDatabase,
+		AuthService:         authService,
+		CatalogService:      catalogService,
+		InventoryService:    inventoryService,
+		FlashSaleService:    flashSaleService,
+		CartService:         cartService,
+		OrderQueries:        orderQueries,
+		CheckoutService:     checkoutService,
+		PaymentService:      paymentService,
+		NotificationService: notificationService,
+		SecureCookies:       !config.IsLocalEnvironment(applicationConfig.Env),
 	})
 	// Thuc hien dang ky api docs.
 	if applicationConfig.Env == "dev" || applicationConfig.Env == "development" {
