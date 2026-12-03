@@ -71,7 +71,7 @@
 - [x] Write failing claim/lease/backoff tests.
 - [x] Implement topology declaration, publisher confirm, outbox lease, reconnect and retry loop.
 - [x] Run focused unit and PostgreSQL/RabbitMQ tests.
-- [ ] Commit `feat: publish order outbox through rabbitmq`.
+- [x] Commit `feat: publish order outbox through rabbitmq` (`d8c9861`).
 
 ### Task 4: Idempotent notification consumer
 
@@ -79,10 +79,10 @@
 
 **Acceptance:** validate version and size; insert notification with unique event ID; commit before ACK; bounded retry and durable DLQ; redelivery creates at most one row.
 
-- [ ] Write failing validation, duplicate, retry and dead-letter tests.
-- [ ] Implement manual ACK, retry queues, DLQ, and reconnect behavior.
-- [ ] Run focused unit and PostgreSQL/RabbitMQ fault tests.
-- [ ] Commit `feat: consume order events into notification inbox`.
+- [x] Write failing validation, duplicate, retry and dead-letter tests.
+- [x] Implement manual ACK, retry queues, DLQ, and reconnect behavior.
+- [x] Run focused unit and PostgreSQL/RabbitMQ fault tests.
+- [x] Commit `feat: consume order events into notification inbox`.
 
 ### Task 5: Private inbox API
 

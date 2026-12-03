@@ -11,14 +11,7 @@ import (
 )
 
 func TestNotificationPublisherRequiresConfirmedRoutablePersistentDelivery(t *testing.T) {
-	brokerURL := os.Getenv("RABBITMQ_URL")
-	if brokerURL == "" {
-		t.Skip("set RABBITMQ_URL to run the local RabbitMQ integration check")
-	}
-	connection, err := amqp.Dial(brokerURL)
-	if err != nil {
-		t.Fatalf("connect local RabbitMQ: %v", err)
-	}
+	connection := notificationRabbitConnection(t)
 	defer connection.Close()
 	channel, err := connection.Channel()
 	if err != nil {
@@ -58,4 +51,23 @@ func TestNotificationPublisherRequiresConfirmedRoutablePersistentDelivery(t *tes
 	if err := publisher.Publish(context.Background(), event); err == nil {
 		t.Fatal("publish to an unbound route succeeded; want mandatory return")
 	}
+}
+
+func notificationRabbitConnection(t *testing.T) *amqp.Connection {
+	t.Helper()
+	brokerURL := notificationRabbitURL(t)
+	connection, err := amqp.Dial(brokerURL)
+	if err != nil {
+		t.Fatalf("connect local RabbitMQ: %v", err)
+	}
+	return connection
+}
+
+func notificationRabbitURL(t *testing.T) string {
+	t.Helper()
+	brokerURL := os.Getenv("RABBITMQ_URL")
+	if brokerURL == "" {
+		t.Skip("set RABBITMQ_URL to run the local RabbitMQ integration check")
+	}
+	return brokerURL
 }

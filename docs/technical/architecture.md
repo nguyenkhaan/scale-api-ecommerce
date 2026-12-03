@@ -217,7 +217,7 @@ Event contract tối thiểu:
 }
 ```
 
-`event_type` chỉ nhận `order.pending_payment`, `order.confirmed`, `order.payment_failed`, `order.cancelled` hoặc `order.expired`. Exchange `salescale.order-events.v1` là topic durable; queue chính `salescale.notifications.order-status.v1` bind `order.*`. Ba queue retry `salescale.notifications.retry.1s`, `.retry.5s`, `.retry.30s` và `salescale.notifications.dlq.v1` đều durable. Đây là topology lab một node; không phải cấu hình HA.
+`event_type` chỉ nhận `order.pending_payment`, `order.confirmed`, `order.payment_failed`, `order.cancelled` hoặc `order.expired`. Exchange `salescale.order-events.v1` là topic durable; queue chính `salescale.notifications.order-status.v1` bind `order.*`. Ba queue retry `salescale.notifications.retry.1s.v2`, `.retry.5s.v2`, `.retry.30s.v2` và `salescale.notifications.dlq.v1` đều durable. Retry queue chuyển tiếp trở lại exchange với routing key `order.retry`; publisher giữ nguyên loại event trong payload. Phiên bản `.v2` tránh thay đổi argument queue đã khai báo ở môi trường cũ. Đây là topology lab một node; không phải cấu hình HA.
 
 ### Cache
 

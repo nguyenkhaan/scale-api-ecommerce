@@ -51,10 +51,11 @@ docker compose up -d postgres rabbitmq
 
 `ENV=test` selects `TEST_DATABASE_URL`; other environments continue to use `DATABASE_URL`.
 
-The order notification outbox publisher runs separately from the API. Keep `RABBITMQ_URL` in the local `.env`, then start it from `app/backend` after applying migrations:
+The order notification publisher and consumer run separately from the API. Keep `RABBITMQ_URL` in the local `.env`, apply migrations, then start each command in its own `app/backend` terminal:
 
 ```bash
 ENV=test go run ./cmd/outbox-publisher
+ENV=test go run ./cmd/notification-worker
 ```
 
 Do not commit `.env` or write the connection string to logs. Start the API with hot reload:

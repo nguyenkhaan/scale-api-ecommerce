@@ -13,9 +13,9 @@ const (
 	OrderEventsExchange       = "salescale.order-events.v1"
 	OrderNotificationsQueue   = "salescale.notifications.order-status.v1"
 	NotificationRetryExchange = "salescale.notifications.retry.v1"
-	NotificationRetry1sQueue  = "salescale.notifications.retry.1s.v1"
-	NotificationRetry5sQueue  = "salescale.notifications.retry.5s.v1"
-	NotificationRetry30sQueue = "salescale.notifications.retry.30s.v1"
+	NotificationRetry1sQueue  = "salescale.notifications.retry.1s.v2"
+	NotificationRetry5sQueue  = "salescale.notifications.retry.5s.v2"
+	NotificationRetry30sQueue = "salescale.notifications.retry.30s.v2"
 	NotificationDLXExchange   = "salescale.notifications.dlx.v1"
 	NotificationDLQ           = "salescale.notifications.dlq.v1"
 )
@@ -46,11 +46,14 @@ func DeclareTopology(channel *amqp.Channel) error {
 		route string
 		ttl   int32
 	}{
-		{NotificationRetry1sQueue, "retry.1s", 1_000},
-		{NotificationRetry5sQueue, "retry.5s", 5_000},
-		{NotificationRetry30sQueue, "retry.30s", 30_000},
+		{NotificationRetry1sQueue, "retry.v2.1s", 1_000},
+		{NotificationRetry5sQueue, "retry.v2.5s", 5_000},
+		{NotificationRetry30sQueue, "retry.v2.30s", 30_000},
 	} {
-		arguments := amqp.Table{"x-message-ttl": retry.ttl, "x-dead-letter-exchange": OrderEventsExchange}
+		arguments := amqp.Table{
+			"x-message-ttl": retry.ttl, "x-dead-letter-exchange": OrderEventsExchange,
+			"x-dead-letter-routing-key": "order.retry",
+		}
 		if _, err := channel.QueueDeclare(retry.queue, true, false, false, false, arguments); err != nil {
 			return fmt.Errorf("declare notification retry queue %s: %w", retry.queue, err)
 		}
@@ -91,14 +94,18 @@ func (publisher *ConfirmedPublisher) Publish(ctx context.Context, event OutboxEv
 	if len(event.Payload) == 0 || len(event.Payload) > 4096 {
 		return errors.New("outbox event payload must be between 1 and 4096 bytes")
 	}
-	if err := publisher.channel.PublishWithContext(ctx, OrderEventsExchange, event.EventType, true, false, amqp.Publishing{
+	return publisher.publish(ctx, OrderEventsExchange, event.EventType, amqp.Publishing{
 		ContentType:  "application/json",
 		DeliveryMode: amqp.Persistent,
 		MessageId:    event.EventID,
 		Type:         event.EventType,
 		Timestamp:    event.OccurredAt,
 		Body:         event.Payload,
-	}); err != nil {
+	})
+}
+
+func (publisher *ConfirmedPublisher) publish(ctx context.Context, exchange, routingKey string, message amqp.Publishing) error {
+	if err := publisher.channel.PublishWithContext(ctx, exchange, routingKey, true, false, message); err != nil {
 		return fmt.Errorf("publish order event: %w", err)
 	}
 	timer := time.NewTimer(publishConfirmTimeout)
@@ -118,7 +125,7 @@ func (publisher *ConfirmedPublisher) Publish(ctx context.Context, event OutboxEv
 	}
 	select {
 	case returned, ok := <-publisher.returns:
-		if ok && returned.MessageId == event.EventID {
+		if ok && returned.MessageId == message.MessageId {
 			return fmt.Errorf("RabbitMQ returned unroutable order event: %s", returned.ReplyText)
 		}
 	default:
