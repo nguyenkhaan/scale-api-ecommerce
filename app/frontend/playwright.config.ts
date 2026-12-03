@@ -1,5 +1,11 @@
 import { defineConfig } from '@playwright/test'
 
+const apiPort = Number(process.env.E2E_API_PORT ?? 4000)
+const webPort = Number(process.env.E2E_WEB_PORT ?? 5178)
+if (![apiPort, webPort].every((port) => Number.isInteger(port) && port > 0 && port <= 65535)) {
+  throw new Error('E2E_API_PORT and E2E_WEB_PORT must be valid TCP ports')
+}
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -8,7 +14,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: 'list',
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5178',
+    baseURL: process.env.E2E_BASE_URL ?? `http://127.0.0.1:${webPort}`,
     browserName: 'chromium',
     headless: true,
     viewport: { width: 390, height: 844 },
@@ -23,18 +29,19 @@ export default defineConfig({
       cwd: '../backend',
       // The simulator callback needs a signing secret; only local environments accept the public placeholder, so
       // the API is pinned to a local ENV unless the runner sets one.
+      url: `http://127.0.0.1:${apiPort}/api/health/ready`,
+      reuseExistingServer: !process.env.CI,
       env: {
         ENV: process.env.ENV ?? 'test',
+        PORT: String(apiPort),
         PAYMENT_SIMULATOR_SECRET: process.env.PAYMENT_SIMULATOR_SECRET ?? 'dev-only-simulator-secret-change-me',
       },
-      url: 'http://127.0.0.1:4000/api/health/ready',
-      reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
     {
-      command: 'bunx --bun vite --host 127.0.0.1 --port 5178 --strictPort',
-      url: 'http://127.0.0.1:5178',
-      env: { VITE_API_BASE_URL: '/api' },
+      command: `bunx --bun vite --host 127.0.0.1 --port ${webPort} --strictPort`,
+      url: `http://127.0.0.1:${webPort}`,
+      env: { VITE_API_BASE_URL: '/api', VITE_API_PROXY_TARGET: `http://127.0.0.1:${apiPort}` },
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },
