@@ -115,5 +115,6 @@
 - [x] Run focused PostgreSQL/RabbitMQ fault verification and browser acceptance on an isolated test database.
 - [x] Add the opt-in `TEST-27` RabbitMQ outage test and 390px keyboard/browser acceptance; commit `test: verify phase 6 notification recovery` (`c9b87d3`).
 - [x] Guard the fault test against remote Docker endpoints; commit `fix: restrict notification fault test to local Docker` (`6017625`).
+- [x] Reject TCP Docker endpoints as well, including loopback tunnels; commit `fix: require Unix socket for RabbitMQ fault test` (`b69d93f`).
 - [x] Update the Phase 06 checklist, verification evidence, README link, and manual migration/recovery/DLQ guide.
 - [x] Commit `docs: record phase 6 notification verification`.
