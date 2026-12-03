@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"cloudian/cloudian-scale/internal/notification"
 	"gorm.io/gorm"
 )
 
@@ -108,6 +109,9 @@ func Finish(tx *gorm.DB, orderID string, requested Outcome) (Transition, error) 
 	}
 	if update.RowsAffected != 1 {
 		return Transition{}, fmt.Errorf("order %s left pending_payment while locked", locked.ID)
+	}
+	if err := notification.InsertOrderStatusEvent(tx, locked.ID, locked.UserID, string(target)); err != nil {
+		return Transition{}, err
 	}
 	transition.Status = string(target)
 	transition.Applied = true

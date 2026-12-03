@@ -56,10 +56,10 @@
 
 **Acceptance:** pending order and each applied terminal transition append one compact event in the same transaction; replay, losing transition, and rollback append none.
 
-- [ ] Write failing tests for checkout event atomicity and applied-only transitions.
-- [ ] Add outbox/notification schema and event insert code.
-- [ ] Run focused PostgreSQL tests and migration checks on `TEST_DATABASE_URL`.
-- [ ] Apply migration to the local test DB and confirm Goose status.
+- [x] Write failing tests for checkout event atomicity and applied-only transitions.
+- [x] Add outbox/notification schema and event insert code.
+- [x] Run focused PostgreSQL tests and migration checks on `TEST_DATABASE_URL`.
+- [x] Apply migration to the local test DB and confirm Goose status.
 - [ ] Commit `feat: persist order notification outbox events`.
 
 ### Task 3: Outbox publisher

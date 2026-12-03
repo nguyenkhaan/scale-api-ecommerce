@@ -12,6 +12,7 @@ import (
 
 	"cloudian/cloudian-scale/internal/httpserver/problem"
 	"cloudian/cloudian-scale/internal/module/cart"
+	"cloudian/cloudian-scale/internal/notification"
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -127,6 +128,9 @@ func (s *CheckoutService) PlaceOrder(ctx context.Context, input PlaceOrderInput)
 			input.Request.Recipient.Name, input.Request.Recipient.Phone, input.Request.Recipient.Address,
 		).Scan(&orderID).Error; err != nil {
 			return fmt.Errorf("insert checkout order: %w", err)
+		}
+		if err := notification.InsertOrderStatusEvent(tx, orderID, input.UserID, StatusPendingPayment); err != nil {
+			return err
 		}
 		if err := createOrderSnapshots(tx, orderID, quote); err != nil {
 			return err
