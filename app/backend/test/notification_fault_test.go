@@ -28,6 +28,7 @@ func TestNotificationRabbitMQUnavailablePreservesCheckoutAndRecovers(t *testing.
 	if err != nil || !isLocalRabbitHost(parsedURL.Hostname()) {
 		t.Fatal("fault test only supports RabbitMQ on localhost, 127.0.0.1 or ::1")
 	}
+	requireLocalDockerDaemon(t)
 	repoRoot := backendRepositoryRoot(t)
 	if output := runRabbitCompose(t, repoRoot, "ps", "--status", "running", "-q", "rabbitmq"); strings.TrimSpace(output) == "" {
 		t.Fatal("local Compose RabbitMQ must be running before this test")
@@ -192,6 +193,65 @@ func backendRepositoryRoot(t *testing.T) string {
 
 func isLocalRabbitHost(host string) bool {
 	return host == "localhost" || host == "127.0.0.1" || host == "::1"
+}
+
+func TestIsLocalDockerEndpoint(t *testing.T) {
+	for endpoint, want := range map[string]bool{
+		"unix:///var/run/docker.sock":    true,
+		"tcp://localhost:2376":           true,
+		"tcp://127.0.0.1:2376":           true,
+		"tcp://[::1]:2376":               true,
+		"tcp://192.168.1.10:2376":        false,
+		"tcp://docker.example.test:2376": false,
+		"ssh://cloud@example.test":       false,
+		"":                               false,
+	} {
+		t.Run(endpoint, func(t *testing.T) {
+			if got := isLocalDockerEndpoint(endpoint); got != want {
+				t.Fatalf("isLocalDockerEndpoint(%q) = %t, want %t", endpoint, got, want)
+			}
+		})
+	}
+}
+
+func isLocalDockerEndpoint(endpoint string) bool {
+	parsed, err := url.Parse(endpoint)
+	if err != nil {
+		return false
+	}
+	switch parsed.Scheme {
+	case "unix":
+		return parsed.Path != ""
+	case "tcp":
+		return isLocalRabbitHost(parsed.Hostname())
+	default:
+		return false
+	}
+}
+
+func requireLocalDockerDaemon(t *testing.T) {
+	t.Helper()
+	contextName := strings.TrimSpace(os.Getenv("DOCKER_CONTEXT"))
+	if contextName == "" && strings.TrimSpace(os.Getenv("DOCKER_HOST")) != "" {
+		if !isLocalDockerEndpoint(os.Getenv("DOCKER_HOST")) {
+			t.Fatal("fault test only supports a local Docker daemon endpoint")
+		}
+		return
+	}
+	if contextName == "" {
+		output, err := exec.Command("docker", "context", "show").Output()
+		if err != nil {
+			t.Fatalf("read Docker context: %v", err)
+		}
+		contextName = strings.TrimSpace(string(output))
+	}
+	output, err := exec.Command("docker", "context", "inspect", contextName, "--format", "{{.Endpoints.docker.Host}}").Output()
+	if err != nil {
+		t.Fatalf("inspect Docker context: %v", err)
+	}
+	if !isLocalDockerEndpoint(strings.TrimSpace(string(output))) {
+		t.Fatal("fault test only supports a local Docker daemon endpoint")
+	}
 }
 
 func runRabbitCompose(t *testing.T, repoRoot string, args ...string) string {
