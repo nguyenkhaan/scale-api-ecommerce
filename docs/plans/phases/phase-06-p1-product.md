@@ -49,6 +49,8 @@ Thứ tự đề xuất: cửa hàng và danh mục → thống kê sale → tra
 
 Trước khi lập task, hoàn thiện OpenAPI cho danh sách/đánh dấu đã đọc, contract event AMQP, data model và traceability `FR-047–049`, `NFR-14`, `TEST-26–29`. Xác định payload, phiên bản, quyền, phân trang, lỗi và các trạng thái đơn phát sự kiện; frontend lấy trạng thái chính thức từ API đơn.
 
+**Đặc tả triển khai Step 2:** event schema v1 gồm `event_id`, `event_type`, `order_id`, `user_id`, `occurred_at`, `schema_version`; giới hạn JSON 4 KiB, không đưa thông tin người nhận vào message. Các loại event: `order.pending_payment`, `order.confirmed`, `order.payment_failed`, `order.cancelled`, `order.expired`. Inbox sắp xếp theo `occurred_at DESC, id DESC`; event đến trễ vẫn giữ thứ tự nghiệp vụ và trang chi tiết đọc trạng thái mới nhất từ Order API. Consumer thử tối đa 3 lần lại sau lần đầu, chờ 1 giây, 5 giây, 30 giây rồi chuyển DLQ. Publisher retry vô hạn với backoff tăng dần, tối đa 60 giây; không loại event khỏi outbox khi broker lỗi. Batch publisher tối đa 50 event, lease 2 phút; consumer prefetch 10. Đây là mặc định kỹ thuật cho lab, không phải cam kết thời gian giao hàng.
+
 - [ ] **Dữ liệu và transaction:** tạo migration cho `outbox_events` và `notifications`, có index và ràng buộc event ID duy nhất. Ghi event cùng transaction khi tạo đơn chờ và khi đơn xác nhận, thanh toán thất bại, hủy hoặc hết hạn; transition không xảy ra thì không phát event mới. Kiểm rollback và các đường cạnh tranh.
 - [ ] **Publisher:** chạy tiến trình riêng đọc outbox theo lô hữu hạn, có cơ chế phối hợp nhiều instance, retry và phục hồi sau khởi động lại. Chỉ ghi `published_at` sau publisher confirm; không giữ transaction nghiệp vụ trong lúc gọi RabbitMQ. Chấp nhận có thể gửi lặp nếu tiến trình dừng sau confirm trước khi ghi trạng thái.
 - [ ] **Consumer:** chạy worker riêng, kiểm tra event và ghi notification trong PostgreSQL với `event_id` unique; commit trước ACK để redelivery không tạo trùng. Thiết lập retry hữu hạn, dead-letter và khả năng tra cứu message lỗi; xác định giới hạn, backoff, prefetch và cách xử lý lỗi kết nối.
@@ -57,7 +59,7 @@ Trước khi lập task, hoàn thiện OpenAPI cho danh sách/đánh dấu đã 
 - [ ] **Cấu hình chạy:** bổ sung cấu hình và hướng dẫn cần thiết để chạy RabbitMQ, publisher và consumer trong môi trường lab, cùng migration và cách khởi động lại; cấu hình triển khai đầy đủ tiếp tục thuộc phase 08.
   - Local test PostgreSQL và RabbitMQ được khai báo trong `docker-compose.yaml`; `ENV=test` dùng `TEST_DATABASE_URL`, các môi trường khác dùng `DATABASE_URL`. Các migration hiện có được áp dụng vào local test DB trước khi chạy integration test; migration outbox/notifications sẽ được thêm trong Step 2.
 
-**Điểm cần chốt khi đặc tả:** chính sách retry/backoff và xử lý DLQ, thứ tự hiển thị khi event đến lệch thứ tự, giới hạn nội dung dữ liệu trong event, và `OPEN-03` về mục tiêu thời gian giao thông báo sau đo E0/E1. Không suy ra ngưỡng đã được duyệt.
+**Còn mở:** `OPEN-03` — chưa đặt mục tiêu thời gian giao thông báo. Đo E0/E1 trước khi đề xuất ngưỡng; các thời gian retry ở trên chỉ định nghĩa phục hồi kỹ thuật, không thay thế SLO.
 
 ## Step 3 — Cổng P1
 

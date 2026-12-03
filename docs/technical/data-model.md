@@ -476,11 +476,14 @@ HAVING o.total_amount <> SUM(oi.subtotal);
 - Migration `00013` tạo `store_settings` với khóa singleton, tên, mô tả, URL logo, liên hệ và múi giờ; thêm `categories.description`. Chưa có cấu hình cửa hàng thì API công khai trả 404 cho đến khi admin lưu.
 - Migration `00014` tạo `sale_checkout_rejections` với khóa `(idempotency_record_id, campaign_id)`. Checkout ghi trong cùng transaction lưu kết quả từ chối, sau rollback savepoint; retry cùng khóa không tạo bản ghi mới. Chỉ ghi lỗi sale không hoạt động, hết quota hoặc vượt giới hạn mua khi dòng giỏ thuộc user và khớp phiên bản/SKU/sale item. Dữ liệu trước thời điểm triển khai không thể khôi phục chính xác.
 
-Chưa tạo migration trong phase này, nhưng contract logic được giữ:
+Migration `00015` triển khai hai bảng P1:
 
-- `outbox_events(event_id PK, aggregate_type, aggregate_id, event_type, payload, occurred_at, published_at, attempts, next_attempt_at)`.
-- `notifications(id PK, event_id UNIQUE, user_id, order_id, type, body, read_at, created_at)`.
-- Event outbox được insert cùng transaction đổi order; publisher confirm trước khi set `published_at`.
+- `outbox_events`: `event_id UUID PK`, `aggregate_type`/`aggregate_id`, `event_type`, `payload JSONB` tối đa 4 KiB, `occurred_at`, `published_at`, `attempts`, `next_attempt_at`, `lease_token`, `lease_until`, `created_at`. Check constraint giới hạn aggregate/event type và lease nhất quán; partial index chọn event chưa publish theo `next_attempt_at, occurred_at`.
+- `notifications`: `id UUID PK`, `event_id UUID UNIQUE FK outbox_events`, `user_id FK users`, `order_id FK orders`, `type`, `body` tối đa 240 ký tự, `occurred_at`, `read_at`, `created_at`. Index `(user_id, occurred_at DESC, id DESC)` phục vụ cursor page riêng tư.
+- Event v1 chỉ mang `event_id`, `event_type`, `order_id`, `user_id`, `occurred_at`, `schema_version`; không đưa tên/địa chỉ/điện thoại người nhận hay chi tiết thanh toán vào RabbitMQ.
+- Checkout insert event `order.pending_payment`; `order.Finish` insert đúng event của terminal status chỉ khi transition được áp dụng. Mọi thao tác cùng PostgreSQL transaction.
+- Publisher claim batch tối đa 50 bằng lease 2 phút và `SKIP LOCKED`. Confirm trước `published_at`; publish lỗi retry không giới hạn với delay tăng dần, tối đa 60 giây.
+- Consumer commit notification rồi mới ACK. Conflict trên `event_id` là redelivery an toàn. Retry lần lượt sau 1s, 5s, 30s; quá ba lần retry chuyển DLQ.
 - Redis key không được chứa session/cart/order/payment; cache invalidation không nằm trong transaction checkout.
 
 ## Migration và dữ liệu

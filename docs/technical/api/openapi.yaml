@@ -1216,6 +1216,7 @@ paths:
     get:
       tags: [Notifications]
       operationId: listMyNotifications
+      description: Chỉ trả notification của session hiện tại, theo occurred_at giảm dần. Trạng thái order hiện tại phải lấy từ Order API.
       x-priority: P1
       x-requirements: [FR-047, FR-049]
       security: [{ cookieAuth: [] }]
@@ -1231,11 +1232,14 @@ paths:
                 $ref: '#/components/schemas/NotificationPage'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
   /notifications/{notificationId}/read:
     post:
       tags: [Notifications]
       operationId: markMyNotificationRead
+      description: Chỉ chủ notification được đánh dấu đọc. Gọi lặp trả 204; ID không tồn tại hoặc thuộc user khác trả cùng 404.
       x-priority: P1
       x-requirements: [FR-047]
       security: [{ cookieAuth: [], csrfToken: [] }]
@@ -1248,6 +1252,8 @@ paths:
         '204': { description: Đã đánh dấu đọc; gọi lặp an toàn }
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -2007,18 +2013,21 @@ components:
 
     NotificationPage:
       type: object
-      required: [items]
+      required: [items, next_cursor]
       properties:
         items:
           type: array
           items:
             type: object
-            required: [id, order_id, type, body, created_at]
+            required: [id, order_id, type, body, occurred_at, created_at, read_at]
             properties:
               id: { type: string, format: uuid }
               order_id: { type: string, format: uuid }
-              type: { type: string }
-              body: { type: string }
+              type:
+                type: string
+                enum: [order.pending_payment, order.confirmed, order.payment_failed, order.cancelled, order.expired]
+              body: { type: string, maxLength: 240 }
+              occurred_at: { type: string, format: date-time }
               created_at: { type: string, format: date-time }
               read_at:
                 oneOf:
@@ -2028,6 +2037,20 @@ components:
           oneOf:
             - { type: string }
             - { type: 'null' }
+
+    OrderStatusEventV1:
+      type: object
+      additionalProperties: false
+      required: [event_id, event_type, order_id, user_id, occurred_at, schema_version]
+      properties:
+        event_id: { type: string, format: uuid }
+        event_type:
+          type: string
+          enum: [order.pending_payment, order.confirmed, order.payment_failed, order.cancelled, order.expired]
+        order_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        occurred_at: { type: string, format: date-time }
+        schema_version: { type: integer, enum: [1] }
 
     FieldViolation:
       type: object

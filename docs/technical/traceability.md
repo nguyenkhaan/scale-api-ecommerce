@@ -35,7 +35,9 @@
 | FR-042–FR-043 | P0 | ARCH Observability | Internal metrics/log boundary | Verification of logs/metrics + benchmark |
 | FR-044–FR-045 | P1 | API toàn bộ public/admin | React + Vite | Browser acceptance |
 | FR-046 | P0 | SPEC commands; TEST gates | Runbook cần hoàn thiện cùng môi trường | Rebuild/seed/test rehearsal |
-| FR-047–FR-049 | P1 | ARCH outbox; DATA P1 boundary | notifications + AMQP event contract | TEST-26–29 |
+| FR-047 | P1 | DATA notifications; owner/CSRF API contract | `GET /notifications`, `POST /notifications/{id}/read`, customer inbox | TEST-26 + notification API tests |
+| FR-048 | P1 | DATA outbox; order transaction boundary | checkout + `order.Finish` | TEST-27 + atomic outbox tests |
+| FR-049 | P1 | ARCH AMQP confirm/manual ACK/retry/DLQ | publisher + notification worker | TEST-26–29 |
 
 Các contract P1 được đánh dấu “cần chi tiết” phải được đặc tả trước khi task P1 tương ứng được lập; không chặn PLAN cho lát cắt P0.
 

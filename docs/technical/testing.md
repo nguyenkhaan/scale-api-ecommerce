@@ -100,10 +100,12 @@ Test seed SKU bằng SQL không ghi ledger nên helper `lifecycleRequireInvarian
 | TEST-23 | Component/load | Rate limit + retry | Request rejected không giữ hàng; same-key retry an toàn |
 | TEST-24 | HTTP | User A đọc B/admin route | 403/404 theo contract; không lộ/thay đổi dữ liệu |
 | TEST-25 | Integration | Sửa cart sau khi tạo order | Snapshot giữ nguyên; success không xóa dòng version mới |
-| TEST-26 | P1 integration | Order event → inbox | Chỉ owner đọc; unique event ID |
-| TEST-27 | P1 component fault | RabbitMQ down sau order commit | Order/outbox còn; phục hồi gửi bù |
-| TEST-28 | P1 component fault | Consumer commit rồi chết trước ACK | Redelivery nhưng một notification |
-| TEST-29 | P1 component fault | Poison message | Retry hữu hạn; vào DLQ; tra cứu được |
+| TEST-26 | P1 HTTP/integration | Order event → inbox | Chủ đơn đọc được; khách khác nhận 404; cùng event ID chỉ có một notification; CSRF bắt buộc khi đánh dấu đọc |
+| TEST-27 | P1 component fault | RabbitMQ dừng sau order commit | Checkout vẫn thành công; outbox còn chưa publish; phục hồi broker thì publisher gửi bù trong timeout kiểm tra 75 giây |
+| TEST-28 | P1 component fault | Consumer commit rồi dừng trước ACK | RabbitMQ redelivery; PostgreSQL chỉ có một notification theo event ID |
+| TEST-29 | P1 component fault | Event lỗi lặp lại | Một lần đầu + ba retry cách 1s/5s/30s; sau đó payload vào durable DLQ và đọc được bằng RabbitMQ Management UI |
+
+Publisher batch tối đa 50 event với lease 2 phút; consumer prefetch 10. Publisher retry không giới hạn và backoff tối đa 60 giây để broker outage không loại event khỏi outbox. `OPEN-03` vẫn mở: timeout trong TEST-27 chỉ là giới hạn chờ của bài test, không phải SLO giao thông báo.
 
 TEST-01 đến TEST-25 là cổng P0. TEST-26 đến TEST-29 là cổng notification P1 và không chặn việc hoàn thành đặc tả/triển khai lát cắt P0.
 

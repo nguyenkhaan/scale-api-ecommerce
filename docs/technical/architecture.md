@@ -198,7 +198,11 @@ Callback đến muộn hoặc mâu thuẫn vẫn được lưu vào `payment_eve
 
 ### Outbox và notification
 
-Khi order đổi sang trạng thái cần thông báo, transaction nghiệp vụ ghi thêm order event vào PostgreSQL outbox. Outbox publisher gửi event lên RabbitMQ và chỉ đánh dấu đã gửi sau publisher confirm. Notification worker ghi một notification duy nhất theo `event_id`, commit rồi mới ACK. Retry hữu hạn; message poison đi vào dead-letter queue.
+Khi order được tạo ở `pending_payment` hoặc chuyển trạng thái terminal, transaction nghiệp vụ ghi event vào PostgreSQL outbox. RabbitMQ không nằm trong transaction và không nằm trên đường checkout. Publisher claim theo lô với `FOR UPDATE SKIP LOCKED` và lease; sau khi transaction claim kết thúc, publisher gửi persistent message với publisher confirm và chỉ đặt `published_at` khi message được confirm và có route. Lỗi publish giữ event trong outbox và retry với backoff tăng dần, tối đa 60 giây; không bỏ event sau một số lần lỗi.
+
+Consumer dùng manual ACK, prefetch 10 và ghi notification trong transaction PostgreSQL. Chỉ ACK sau commit; `event_id` unique khiến redelivery thành no-op. Lỗi message thử lại tối đa ba lần sau lần đầu với delay 1s/5s/30s, sau đó gửi persistent message vào durable DLQ; RabbitMQ Management UI dùng để tra cứu. Mọi exchange/queue/binding được worker khai báo idempotent khi khởi động.
+
+Nếu event đến không đúng thứ tự, inbox vẫn xếp theo `occurred_at DESC, id DESC`. Nội dung thông báo chỉ mô tả event; order detail tiếp tục lấy trạng thái hiện tại từ PostgreSQL qua Order API. Payload chỉ chứa UUID, loại event, timestamp và schema version, tối đa 4 KiB, không chứa snapshot người nhận hoặc dữ liệu thanh toán.
 
 Event contract tối thiểu:
 
@@ -212,6 +216,8 @@ Event contract tối thiểu:
   "schema_version": 1
 }
 ```
+
+`event_type` chỉ nhận `order.pending_payment`, `order.confirmed`, `order.payment_failed`, `order.cancelled` hoặc `order.expired`. Exchange `salescale.order-events.v1` là topic durable; queue chính `salescale.notifications.order-status.v1` bind `order.*`. Ba queue retry `salescale.notifications.retry.1s`, `.retry.5s`, `.retry.30s` và `salescale.notifications.dlq.v1` đều durable. Đây là topology lab một node; không phải cấu hình HA.
 
 ### Cache
 
