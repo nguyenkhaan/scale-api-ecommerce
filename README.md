@@ -37,9 +37,18 @@ Update `.env` with the connection string from Neon:
 
 ```dotenv
 DATABASE_URL=<NEON_CONNECTION_STRING>
+TEST_DATABASE_URL=postgres://scalingsale:scalingsale_dev@127.0.0.1:5433/scalingsale_test?sslmode=disable
 PORT=4000
 ENV=dev
 ```
+
+Start the local PostgreSQL test database and RabbitMQ from the repository root when needed:
+
+```bash
+docker compose up -d postgres rabbitmq
+```
+
+`ENV=test` selects `TEST_DATABASE_URL`; other environments continue to use `DATABASE_URL`.
 
 Do not commit `.env` or write the connection string to logs. Start the API with hot reload:
 
@@ -70,11 +79,18 @@ go vet ./...
 go build ./...
 ```
 
-Apply or inspect migrations on the database referenced by `DATABASE_URL`:
+Apply or inspect migrations on the development database referenced by `DATABASE_URL`:
 
 ```bash
 go run ./cmd/migrate status
 go run ./cmd/migrate up
+```
+
+Use the dedicated local test database instead with:
+
+```bash
+ENV=test go run ./cmd/migrate status
+ENV=test go run ./cmd/migrate up
 ```
 
 Seed the complete development fixture only after migrations, and only against a disposable development or test database. The command is repeatable, but deliberately refreshes the fixture-owned values.
@@ -105,7 +121,7 @@ cd app/frontend
 CHROME_PATH="<path to chrome>" bun run test:e2e
 ```
 
-To run the seed-command integration check against the database in `app/backend/.env`, opt in explicitly:
+PostgreSQL integration tests use `TEST_DATABASE_URL` from the environment or `app/backend/.env`; they create an isolated schema in that database. To run the seed-command integration check against the development database in `app/backend/.env`, opt in explicitly:
 
 ```bash
 RUN_SEED_INTEGRATION=true go test -tags=integration ./test -run TestSeedCommandLoadsDevelopmentFixture

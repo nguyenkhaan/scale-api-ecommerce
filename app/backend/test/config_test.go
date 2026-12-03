@@ -8,6 +8,7 @@ import (
 
 func TestLoadConfigUsesDefaultPort(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgresql://user:password@example.test/database")
+	t.Setenv("TEST_DATABASE_URL", "postgresql://test-user:password@example.test/test_database")
 	t.Setenv("PORT", "")
 	t.Setenv("ENV", "test")
 
@@ -17,6 +18,9 @@ func TestLoadConfigUsesDefaultPort(t *testing.T) {
 	}
 	if applicationConfig.Port != "4000" {
 		t.Errorf("Port = %q, want %q", applicationConfig.Port, "4000")
+	}
+	if applicationConfig.DatabaseUrl != "postgresql://test-user:password@example.test/test_database" {
+		t.Errorf("DatabaseUrl = %q, want test database URL", applicationConfig.DatabaseUrl)
 	}
 }
 
@@ -54,6 +58,7 @@ func TestIsLocalEnvironmentOnlyMatchesDevelopmentAndTest(t *testing.T) {
 
 func TestLoadConfigRejectsMissingDatabaseURL(t *testing.T) {
 	t.Setenv("DATABASE_URL", "")
+	t.Setenv("TEST_DATABASE_URL", "")
 	t.Setenv("PORT", "4000")
 	t.Setenv("ENV", "test")
 

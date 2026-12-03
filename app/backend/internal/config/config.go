@@ -38,7 +38,14 @@ func Load() (Config, error) {
 	if err := loadDotEnv(); err != nil {
 		return Config{}, err
 	}
+	env := strings.TrimSpace(os.Getenv("ENV"))
 	databaseUrl := strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	if strings.EqualFold(env, "test") {
+		databaseUrl = strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
+		if databaseUrl == "" {
+			return Config{}, errors.New("TEST_DATABASE_URL is required when ENV=test")
+		}
+	}
 	if databaseUrl == "" {
 		return Config{}, errors.New("DATABASE_URL is required")
 	}
@@ -46,7 +53,6 @@ func Load() (Config, error) {
 	if port == "" {
 		port = "4000"
 	}
-	env := strings.TrimSpace(os.Getenv("ENV"))
 	return Config{
 		DatabaseUrl: databaseUrl,
 		Port:        port,

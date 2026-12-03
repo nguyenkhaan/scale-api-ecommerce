@@ -32,13 +32,13 @@ Unit test không mock lại toàn bộ SQL transaction. Các bất biến dựa 
 |---|---|
 | Go unit/integration | `go test`; test cạnh package hoặc `tests/integration/` |
 | HTTP | `net/http/httptest` hoặc server test thật khi cần cookie/concurrency |
-| PostgreSQL | Container database riêng cho test; migration giống application |
+| PostgreSQL | Local Docker Compose database riêng qua `TEST_DATABASE_URL`; integration test chạy trong schema cô lập và dùng migration giống application |
 | Contract | Parse/validate `docs/technical/api/openapi.yaml`, kiểm response/error mẫu |
 | Frontend | Framework theo Vite setup; browser acceptance ở `tests/e2e/` |
 | Load | k6 scripts ở `tests/load/` |
 | Oracle | `app/backend/internal/verification` (một query/INV, chạy trong snapshot read-only); test dùng qua `requireInvariants`, lab/benchmark dùng `go run ./cmd/verify-invariants` |
 
-Không chốt thư viện assertion/migration/container trước TECH-01. Dependency được chọn phải hỗ trợ chạy local và CI bằng một lệnh rõ ràng.
+Khởi động PostgreSQL/RabbitMQ local từ thư mục gốc bằng `docker compose up -d postgres rabbitmq`. Khi `ENV=test`, backend và lệnh migration bắt buộc dùng `TEST_DATABASE_URL`; thiếu biến này thì backend từ chối khởi động để tránh dùng nhầm database phát triển.
 
 ## Kiểm soát thời gian và tính quyết định
 
@@ -170,9 +170,8 @@ Chạy tối thiểu ba lần mỗi cấu hình và báo trung vị cùng độ 
 ```bash
 cd app/backend && go test ./... -race -cover
 cd app/backend && go run ./cmd/verify-invariants
-docker compose run --rm integration-test
 k6 run tests/load/<scenario>.js
 ```
 
-Đây là hợp đồng lệnh cần được hiện thực trong phase triển khai; repository hiện chưa có test harness/Docker Compose hoàn chỉnh.
+Integration test PostgreSQL đọc `TEST_DATABASE_URL` từ môi trường hoặc `app/backend/.env`; test tạo schema ngẫu nhiên riêng trong database này. Compose hiện cung cấp PostgreSQL và RabbitMQ, nhưng chưa có service container riêng cho integration test.
 

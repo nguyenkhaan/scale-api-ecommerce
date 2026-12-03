@@ -52,7 +52,8 @@ Người dùng trực tiếp của đặc tả là hai thành viên dự án và
 | Cache | Redis cache-aside cho catalog công khai | Boundary P1 |
 | Message broker | RabbitMQ cho notification qua outbox | Boundary P1 |
 | Edge/gateway | Cloudflare; Azure Load Balancer; NGINX Gateway Fabric | Cloud target |
-| Development database | Neon database/branch qua `DATABASE_URL` | Không chạy PostgreSQL local |
+| Development database | Neon database/branch qua `DATABASE_URL` | Database dev |
+| Test database | PostgreSQL local qua `TEST_DATABASE_URL` trong Docker Compose | Schema test cô lập; chỉ dùng cho migration và integration test |
 | Observability | Prometheus, Grafana, structured logs | Contract trước, cấu hình sau |
 | Load test | k6 | Kịch bản trong PRD; script sau baseline |
 

@@ -38,7 +38,7 @@ func seedCommand(t *testing.T) func() (string, error) {
 	return func() (string, error) {
 		command := exec.Command(binary)
 		command.Dir = t.TempDir() // no .env here, so only the variables below configure the run
-		command.Env = append(os.Environ(), "DATABASE_URL="+connectionString, "ENV=test", "ALLOW_SEED=true")
+		command.Env = append(os.Environ(), "DATABASE_URL="+connectionString, "TEST_DATABASE_URL="+connectionString, "ENV=test", "ALLOW_SEED=true")
 		output, err := command.CombinedOutput()
 		return string(output), err
 	}

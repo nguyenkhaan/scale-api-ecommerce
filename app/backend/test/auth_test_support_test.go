@@ -58,16 +58,16 @@ func newAuthRouterWithoutDatabase(t *testing.T) *gin.Engine {
 	return newAuthRouter(t, orm)
 }
 
-// openIntegrationDatabase migrates one isolated schema on DATABASE_URL and empties it per test.
+// openIntegrationDatabase migrates one isolated schema on TEST_DATABASE_URL and empties it per test.
 func openIntegrationDatabase(t *testing.T) *database.Database {
 	t.Helper()
-	connectionString := strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	connectionString := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
 	if connectionString == "" {
 		_ = godotenv.Load("../.env")
-		connectionString = strings.TrimSpace(os.Getenv("DATABASE_URL"))
+		connectionString = strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
 	}
 	if connectionString == "" {
-		t.Skip("set DATABASE_URL or configure it in ../.env to run PostgreSQL integration tests")
+		t.Skip("set TEST_DATABASE_URL or configure it in ../.env to run PostgreSQL integration tests")
 	}
 	testConnectionString := ensureIntegrationSchema(t, connectionString)
 
