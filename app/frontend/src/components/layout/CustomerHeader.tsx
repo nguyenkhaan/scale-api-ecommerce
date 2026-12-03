@@ -19,6 +19,7 @@ export function CustomerHeader() {
         <HeaderSearch key={location.search} initialQuery={initialQuery} />
         <nav className="header-actions" aria-label="Tài khoản và giỏ hàng">
           <NavLink className="header-action" to="/orders"><Icon name="orders" /><span className="label">Đơn hàng</span></NavLink>
+          <NavLink className="header-action" to="/notifications"><Icon name="bell" /><span className="label">Thông báo</span></NavLink>
           <AuthNav />
           <CartLink />
         </nav>

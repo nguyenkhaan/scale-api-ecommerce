@@ -25,6 +25,7 @@ import { StorePage } from '@/features/admin-p1/StorePage'
 import { CategoriesPage } from '@/features/admin-p1/CategoriesPage'
 import { OrdersPage as AdminOrdersPage } from '@/features/admin-p1/OrdersPage'
 import { ReconciliationsPage } from '@/features/admin-p1/ReconciliationsPage'
+import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage'
 
 export function AppRoute() {
   return (
@@ -44,6 +45,7 @@ export function AppRoute() {
           }
         />
         <Route path="orders" element={<RequireAuth><OrdersPage /></RequireAuth>} />
+        <Route path="notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="orders/:orderId" element={<RequireAuth><OrderDetailPage /></RequireAuth>} />
         <Route path="orders/:orderId/payment" element={<RequireAuth><PaymentPage /></RequireAuth>} />
         <Route

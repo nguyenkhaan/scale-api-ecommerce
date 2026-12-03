@@ -1,0 +1,25 @@
+/* Private customer notification inbox, matching the existing v2 account and order panels. */
+@layer components {
+  .ntf-main { gap: 12px; }
+  .ntf-main > header { display: grid; gap: 4px; }
+  .ntf-intro { margin: 0; color: var(--ink-2); }
+  .ntf-content { display: grid; gap: 12px; min-width: 0; }
+  .ntf-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .ntf-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 16px; }
+  .ntf-card--unread { border-left: 3px solid var(--brand); background: var(--surface); }
+  .ntf-card-copy { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+  .ntf-mark { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
+  .ntf-message { display: grid; gap: 4px; min-width: 0; }
+  .ntf-message p { margin: 0; color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+  .ntf-message time { color: var(--muted); font-size: 12px; }
+  .ntf-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+  .ntf-actions .btn { min-height: 36px; }
+  .ntf-read { color: var(--muted); font-size: 12px; }
+  .ntf-more { display: flex; justify-content: center; padding-block: 4px 12px; }
+
+  @media (max-width: 640px) {
+    .ntf-card { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 12px; }
+    .ntf-actions { justify-content: flex-start; padding-left: 48px; }
+    .ntf-actions .btn { flex: 1 1 auto; }
+  }
+}

@@ -6,6 +6,7 @@ const paths = {
   cart: { box: 20, stroke: 1.7, body: <><path d="M2 3h2.2l2 10h9.3l1.8-7H5" /><circle cx="8" cy="16.5" r="1.3" /><circle cx="14.5" cy="16.5" r="1.3" /></> },
   user: { box: 20, stroke: 1.7, body: <><circle cx="10" cy="7" r="3.5" /><path d="M3.5 17.5c0-3.6 2.9-5.6 6.5-5.6s6.5 2 6.5 5.6" /></> },
   orders: { box: 20, stroke: 1.7, body: <><rect x="4" y="2.5" width="12" height="15" rx="2" /><path d="M7 7h6M7 10.5h6M7 14h3.5" /></> },
+  bell: { box: 20, stroke: 1.7, body: <><path d="M5 8a5 5 0 0 1 10 0c0 5 2 5.5 2 7H3c0-1.5 2-2 2-7Z" /><path d="M8 18h4" /></> },
   clock: { box: 16, stroke: 1.5, body: <><circle cx="8" cy="8" r="6.2" /><path d="M8 4.6V8l2.3 1.5" /></> },
   info: { box: 16, stroke: 1.5, body: <><circle cx="8" cy="8" r="6.2" /><path d="M8 7.3v3.8M8 4.9v.1" /></> },
   calendar: { box: 16, stroke: 1.5, body: <><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" /><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" /></> },

@@ -20,6 +20,7 @@ export function AccountSide() {
       <nav className="ord-side-nav" aria-label="Mục tài khoản">
         <NavLink to="/account" className={({ isActive }) => (isActive ? 'active' : undefined)}><Icon name="user" />Thông tin tài khoản</NavLink>
         <NavLink to="/orders" className={({ isActive }) => (isActive ? 'active' : undefined)}><Icon name="orders" />Đơn của tôi</NavLink>
+        <NavLink to="/notifications" className={({ isActive }) => (isActive ? 'active' : undefined)}><Icon name="bell" />Thông báo</NavLink>
         <NavLink to="/cart" className={({ isActive }) => (isActive ? 'active' : undefined)}><Icon name="cart" />Giỏ hàng</NavLink>
       </nav>
     </aside>

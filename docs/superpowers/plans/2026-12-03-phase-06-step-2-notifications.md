@@ -93,7 +93,7 @@
 - [x] Write failing API tests for ownership, pagination, CSRF and repeated read.
 - [x] Implement service/controller and register routes.
 - [x] Run focused API integration tests.
-- [ ] Commit `feat: add private notification inbox API`.
+- [x] Commit `feat: add private notification inbox API` (`f55ad36`).
 
 ### Task 6: Customer inbox UI
 
@@ -101,9 +101,9 @@
 
 **Acceptance:** private `/notifications` page has loading/empty/error states, paging, read action, keyboard/narrow-screen support, and links to order details without presenting notification text as current status.
 
-- [ ] Write failing service/page tests.
-- [ ] Implement the inbox with the existing SaleScale UI and order-detail route.
-- [ ] Run frontend tests, lint, typecheck, and build.
+- [x] Write failing service/page tests.
+- [x] Implement the inbox with the existing SaleScale UI and order-detail route.
+- [x] Run frontend tests (257 pass), lint, typecheck, and build.
 - [ ] Commit `feat: add customer order notifications inbox`.
 
 ### Task 7: Recovery guide and phase evidence
