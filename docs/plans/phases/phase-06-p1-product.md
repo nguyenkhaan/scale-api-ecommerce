@@ -43,7 +43,7 @@ Thứ tự đề xuất: cửa hàng và danh mục → thống kê sale → tra
 
 - [X] BE: migration outbox/notification, ghi event cùng transaction order; publisher confirm, consumer ghi unique event ID rồi ACK, retry hữu hạn/DLQ; API inbox giới hạn theo chủ tài khoản và CSRF.
 - [X] FE: `/notifications` là hộp thông báo riêng tư, phân trang và đánh dấu đã đọc; mỗi notification mở chi tiết đơn, trạng thái mới nhất vẫn lấy từ Order API.
-- [ ] Kiểm: `TEST-26–29`, RabbitMQ dừng không làm mất order, redelivery không trùng notification.
+- [X] Kiểm: `TEST-26–29`, RabbitMQ dừng không làm mất order, redelivery không trùng notification.
 
 ### Chi tiết thực hiện Step 2
 
@@ -56,9 +56,11 @@ Trước khi lập task, hoàn thiện OpenAPI cho danh sách/đánh dấu đã 
 - [X] **Consumer:** worker riêng `cmd/notification-worker` kiểm schema/version/size và ID AMQP, ghi notification idempotent theo `event_id`, rồi mới ACK. Ba retry 1/5/30 giây qua queue durable, sau đó vào DLQ durable; prefetch 10, reconnect khi mất broker. RabbitMQ Management cung cấp tra cứu message DLQ.
 - [X] **API:** `GET /api/notifications` phân trang cursor theo `occurred_at DESC, id DESC`, chỉ truy vấn user hiện tại; cursor và limit sai trả 422. `POST /api/notifications/{id}/read` yêu cầu session/CSRF, chỉ cập nhật của chủ, lặp an toàn; ID sai/không thuộc chủ đều trả 404.
 - [X] **Giao diện inbox:** route có `RequireAuth`, dùng private API client, hiển thị tải/rỗng/lỗi, trạng thái đọc, tải thêm, định dạng theo múi giờ cửa hàng, có link chi tiết đơn và không gắn trạng thái đơn hiện tại vào notification.
-- [ ] **Kiểm thử và phục hồi:** `TEST-26` kiểm ownership và event trùng; `TEST-27` dừng RabbitMQ sau commit và xác nhận order/outbox còn, gửi bù sau phục hồi; `TEST-28` dừng consumer sau commit trước ACK và xác nhận một notification; `TEST-29` kiểm retry hữu hạn, DLQ và tra cứu. Ghi timeout chờ backlog và kiểm dữ liệu bền vững sau mỗi kịch bản.
-- [ ] **Cấu hình chạy:** bổ sung cấu hình và hướng dẫn cần thiết để chạy RabbitMQ, publisher và consumer trong môi trường lab, cùng migration và cách khởi động lại; cấu hình triển khai đầy đủ tiếp tục thuộc phase 08.
-  - Local test PostgreSQL và RabbitMQ được khai báo trong `docker-compose.yaml`; `ENV=test` dùng `TEST_DATABASE_URL`, các môi trường khác dùng `DATABASE_URL`. Migration 00001–00015 đã áp dụng lên local test DB. Đạt kiểm thử PostgreSQL checkout/lifecycle/payment/expiry, outbox claim/lease/backoff, RabbitMQ confirm/routability/persistent delivery, consumer commit-before-ACK/redelivery, event ID trùng, retry/DLQ, publisher→worker và API owner/cursor/CSRF/read. Frontend đạt 257 test, lint và production build; bundle có cảnh báo 598 kB. Outage recovery `TEST-27` và tài liệu vận hành vẫn đang thực hiện.
+- [X] **Kiểm thử và phục hồi:** `TEST-26` kiểm ownership và event trùng; `TEST-27` dừng RabbitMQ sau commit và xác nhận order/outbox còn, gửi bù sau phục hồi; `TEST-28` dừng consumer sau commit trước ACK và xác nhận một notification; `TEST-29` kiểm retry hữu hạn, DLQ và tra cứu. Ghi timeout chờ backlog và kiểm dữ liệu bền vững sau mỗi kịch bản.
+- [X] **Cấu hình chạy:** bổ sung cấu hình và hướng dẫn cần thiết để chạy RabbitMQ, publisher và consumer trong môi trường lab, cùng migration và cách khởi động lại; cấu hình triển khai đầy đủ tiếp tục thuộc phase 08.
+  - Local test PostgreSQL và RabbitMQ được khai báo trong `docker-compose.yaml`; `ENV=test` dùng `TEST_DATABASE_URL`, các môi trường khác dùng `DATABASE_URL`. `migrate status` xác nhận migration 00001–00015 đã áp dụng lên local test DB. Hướng dẫn khởi động, seed fixture, API/workers, test, recovery và DLQ ở [manual-phase-06-notifications.md](../../technical/manual-phase-06-notifications.md).
+  - Các test PostgreSQL/RabbitMQ mục tiêu đạt: checkout/lifecycle transaction, outbox claim/lease/backoff, confirm/routability/persistent delivery, consumer commit-before-ACK/redelivery, event ID trùng, retry/DLQ, publisher→worker và API owner/cursor/CSRF/read. `TEST-27` fault test dừng rồi phục hồi RabbitMQ local; order vẫn `pending_payment`, outbox chỉ được đánh dấu sau confirm, inbox có đúng một notification trong giới hạn 75 giây.
+  - Browser acceptance `notifications.spec.ts` đạt ở viewport 390 px: đặt order, đợi event bất đồng bộ, mở đơn từ inbox và đánh dấu đã đọc bằng Enter. Frontend đạt 257 test, lint, typecheck và production build; bundle có cảnh báo 598 kB. Full E2E suite chưa chạy.
 
 **Còn mở:** `OPEN-03` — chưa đặt mục tiêu thời gian giao thông báo. Đo E0/E1 trước khi đề xuất ngưỡng; các thời gian retry ở trên chỉ định nghĩa phục hồi kỹ thuật, không thay thế SLO.
 

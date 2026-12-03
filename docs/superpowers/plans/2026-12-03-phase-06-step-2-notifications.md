@@ -104,14 +104,15 @@
 - [x] Write failing service/page tests.
 - [x] Implement the inbox with the existing SaleScale UI and order-detail route.
 - [x] Run frontend tests (257 pass), lint, typecheck, and build.
-- [ ] Commit `feat: add customer order notifications inbox`.
+- [x] Commit `feat: add customer order notifications inbox` (`8796000`).
 
 ### Task 7: Recovery guide and phase evidence
 
-**Files:** Phase 06 checklist, `README.md`, manual notification test guide.
+**Files:** Phase 06 checklist, `README.md`, manual notification test guide, opt-in RabbitMQ fault test, inbox browser acceptance test and Playwright local-port config.
 
 **Acceptance:** provide commands for API/publisher/consumer, RabbitMQ recovery, DLQ inspection/redrive, migration, seed, and TEST-26–29; mark only verified checklist items complete and record OPEN-03 as unresolved.
 
-- [ ] Run the requested verification and browser acceptance where the local environment supports it.
-- [ ] Update checklist/evidence and manual guide.
-- [ ] Commit `docs: record phase 6 notification verification`.
+- [x] Run focused PostgreSQL/RabbitMQ fault verification and browser acceptance on an isolated test database.
+- [x] Add the opt-in `TEST-27` RabbitMQ outage test and 390px keyboard/browser acceptance; commit `test: verify phase 6 notification recovery` (`c9b87d3`).
+- [x] Update the Phase 06 checklist, verification evidence, README link, and manual migration/recovery/DLQ guide.
+- [x] Commit `docs: record phase 6 notification verification`.

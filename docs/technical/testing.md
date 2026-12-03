@@ -107,6 +107,8 @@ Test seed SKU bằng SQL không ghi ledger nên helper `lifecycleRequireInvarian
 
 Publisher batch tối đa 50 event với lease 2 phút; consumer prefetch 10. Publisher retry không giới hạn và backoff tối đa 60 giây để broker outage không loại event khỏi outbox. `OPEN-03` vẫn mở: timeout trong TEST-27 chỉ là giới hạn chờ của bài test, không phải SLO giao thông báo.
 
+**Bằng chứng chạy Phase 06 Step 2 (03/12/2026):** PostgreSQL migration status local `ENV=test` đạt version 15. Các test mục tiêu `TEST-26–29` đạt trên schema integration cô lập; fault test `TEST-27` dừng/khởi động lại RabbitMQ Compose, chờ event được publish và consume trong 75 giây, đồng thời xác nhận order vẫn chờ thanh toán và chỉ có một notification. Browser acceptance inbox đạt trên Chromium ở viewport 390 px, gồm đặt order, nhận event qua publisher/worker, mở order và đánh dấu đã đọc bằng bàn phím. Đây là bằng chứng lab; không đặt delivery SLO và chưa chạy toàn bộ integration suite.
+
 TEST-01 đến TEST-25 là cổng P0. TEST-26 đến TEST-29 là cổng notification P1 và không chặn việc hoàn thành đặc tả/triển khai lát cắt P0.
 
 ## Test API contract

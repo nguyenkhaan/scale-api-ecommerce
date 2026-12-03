@@ -58,6 +58,8 @@ ENV=test go run ./cmd/outbox-publisher
 ENV=test go run ./cmd/notification-worker
 ```
 
+For inbox setup, recovery, DLQ inspection and the Phase 06 notification checks, see [the manual notification guide](docs/technical/manual-phase-06-notifications.md).
+
 Do not commit `.env` or write the connection string to logs. Start the API with hot reload:
 
 ```bash
@@ -143,4 +145,4 @@ ALLOW_DATABASE_RESET=true \
 go run ./cmd/migrate reset
 ```
 
-This project does not run PostgreSQL locally and does not require Docker Compose for Phase 00.
+Docker Compose provides the disposable local PostgreSQL and RabbitMQ services used for Phase 06 notification integration and fault checks.
