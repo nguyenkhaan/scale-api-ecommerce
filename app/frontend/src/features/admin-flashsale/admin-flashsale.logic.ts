@@ -27,7 +27,7 @@ export const adminActionLabels: Record<AdminAction, string> = {
 }
 
 export const STATE_CONFLICT_MESSAGE =
-  'Trạng thái chiến dịch đã thay đổi; danh sách đã được tải lại. Vui lòng kiểm tra rồi thử lại.'
+  'Không thể thực hiện thao tác: trạng thái chiến dịch có thể đã thay đổi hoặc thời gian kết thúc đã qua. Danh sách đã được tải lại; hãy kiểm tra trạng thái và thời gian rồi thử lại.'
 
 export const SCHEDULE_OVERLAP_MESSAGE =
   'Có SKU đang nằm trong chiến dịch khác (đã lên lịch hoặc đã dừng) trùng khung giờ. Hãy đổi khung giờ hoặc bỏ SKU trùng.'

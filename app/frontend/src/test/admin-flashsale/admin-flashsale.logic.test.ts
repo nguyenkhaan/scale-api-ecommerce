@@ -27,6 +27,7 @@ describe('describeAdminFailure', () => {
     expect(overlap.text).toContain('trùng khung giờ')
     const conflict = describeAdminFailure(new ApiError({ status: 409, code: 'STATE_TRANSITION_CONFLICT' }))
     expect(conflict.stateConflict).toBe(true)
+    expect(conflict.text).toContain('thời gian kết thúc đã qua')
     expect(conflict.text).not.toContain('STATE_TRANSITION_CONFLICT')
   })
 
