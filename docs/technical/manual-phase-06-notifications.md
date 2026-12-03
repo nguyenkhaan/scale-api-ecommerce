@@ -81,7 +81,7 @@ ENV=test RABBITMQ_URL="$RABBITMQ_URL" go test ./test -run '^TestNotificationCons
 ENV=test RABBITMQ_URL="$RABBITMQ_URL" go test ./test -run '^TestNotificationConsumerRoutesThreeRetriesThenDurableDLQ$' -count=1
 ```
 
-`TEST-27` dừng service `rabbitmq` trong Compose local sau khi checkout đã commit. Test khởi động lại service khi kết thúc, kể cả khi assertion lỗi. Nó xác nhận order vẫn `pending_payment`, outbox chưa publish khi broker dừng, và sau phục hồi có đúng một notification. Chỉ chạy khi bạn chấp nhận gián đoạn RabbitMQ local trong vài giây:
+`TEST-27` chỉ chạy khi `RABBITMQ_URL` là localhost và Docker endpoint là local; nó dừng service `rabbitmq` trong Compose sau khi checkout đã commit. Test khởi động lại service khi kết thúc, kể cả khi assertion lỗi. Nó xác nhận order vẫn `pending_payment`, outbox chưa publish khi broker dừng, và sau phục hồi có đúng một notification. Chỉ chạy khi bạn chấp nhận gián đoạn RabbitMQ local trong vài giây:
 
 ```bash
 ENV=test RUN_RABBITMQ_FAULT_TESTS=true RABBITMQ_URL="$RABBITMQ_URL" go test ./test -run '^TestNotificationRabbitMQUnavailablePreservesCheckoutAndRecovers$' -count=1 -v
