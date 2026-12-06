@@ -30,6 +30,8 @@ export const options = {
     [`checkout_outcomes{phase:${name},outcome:rate_limited}`, ['count>=0']],
     [`checkout_outcomes{phase:${name},outcome:success}`, ['count>=0']],
     [`system_error_rate{phase:${name}}`, ['rate<0.01']],
+    // Reporting only: where the 429s land (cart and preview share the cart budget, order has the checkout budget).
+    ...['cart', 'preview', 'order'].map((step) => [`checkout_outcomes{phase:${name},step:${step},outcome:rate_limited}`, ['count>=0']]),
   ])),
 }
 
