@@ -114,6 +114,12 @@ go run ./cmd/verify-invariants INV-02 INV-12
 
 Prometheus metrics are served on an internal listener, never on the public API port. Set `METRICS_ADDR` for the API and `EXPIRY_WORKER_METRICS_ADDR` for the expiry worker (see `.env.example`), then scrape `http://<addr>/metrics`. Empty values disable the listener.
 
+The public catalog cache and the route-group rate limit are off by default; enable them with `CATALOG_CACHE_ENABLED` / `RATE_LIMIT_ENABLED` and a `REDIS_URL` (see `.env.example`). The benchmark lab (PostgreSQL, Redis, NGINX, one or two API instances and k6, all in Docker Compose) is described in [tests/load/README.md](tests/load/README.md); results are in [docs/technical/benchmark-phase-07.md](docs/technical/benchmark-phase-07.md).
+
+```bash
+tests/load/run-bench.sh E0 load-01-spread 3 RATE=25 HOLD=2m
+```
+
 Run the browser journeys (catalog, checkout/cancel and simulator payment success/failure). Playwright starts the API and Vite itself and uses the seeded development fixture:
 
 ```bash

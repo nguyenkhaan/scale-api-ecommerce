@@ -96,8 +96,8 @@ Test seed SKU bằng SQL không ghi ledger nên helper `lifecycleRequireInvarian
 | TEST-19 | Component concurrency | Nhiều expiry worker/restart | Không sót tới hạn; không release lặp; backlog phục hồi |
 | TEST-20 | Integration | Sale end/stop khi order còn hạn | Không nhận order mới; order cũ vẫn payable trước hạn |
 | TEST-21 | HTTP/integration | Admin giảm on_hand dưới reserved | Conflict; ledger/counter không sai |
-| TEST-22 | Component fault | Redis down/stale/simultaneous miss | Checkout không đọc cache; fallback có giới hạn |
-| TEST-23 | Component/load | Rate limit + retry | Request rejected không giữ hàng; same-key retry an toàn |
+| TEST-22 | Component fault | Redis down/stale/simultaneous miss | Checkout không đọc cache; fallback có giới hạn. Đã có: `test/catalog_cache_test.go` (cache chung + vô hiệu hóa qua instance, TTL cắt tại mốc sale, checkout khi Redis lỗi, 12 miss đồng thời) và `internal/cache` (ngân sách fallback → 503) |
+| TEST-23 | Component/load | Rate limit + retry | Request rejected không giữ hàng; same-key retry an toàn. Đã có: `test/rate_limit_test.go` (429 không giữ hàng, retry cùng key tạo đúng một đơn, replay cùng đơn) và `internal/ratelimit` (ngân sách chung hai instance, Redis lỗi → phần mỗi instance) |
 | TEST-24 | HTTP | User A đọc B/admin route | 403/404 theo contract; không lộ/thay đổi dữ liệu |
 | TEST-25 | Integration | Sửa cart sau khi tạo order | Snapshot giữ nguyên; success không xóa dòng version mới |
 | TEST-26 | P1 integration | Order event → inbox | Chỉ owner đọc; unique event ID |
@@ -170,7 +170,7 @@ Chạy tối thiểu ba lần mỗi cấu hình và báo trung vị cùng độ 
 ```bash
 cd app/backend && go test ./... -race -cover
 cd app/backend && go run ./cmd/verify-invariants
-k6 run tests/load/<scenario>.js
+tests/load/run-bench.sh <E0|E2|E3|E4> <workload> [runs]   # xem tests/load/README.md
 ```
 
 Integration test PostgreSQL đọc `TEST_DATABASE_URL` từ môi trường hoặc `app/backend/.env`; test tạo schema ngẫu nhiên riêng trong database này. Compose hiện cung cấp PostgreSQL và RabbitMQ, nhưng chưa có service container riêng cho integration test.
