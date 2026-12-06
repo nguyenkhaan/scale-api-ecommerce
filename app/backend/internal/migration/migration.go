@@ -43,6 +43,21 @@ func Run(ctx context.Context, database *sql.DB, command string) error {
 	return nil
 }
 
+// UpTo applies migrations up to and including version. Repair migrations are tested from that older state, the
+// way a real database that stopped there would meet them.
+func UpTo(ctx context.Context, database *sql.DB, version int64) error {
+	if database == nil {
+		return errors.New("migration database is required")
+	}
+	if err := configureGoose(); err != nil {
+		return err
+	}
+	if err := goose.UpToContext(ctx, database, migrationDir, version); err != nil {
+		return fmt.Errorf("migrate up to %d: %w", version, err)
+	}
+	return nil
+}
+
 func Reset(ctx context.Context, database *sql.DB, environment, confirmation string) error {
 	if !CanResetDatabase(environment, confirmation) {
 		return errors.New("database reset requires ENV=test and ALLOW_DATABASE_RESET=true")
