@@ -60,5 +60,7 @@ Bench accounts use the minimum bcrypt cost so the setup logins do not occupy the
 The figures in [docs/technical/benchmark-phase-07.md](../../docs/technical/benchmark-phase-07.md) come from, in order:
 `probe-e0.sh` (E0 capacity), `batch-e0-e2.sh` (E0/E2 at the reference load and E2 capacity), `batch-phase2.sh`
 (LOAD-05 and E0 50/s reruns, E2 with pool 5, then `batch-e3-e4.sh`; Docker dropped a container during E3 run 3, which
-was resumed with `RUN_START=3`), and `batch-load09.sh` (LOAD-09 for E2/E4 with 1 500 seeded accounts).
+was resumed with `RUN_START=3`), `batch-load09.sh` (first LOAD-09 for E2/E4 with 1 500 seeded accounts), then
+`probe-e3.sh` (E3 capacity with pool 5, plus `RATES=35`) and `batch-load09-e3-budget.sh` (LOAD-09 again with the E4
+budgets sized on that capacity).
 `node tests/load/summarize.mjs` rebuilds the tables from `results/`.
