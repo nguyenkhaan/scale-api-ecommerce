@@ -115,6 +115,11 @@ export function describeProductsLoadError(error: unknown): string {
     if (error.code === 'NETWORK_ERROR') return 'Lỗi kết nối khi tải danh sách sản phẩm.'
     if (error.status === 403) return 'Bạn không có quyền xem danh sách sản phẩm.'
     if (error.status === 429) return 'Bạn thao tác quá nhanh khi tải danh sách sản phẩm. Vui lòng thử lại sau.'
+    // A busy server, not missing stock: the catalog read budget is full while the cache is down.
+    if (error.status === 503) {
+      const wait = error.retryAfterSeconds === undefined ? 'giây lát' : `${error.retryAfterSeconds} giây`
+      return `Hệ thống đang bận, danh sách sản phẩm tạm thời chưa tải được. Vui lòng thử lại sau ${wait}.`
+    }
   }
   return 'Không thể tải danh sách sản phẩm. Vui lòng thử lại.'
 }

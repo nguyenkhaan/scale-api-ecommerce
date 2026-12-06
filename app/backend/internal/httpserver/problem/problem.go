@@ -16,6 +16,7 @@ const (
 	CodeForbidden              = "FORBIDDEN"
 	CodeEmailAlreadyRegistered = "EMAIL_ALREADY_REGISTERED"
 	CodeRateLimited            = "RATE_LIMITED"
+	CodeServiceUnavailable     = "SERVICE_UNAVAILABLE"
 	CodeInternal               = "INTERNAL_ERROR"
 	CodeInventoryBelowReserved = "INVENTORY_BELOW_RESERVED"
 	CodeSKUAlreadyExists       = "SKU_CODE_ALREADY_EXISTS"

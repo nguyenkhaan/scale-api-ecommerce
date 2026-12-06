@@ -516,6 +516,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAdminOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAdminOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payment-reconciliations/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reviewPaymentReconciliation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/payment-reconciliations": {
         parameters: {
             query?: never;
@@ -524,6 +572,86 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listPaymentReconciliations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStoreSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateStoreSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAdminCategories"];
+        put?: never;
+        post: operations["createAdminCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/categories/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateAdminCategory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/flash-sales/{flashSaleId}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFlashSaleStatistics"];
         put?: never;
         post?: never;
         delete?: never;
@@ -568,6 +696,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        StoreSettings: {
+            name: string;
+            description: string;
+            /** @description URL HTTP/HTTPS hoặc chuỗi rỗng */
+            logo_url: string;
+            contact: string;
+            /** @description Múi giờ IANA */
+            timezone: string;
+        };
+        CategoryInput: {
+            name: string;
+            slug: string;
+            description?: string;
+            is_visible: boolean;
+        };
+        AdminCategory: components["schemas"]["CategoryInput"] & {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
         User: {
             /** Format: uuid */
             id: string;
@@ -1039,13 +1190,33 @@ export interface components {
                 order_id: string;
                 /** Format: uuid */
                 payment_event_id: string;
-                /** Format: uuid; null when the event has no linked payment session. */
+                /**
+                 * Format: uuid
+                 * @description Phiên thanh toán liên quan nếu có
+                 */
                 payment_session_id: string | null;
                 reason: string;
                 /** @enum {string} */
                 status: "open" | "reviewed";
+                review_note?: string | null;
+                /** Format: uuid */
+                reviewed_by?: string | null;
+                /** Format: date-time */
+                reviewed_at?: string | null;
+                /** Format: date-time */
+                created_at?: string;
+                /** Format: uuid */
+                event_id?: string;
+                event_type?: string;
+                result?: string;
+                /** Format: int64 */
+                amount?: number;
+                currency?: string;
+                source_verified?: boolean;
+                /** Format: date-time */
+                received_at?: string;
             }[];
-            next_cursor?: string | null;
+            has_more: boolean;
         };
         NotificationPage: {
             items: {
@@ -1081,7 +1252,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "VALIDATION_ERROR" | "UNAUTHENTICATED" | "FORBIDDEN" | "RESOURCE_NOT_FOUND" | "EMAIL_ALREADY_REGISTERED" | "SKU_CODE_ALREADY_EXISTS" | "INVENTORY_BELOW_RESERVED" | "SALE_SCHEDULE_OVERLAP" | "SALE_WINDOW_ENDED" | "SALE_NOT_DRAFT" | "SALE_ITEM_IN_USE" | "SALE_QUOTA_BELOW_COMMITTED" | "SALE_CANNOT_CANCEL_SCHEDULE" | "SALE_CANNOT_STOP" | "CART_ITEM_CHANGED" | "PRICE_CHANGED" | "ITEM_UNAVAILABLE" | "INSUFFICIENT_STOCK" | "SALE_NOT_ACTIVE" | "SALE_QUOTA_EXCEEDED" | "PURCHASE_LIMIT_EXCEEDED" | "IDEMPOTENCY_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "ORDER_NOT_PAYABLE" | "STATE_TRANSITION_CONFLICT" | "RATE_LIMITED" | "INTERNAL_ERROR";
+            code: "VALIDATION_ERROR" | "UNAUTHENTICATED" | "FORBIDDEN" | "RESOURCE_NOT_FOUND" | "EMAIL_ALREADY_REGISTERED" | "SKU_CODE_ALREADY_EXISTS" | "INVENTORY_BELOW_RESERVED" | "SALE_SCHEDULE_OVERLAP" | "SALE_WINDOW_ENDED" | "SALE_NOT_DRAFT" | "SALE_ITEM_IN_USE" | "SALE_QUOTA_BELOW_COMMITTED" | "SALE_CANNOT_CANCEL_SCHEDULE" | "SALE_CANNOT_STOP" | "CART_ITEM_CHANGED" | "PRICE_CHANGED" | "ITEM_UNAVAILABLE" | "INSUFFICIENT_STOCK" | "SALE_NOT_ACTIVE" | "SALE_QUOTA_EXCEEDED" | "PURCHASE_LIMIT_EXCEEDED" | "IDEMPOTENCY_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "ORDER_NOT_PAYABLE" | "STATE_TRANSITION_CONFLICT" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
             detail?: string;
             request_id: string;
             violations?: components["schemas"]["FieldViolation"][];
@@ -1134,7 +1305,23 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Vượt giới hạn tải */
+        /**
+         * @description Tạm thời không phục vụ được: cache Redis lỗi và ngân sách đọc thẳng PostgreSQL của instance đã đầy. Không có
+         *     dữ liệu nào bị thay đổi; thử lại sau Retry-After.
+         */
+        ServiceUnavailable: {
+            headers: {
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
+         * @description Vượt giới hạn tải của nhóm route (theo phiên hoặc IP, và ngân sách chung mọi instance). Request bị từ chối trước
+         *     khi vào handler nên không giữ hàng; retry checkout bằng cùng Idempotency-Key sau Retry-After.
+         */
         RateLimited: {
             headers: {
                 "Retry-After"?: number;
@@ -1186,6 +1373,7 @@ export interface operations {
             };
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
         };
     };
     login: {
@@ -1295,6 +1483,8 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     listPublicCategories: {
@@ -1315,6 +1505,8 @@ export interface operations {
                     "application/json": components["schemas"]["CategoryPage"];
                 };
             };
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getProduct: {
@@ -1338,6 +1530,8 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     listPublicFlashSales: {
@@ -1363,6 +1557,8 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getPublicFlashSale: {
@@ -1386,6 +1582,8 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getCart: {
@@ -1407,6 +1605,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["RateLimited"];
         };
     };
     upsertCartItem: {
@@ -1436,6 +1635,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
         };
     };
     removeCartItem: {
@@ -1457,6 +1657,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["RateLimited"];
         };
     };
     previewCheckout: {
@@ -1497,6 +1698,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
         };
     };
     listMyOrders: {
@@ -1716,6 +1918,7 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
         };
     };
     listSimulatorSessions: {
@@ -1785,6 +1988,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
         };
     };
     listAdminProducts: {
@@ -2135,7 +2339,15 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            /** @description `SALE_NOT_DRAFT` nếu không còn là nháp; `SALE_ITEM_IN_USE` nếu SKU đang được tham chiếu; `SALE_QUOTA_BELOW_COMMITTED` nếu quota thấp hơn số đã giữ hoặc bán. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["ValidationError"];
         };
     };
@@ -2205,7 +2417,15 @@ export interface operations {
                 };
             };
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            /** @description `SALE_CANNOT_CANCEL_SCHEDULE` khi chiến dịch không còn là lịch chưa bắt đầu. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     stopFlashSale: {
@@ -2229,14 +2449,135 @@ export interface operations {
                 };
             };
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            /** @description `SALE_CANNOT_STOP` khi chiến dịch không đang diễn ra. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAdminOrders: {
+        parameters: {
+            query?: {
+                order_number?: string;
+                status?: "pending_payment" | "confirmed" | "payment_failed" | "cancelled" | "expired";
+                from?: string;
+                /** @description Cận trên loại trừ */
+                to?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách đơn và has_more */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        has_more: boolean;
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            order_number: string;
+                            status: string;
+                            /** Format: int64 */
+                            total_amount: number;
+                            currency: string;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: date-time */
+                            expires_at: string;
+                        }[];
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getAdminOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Snapshot đơn và tối đa 100 sự kiện thanh toán gần nhất */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        order: components["schemas"]["Order"];
+                        /** Format: date-time */
+                        terminal_at: string | null;
+                        payment_events: {
+                            /** Format: uuid */
+                            event_id: string;
+                            event_type: string;
+                            result: string;
+                            /** Format: date-time */
+                            received_at: string;
+                        }[];
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reviewPaymentReconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Ghi chú không rỗng và tối đa 2000 byte */
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Đã lưu ghi chú và đánh dấu rà soát */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     listPaymentReconciliations: {
         parameters: {
             query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                status?: "open" | "reviewed";
+                order_id?: string;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -2254,6 +2595,171 @@ export interface operations {
                 };
             };
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getStoreSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thông tin cửa hàng công khai */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettings"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    updateStoreSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreSettings"];
+            };
+        };
+        responses: {
+            /** @description Cấu hình sau cập nhật */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettings"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listAdminCategories: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh mục, bao gồm danh mục ẩn */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["AdminCategory"][];
+                        has_more: boolean;
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createAdminCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryInput"];
+            };
+        };
+        responses: {
+            /** @description Danh mục đã tạo */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCategory"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    updateAdminCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryInput"];
+            };
+        };
+        responses: {
+            /** @description Danh mục đã cập nhật */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCategory"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getFlashSaleStatistics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flashSaleId: components["parameters"]["FlashSaleId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lượng đang giữ, đã bán và checkout bị từ chối được ghi nhận từ khi tính năng bắt đầu hoạt động */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        campaign_id: string;
+                        /** Format: int64 */
+                        reserved: number;
+                        /** Format: int64 */
+                        sold: number;
+                        /** Format: int64 */
+                        rejected_checkouts: number;
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listMyNotifications: {

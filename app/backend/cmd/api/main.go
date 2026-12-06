@@ -80,6 +80,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	catalogCache, rateLimiter, err := newScaling(postgresDatabase.ORM())
+	if err != nil {
+		return err
+	}
 	//Khoi tao dependencies
 	router := httpserver.NewRouter(httpserver.Dependencies{
 		Database:         postgresDatabase,
@@ -92,6 +96,9 @@ func run() error {
 		CheckoutService:  checkoutService,
 		PaymentService:   paymentService,
 		SecureCookies:    !config.IsLocalEnvironment(applicationConfig.Env),
+		RateLimiter:      rateLimiter,
+		CatalogCache:     catalogCache,
+		TrustedProxies:   applicationConfig.TrustedProxies,
 	})
 	// Thuc hien dang ky api docs.
 	if applicationConfig.Env == "dev" || applicationConfig.Env == "development" {
