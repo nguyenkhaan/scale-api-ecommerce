@@ -99,23 +99,63 @@ Giới hạn của kết quả này:
 
 ## E4: E3 + rate limit (LOAD-09)
 
-LOAD-09: ba pha, mỗi pha 1 phút. Pha 1 là 25 đơn/s, pha 2 quá tải 100 đơn/s (4 ×), pha 3 quay về 25 đơn/s; tối đa 400 VU.
+Ngân sách rate limit được đặt theo công suất đo trên chính cấu hình E3: 2 API, bật cache, pool 5/instance. E2 và E4 trong mục này cũng dùng pool 5/instance.
 
-E4 bật cache và dùng ngân sách tổng gần công suất đo ở E0: `RATE_LIMIT_CHECKOUT_TOTAL=30/s`, `RATE_LIMIT_CART_TOTAL=170/s` (khoảng 5,5 request giỏ cho mỗi đơn). Lớp theo IP/phiên tắt, vì mọi request k6 đến từ một IP. k6 retry 429 sau `Retry-After` bằng cùng key, tối đa 3 lần; mỗi lần bị từ chối đều được đếm.
+### Công suất E3
 
-| Cấu hình | Lần | Trước: đơn, p95 (ms) | Quá tải: đơn thành công, p95 / p99 (ms) | Quá tải: 429 | Sau: đơn, p95 / p99 (ms) | Lỗi hệ thống |
+LOAD-01, mỗi mức một lần, warm-up 20 s, giữ 1 phút, tối đa 600 VU (`tests/load/probe-e3.sh`):
+
+| Tải chào (đơn/s) | Đạt được (đơn/s) | Request/s | Checkout p50 / p95 / p99 (ms) | CPU % PostgreSQL mean |
+|---|---|---|---|---|
+| 30 | 26,2 | 216 | 102 / 206 / 304 | 169 |
+| 35 | 28,9 | 238 | 301 / 1 701 / 2 819 | 163 |
+| 40 | 29,5 | 244 | 874 / 3 503 / 5 114 | 177 |
+| 50 | 29,4 | 243 | 1 181 / 4 335 / 6 106 | 180 |
+| 60 | 29,3 | 241 | 1 212 / 4 319 / 6 326 | 203 |
+
+"Đạt được" tính trên cả lần chạy, gồm 20 s tăng tải, nên ở 30 đơn/s con số này là 26,2 dù mọi lượt đều được phục vụ. Không có lỗi hệ thống ở mức nào.
+
+**Công suất E3 = 30 đơn/s.** Đây là mức cao nhất mà checkout p95 còn ≤ 500 ms. Từ 35 đơn/s độ trễ tăng vọt, và lượng xử lý dừng ở khoảng 240 request/s (≈ 30 đơn/s), gần bằng E0 (≈ 32 đơn/s). Cache không giúp checkout vì LOAD-01 chỉ đọc catalog lúc setup. PostgreSQL vẫn là điểm nghẽn.
+
+Như vậy giả định ở lần đo đầu là sai. Lần đó cho rằng ngân sách 30 đơn/s quá thấp so với một cấu hình có cache và 2 instance. Thực tế, công suất checkout của E3 không cao hơn E0.
+
+### LOAD-09 với ngân sách theo công suất E3
+
+- Ngân sách: `RATE_LIMIT_CHECKOUT_TOTAL=30/s` (bằng công suất E3) và `RATE_LIMIT_CART_TOTAL=165/s` (5,5 × 30). Nhóm giỏ gồm thêm/xóa dòng, xem giỏ và preview.
+- Lớp theo IP/phiên tắt, vì mọi request k6 đến từ một IP.
+- Tải: ba pha, mỗi pha 1 phút. Pha thường 22 đơn/s (75 % công suất, làm tròn xuống vì k6 cần số nguyên), pha quá tải 88 đơn/s (4 ×). Tối đa 400 VU, seed 1 500 tài khoản.
+- k6 retry 429 ở bước đặt đơn sau `Retry-After` bằng cùng key, tối đa 3 lần. Mỗi lần bị từ chối đều được đếm.
+- Script: `tests/load/batch-load09-e3-budget.sh`.
+
+| Cấu hình | Lần | Trước: đơn, p95 (ms) | Quá tải: đơn thành công, p95 / p99 (ms) | Quá tải: 429 (giỏ / preview / đặt đơn) | Sau: đơn, p95 / p99 (ms) | Lỗi hệ thống |
 |---|---|---|---|---|---|---|
-| E2 (không giới hạn) | 1 | 1 501, 313 | 2 291, 3 301 / 4 719 | 0 | 1 464, 999 / 1 894 | 0 % |
-| E4 (rate limit) | 1 | 1 501, 398 | 675, 618 / 1 034 | 3 975 | 1 501, 403 / 504 | 0 % |
-| | 2 | 1 500, 409 | 810, 988 / 1 590 | 4 777 | 1 500, 420 / 589 | 0 % |
-| | 3 | 1 501, 427 | 1 043, 1 899 / 3 413 | 4 623 | 1 501, 585 / 997 | 0 % |
+| E2 (không giới hạn) | 1 | 1 321, 200 | 2 292, 3 421 / 4 993 | 0 | 1 308, 991 / 2 300 | 0 % |
+| E4 (rate limit) | 1 | 1 321, 29 | 790, 508 / 916 | 3 868 (3 081 / 787 / 0) | 1 320, 201 / 277 | 0 % |
+| | 2 | 1 321, 105 | 728, 392 / 700 | 3 778 (2 921 / 857 / 0) | 1 320, 198 / 258 | 0 % |
+| | 3 | 1 320, 28 | 805, 494 / 999 | 3 876 (3 058 / 818 / 0) | 1 321, 200 / 221 | 0 % |
+
+- Pha sau của lần E4 thứ 2 có thêm 1 lượt 429 ở bước giỏ.
+- E2 bỏ 3 001 lượt vì k6 đã dùng hết 400 VU, nên tải thực sự chào vào E2 thấp hơn 88 đơn/s. E4 chỉ bỏ 13–37 lượt.
+- CPU PostgreSQL trung bình: E2 168 %, E4 141–146 %.
+- Tất cả các lần chạy đều có oracle `0 invariant(s) violated`.
+
+Pha "trước" của E4 nhanh hơn E2 (p95 28–105 ms so với 200 ms), dù cache và rate limit đều không tác động lên pha này. E2 chỉ chạy một lần, nên phần chênh này được xem là nhiễu giữa các lần chạy, không phải tác dụng của E4.
 
 **Kết luận E4 (PERF-06):**
 
-- Từ chối sớm giữ độ trễ của request được nhận thấp hơn rõ rệt khi quá tải: p95 0,6–1,9 s, so với 3,3 s khi không giới hạn.
-- Hệ thống **hồi phục ngay** khi tải giảm. Pha sau đạt đủ 1 500 đơn với p95 403–585 ms, trong khi E2 còn tồn đọng (1 464 đơn, p95 ≈ 1 s).
-- Không có lỗi hệ thống. Mọi request bị từ chối đều không giữ hàng: INV-02/03/04/08 đạt sau mỗi lần chạy.
-- **Ngân sách đã đặt quá thấp.** Trong pha quá tải, E4 chỉ nhận 675–1 043 đơn so với 2 291 của E2. Ngân sách được đặt theo công suất của một instance không cache, trong khi E4 có cache và 2 instance. Vì vậy E4 **không** làm tăng số đơn thành công. Cần đo lại sau khi chọn ngân sách theo công suất thật của cấu hình E3, ví dụ chạy LOAD-01 tăng dần trên E3.
+- **E4 vẫn nhận ít đơn hơn E2 khi quá tải:** 728–805 đơn so với 2 292, tức khoảng một phần ba. Đổi ngân sách theo công suất E3 không giải quyết được điều này.
+- **Lượt được nhận nhanh hơn rõ rệt.** p95 là 0,39–0,51 s so với 3,4 s, và p99 là 0,7–1,0 s so với 5,0 s. Lần 1 vượt ngưỡng DEC-14 (500 ms) 8 ms.
+- **Hồi phục ngay.** Pha sau của E4 đạt đủ 1 320 đơn với p95 ≈ 200 ms, ngang pha trước của E2. E2 còn tồn đọng: 1 308 đơn, p95 991 ms, p99 2,3 s.
+- Không có lỗi hệ thống. Request bị từ chối không giữ hàng.
+- **Ngân sách checkout không lần nào bị chạm:** 0 lượt 429 ở `POST /orders`. Mọi lượt bị từ chối nằm ở nhóm giỏ.
+  - Rate limit tính theo từng request, trong khi một hành trình mua cần 3–4 request nhóm giỏ liên tiếp được nhận rồi mới tới bước đặt đơn.
+  - Lượt bị cắt giữa chừng vẫn gửi request xóa dòng giỏ, và các request này cũng tiêu ngân sách giỏ.
+  - Ở 88 hành trình/s × khoảng 5 request nhóm giỏ, nhu cầu ≈ 440 request/s so với ngân sách 165/s. Kết quả là chỉ khoảng 12–13 đơn/s đi hết hành trình, chưa tới một nửa ngân sách checkout.
+- Kể cả khi nhóm giỏ không chặn, ngân sách checkout bằng công suất chỉ cho tối đa khoảng 30 × 60 + 30 (burst) ≈ 1 830 đơn trong phút quá tải, vẫn ít hơn 2 292 của E2.
+  - E2 nhận nhiều hơn bằng cách xếp hàng: lượt được nhận chậm, một phần hoàn tất sau khi pha quá tải đã hết (k6 cho lượt đang chạy thêm tối đa 30 s), và pha sau bị chậm theo.
+  - "Nhận ít nhất bằng E2 mà p95 thấp hơn" không đạt được khi ngân sách đặt ở công suất. Đây là đánh đổi của từ chối sớm.
+- Lần đo đầu (pool 10/instance, 25 → 100 → 25 đơn/s, ngân sách 30/s và 170/s) cho cùng xu hướng: E2 nhận 2 291 đơn (p95 3,3 s), E4 nhận 675–1 043 đơn (p95 0,6–1,9 s).
+- Hướng tiếp theo nếu muốn E4 nhận nhiều đơn hơn: chỉ giới hạn ở bước vào hành trình (lần thêm giỏ đầu tiên hoặc theo phiên) thay vì từng request, không tính request xóa dòng vào ngân sách, rồi đo lại E4 với chỉ ngân sách checkout.
 - Lớp theo phiên/IP chưa được đo bằng tải. Hành vi của nó được kiểm trong `internal/ratelimit` (cookie giả dùng chung ngân sách theo IP) và `test/rate_limit_test.go`.
 
 ## Chưa làm và giới hạn

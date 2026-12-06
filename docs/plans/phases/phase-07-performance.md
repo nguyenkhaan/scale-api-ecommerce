@@ -34,4 +34,7 @@
   - Đã xong: `TEST-22/23`, LOAD-04/09, cache outage (test), p95/p99 và lỗi hệ thống theo tải tham chiếu.
   - Chờ E1: chốt OPEN-03.
   - Chưa có workload k6: LOAD-06/07/08/10 và đo DEC-15.
-  - Ngân sách rate limit E4 (30 đơn/s, 170 request giỏ/s) đặt theo công suất E0 nên quá thấp. Cần đo công suất E3 rồi chạy lại LOAD-09.
+  - Đã đo công suất E3 (pool 5/instance): 30 đơn/s, gần bằng E0. Chạy lại LOAD-09 với ngân sách checkout 30/s, giỏ 165/s (22 → 88 → 22 đơn/s, 3 lần E4, 0 vi phạm INV).
+    - Khi quá tải, E4 vẫn nhận ít đơn hơn E2 (728–805 so với 2 292). Bù lại, p95 của lượt được nhận là 0,39–0,51 s so với 3,4 s, và E4 hồi phục ngay.
+    - Ngân sách checkout không bị chạm; mọi 429 nằm ở nhóm giỏ vì giới hạn tính theo từng request của hành trình nhiều bước.
+  - Còn mở: giới hạn ở bước vào hành trình (hoặc không tính request xóa dòng giỏ) rồi đo lại E4; đo lớp theo phiên/IP bằng tải.
