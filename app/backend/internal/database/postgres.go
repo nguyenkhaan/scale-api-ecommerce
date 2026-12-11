@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"gorm.io/driver/postgres"
@@ -62,11 +64,29 @@ func newQueryLogger() logger.Interface {
 	})
 }
 
+// configurePool bounds the per-process pool. DB_MAX_OPEN_CONNS and DB_MAX_IDLE_CONNS let a benchmark publish
+// and vary it; the database sees the sum over every API instance and worker, so keep that sum under max_connections.
 func configurePool(pool *sql.DB) {
-	pool.SetMaxOpenConns(10)
-	pool.SetMaxIdleConns(2)
+	maxOpen := positiveEnvInt("DB_MAX_OPEN_CONNS", 10)
+	pool.SetMaxOpenConns(maxOpen)
+	pool.SetMaxIdleConns(min(positiveEnvInt("DB_MAX_IDLE_CONNS", 2), maxOpen))
 	pool.SetConnMaxIdleTime(5 * time.Minute)
 	pool.SetConnMaxLifetime(30 * time.Minute)
+}
+
+// positiveEnvInt reads a positive integer setting; a missing or invalid value keeps the default, and an invalid
+// one is logged so a typo in a benchmark config is visible instead of silently ignored.
+func positiveEnvInt(name string, fallback int) int {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return fallback
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil || value < 1 {
+		log.Printf("ignoring %s=%q: want a positive integer, using %d", name, raw, fallback)
+		return fallback
+	}
+	return value
 }
 
 func (database *Database) ORM() *gorm.DB {

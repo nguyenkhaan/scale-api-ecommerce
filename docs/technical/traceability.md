@@ -77,10 +77,10 @@ Các contract P1 được đánh dấu “cần chi tiết” phải được đ
 |---|---|---|
 | PERF-01 | Order/inventory lock order và transaction ngắn | TEST-01–04; lock/transaction metrics |
 | PERF-02 | Index xuất phát từ query thật; không bỏ validation | Query plan, query count, integration tests |
-| PERF-03 | Tổng pool/retry/timeout hữu hạn | Pool wait/connections/timeout metrics |
+| PERF-03 | Tổng pool/retry/timeout hữu hạn; pool mỗi tiến trình đặt bằng `DB_MAX_OPEN_CONNS`/`DB_MAX_IDLE_CONNS` | Pool wait/connections/timeout metrics; cấu hình pool ghi trong `tests/load/results/*/*.env.txt` |
 | PERF-04 | Stateless instances, shared idempotency/session | TEST-05, LOAD-05, 1-vs-many instance report |
-| PERF-05 | Redis chỉ public read | TEST-22, LOAD-04 |
-| PERF-06 | Rejection không tạo state | TEST-23, LOAD-09 |
+| PERF-05 | Redis chỉ public read (`internal/cache`) | TEST-22: `test/catalog_cache_test.go`, `internal/cache/catalog_cache_test.go`; LOAD-04 (`tests/load/load-04-mixed.js`), E3 |
+| PERF-06 | Rejection không tạo state (`internal/ratelimit`) | TEST-23: `test/rate_limit_test.go`, `internal/ratelimit/limiter_test.go`; LOAD-09 (`tests/load/load-09-overload.js`), E4 |
 | PERF-07 | Durable expiry scan, idempotent transition | TEST-19, expiry lag/backlog |
 | PERF-08 | Chỉ tối ưu Go sau profiling | Profile gắn với commit/workload |
 | PERF-09 | Outbox/RabbitMQ không quyết định order | TEST-26–29, checkout + delivery latency |

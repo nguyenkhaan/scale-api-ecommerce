@@ -1,0 +1,7 @@
+# Never send local secrets or build leftovers into an image.
+.env
+.env.*
+!.env.example
+bin/
+*.exe
+.air.toml

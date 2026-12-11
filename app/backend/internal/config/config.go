@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"strings"
 
@@ -15,6 +16,8 @@ type Config struct {
 	Env         string
 	// MetricsAddr is the internal listener for the API's /metrics (METRICS_ADDR); empty disables it.
 	MetricsAddr string
+	// TrustedProxies (TRUSTED_PROXIES, comma-separated IPs or CIDRs) are the gateways allowed to set X-Forwarded-For.
+	TrustedProxies []string
 }
 
 func loadDotEnv() error {
@@ -53,11 +56,16 @@ func Load() (Config, error) {
 	if port == "" {
 		port = "4000"
 	}
+	trustedProxies, err := parseTrustedProxies(os.Getenv("TRUSTED_PROXIES"))
+	if err != nil {
+		return Config{}, err
+	}
 	return Config{
-		DatabaseUrl: databaseUrl,
-		Port:        port,
-		Env:         env,
-		MetricsAddr: strings.TrimSpace(os.Getenv("METRICS_ADDR")),
+		DatabaseUrl:    databaseUrl,
+		Port:           port,
+		Env:            env,
+		MetricsAddr:    strings.TrimSpace(os.Getenv("METRICS_ADDR")),
+		TrustedProxies: trustedProxies,
 	}, nil
 }
 
@@ -70,4 +78,19 @@ func LoadRabbitMQURL() (string, error) {
 		return "", errors.New("RABBITMQ_URL is required for notification workers")
 	}
 	return url, nil
+}
+
+func parseTrustedProxies(raw string) ([]string, error) {
+	var proxies []string
+	for _, entry := range strings.Split(raw, ",") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		if _, _, err := net.ParseCIDR(entry); err != nil && net.ParseIP(entry) == nil {
+			return nil, fmt.Errorf("TRUSTED_PROXIES: %q is not an IP or CIDR", entry)
+		}
+		proxies = append(proxies, entry)
+	}
+	return proxies, nil
 }

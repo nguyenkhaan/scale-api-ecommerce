@@ -1,6 +1,7 @@
 package httpserver
 
 import (
+	"cloudian/cloudian-scale/internal/cache"
 	"cloudian/cloudian-scale/internal/httpserver/middleware"
 	"cloudian/cloudian-scale/internal/model"
 	"cloudian/cloudian-scale/internal/module/auth"
@@ -12,6 +13,7 @@ import (
 	notificationmodule "cloudian/cloudian-scale/internal/module/notification"
 	"cloudian/cloudian-scale/internal/module/order"
 	"cloudian/cloudian-scale/internal/module/payment"
+	"cloudian/cloudian-scale/internal/ratelimit"
 
 	"github.com/gin-gonic/gin"
 )
@@ -28,6 +30,13 @@ type Dependencies struct {
 	PaymentService      *payment.Service
 	NotificationService *notificationmodule.Service
 	SecureCookies       bool
+	// Optional (Phase 07): nil disables. The limiter runs before any handler so a rejection holds nothing;
+	// the cache only serves the public catalog routes it knows.
+	RateLimiter  *ratelimit.Limiter
+	CatalogCache *cache.CatalogCache
+	// TrustedProxies are the gateways whose X-Forwarded-For is believed; empty trusts none, so a client cannot
+	// pick its own IP for IP-keyed limits by sending the header itself.
+	TrustedProxies []string
 }
 
 func NewRouter(dependencies Dependencies) *gin.Engine {
@@ -44,6 +53,15 @@ func NewRouter(dependencies Dependencies) *gin.Engine {
 		gin.LoggerWithFormatter(middleware.RequestLogFormatter),
 		gin.Recovery(),
 	)
+	if err := router.SetTrustedProxies(dependencies.TrustedProxies); err != nil {
+		panic(err)
+	}
+	if dependencies.RateLimiter != nil {
+		router.Use(dependencies.RateLimiter.Middleware())
+	}
+	if dependencies.CatalogCache != nil {
+		router.Use(dependencies.CatalogCache.InvalidateOnAdminWrite(), dependencies.CatalogCache.Reads())
+	}
 	api := router.Group("/api")
 	health.RegisterRoutes(api, dependencies.Database)
 	auth.RegisterRoutes(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
 import { buildSkuOptions, catalogQueryKeys, describeProductsLoadError, productListParams, mergeCampaignSkuOptions } from '@/features/catalog/catalog.hook'
+import { CatalogApiError } from '@/features/catalog/catalog.service'
 import type { CatalogProduct } from '@/features/catalog/catalog.type'
 
 const product = (over: Partial<CatalogProduct>): CatalogProduct => ({
@@ -51,6 +52,13 @@ describe('catalog query state', () => {
 
   it('does not tell public catalog users to log in for a generic 401', () => {
     expect(describeProductsLoadError({ status: 401 })).toBe('Không thể tải danh sách sản phẩm. Vui lòng thử lại.')
+  })
+
+  it('reports a busy catalog (503) as temporary, never as missing products', () => {
+    const busy = describeProductsLoadError(new CatalogApiError({ status: 503, code: 'SERVICE_UNAVAILABLE', retryAfterSeconds: 1 }))
+    expect(busy).toContain('tạm thời')
+    expect(busy).toContain('1 giây')
+    expect(busy).not.toContain('hết hàng')
   })
 })
 

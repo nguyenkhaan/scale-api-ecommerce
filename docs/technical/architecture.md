@@ -223,9 +223,13 @@ Event contract tối thiểu:
 
 Chỉ cache GET catalog/flash-sale công khai. Cache key phải chứa version và toàn bộ tham số lọc/phân trang. Admin mutation vô hiệu hóa key liên quan hoặc tăng namespace version. Cache miss fallback về PostgreSQL trong ngân sách hữu hạn; checkout luôn đọc PostgreSQL.
 
+Cài đặt (Phase 07, `internal/cache`): middleware cache-aside cho `GET /products`, `/products/:id`, `/categories`, `/flash-sales`, `/flash-sales/:id`. Key `catalog:<version>:<path>?<query đã sắp xếp>`; mọi request ghi thành công dưới `/api/admin/` tăng `catalog:version`, nên mọi instance bỏ entry cũ cùng lúc. TTL catalog 30 s, flash sale 5 s, và bị cắt tại mốc bắt đầu/kết thúc sale gần nhất (đồng hồ PostgreSQL). Redis lỗi: ngắt Redis 1 s rồi đọc thẳng PostgreSQL trong ngân sách `CATALOG_CACHE_FALLBACK_CONCURRENCY` request đồng thời mỗi instance; vượt ngân sách trả 503 `SERVICE_UNAVAILABLE` + `Retry-After`. Chưa có chống dồn tải khi nhiều request cùng miss; quyết định theo số đo E3. Quota flash sale trong cache có thể cũ tối đa một TTL (chỉ để hiển thị).
+
 ### Rate limit
 
 Áp dụng riêng theo nhóm endpoint: login, public reads, checkout, payment callback và admin. Cấu hình phải công bố phạm vi limiter. Khi NGINX có nhiều replica, limiter cục bộ không được mô tả là quota toàn hệ thống.
+
+Cài đặt (Phase 07, `internal/ratelimit`): middleware ở API, chạy trước mọi handler nên request bị từ chối không giữ hàng và không tạo bản ghi idempotency. Nhóm `auth`, `checkout` (POST /orders), `cart` (giỏ + preview), `catalog` (GET công khai), `payment` (callback/simulator, ngân sách riêng). Mỗi nhóm có tối đa hai lớp GCRA đếm trong Redis: `SUBJECT` theo phiên (băm cookie) hoặc IP khi chưa đăng nhập, và `TOTAL` dùng chung mọi instance để từ chối sớm khi quá tải. Redis lỗi: lớp `TOTAL` chuyển sang limiter trong tiến trình với ngưỡng / `API_INSTANCES` (tổng không nhân theo replica), lớp `SUBJECT` tạm cho qua và đếm `error_open`. IP chỉ lấy từ `X-Forwarded-For` của proxy trong `TRUSTED_PROXIES`. Admin chưa có nhóm riêng.
 
 ## Môi trường
 
