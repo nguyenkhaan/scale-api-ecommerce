@@ -74,6 +74,7 @@ func publishOutboxSession(ctx context.Context, store *OutboxStore, publisher *Co
 			retryContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 			retryErr := store.Retry(retryContext, event)
 			cancel()
+			recordPublish(PublishResultFailed)
 			slog.Warn("publish notification outbox event", "event_id", event.EventID, "error", err, "retry_error", retryErr)
 			if publisher.channel.IsClosed() {
 				return
@@ -86,8 +87,11 @@ func publishOutboxSession(ctx context.Context, store *OutboxStore, publisher *Co
 			continue
 		}
 		if !published {
+			recordPublish(PublishResultLeaseLost)
 			slog.Warn("notification outbox lease lost after confirm", "event_id", event.EventID)
+			continue
 		}
+		recordPublish(PublishResultPublished)
 	}
 }
 

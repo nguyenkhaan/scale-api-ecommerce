@@ -12,7 +12,7 @@ Danh sách dẫn xuất từ [PRD](prd.md) và [OpenAPI](../technical/api/openap
 | Kết quả checkout | Mã đơn, hạn, retry/tra cứu cùng key khi kết quả chưa rõ | 04 |
 | Thanh toán mô phỏng | Mở lại một phiên, xem kết quả chính thức từ backend | 05 |
 | Đơn của tôi | Danh sách, chi tiết, snapshot, hủy khi còn điều kiện | 05 |
-| Quản trị hàng / tồn | Form sản phẩm, SKU, điều chỉnh và lịch sử tồn | 02–03 |
+| Quản trị hàng / tồn | `/admin/products`, `/admin/products/:productId`; `/admin/inventory` có điều chỉnh theo SKU và lịch sử phân trang, hiển thị hiện có/đang giữ/khả dụng | 02–03 |
 | Quản trị flash sale | Nháp, lịch, dừng, thống kê | 03, 06 |
 | Quản trị đơn / đối soát | Tra cứu, xem sự kiện bất thường, ghi chú | 06 |
 | Hộp thông báo | Danh sách riêng tư, đánh dấu đã đọc | 06 |

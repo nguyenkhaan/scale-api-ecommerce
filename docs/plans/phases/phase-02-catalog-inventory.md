@@ -2,7 +2,7 @@
 
 **Phụ thuộc:** 01. **Mục tiêu:** `FR-006–013`, `INV-01/02/12`, `TEST-21`. Category admin P1 được để phase 06 nếu chưa cần UI.
 
-**Rà soát mã nguồn 26/11/2026 (nhánh `dev`):** `8/9` checklist items; catalog checkpoint đã qua, UI tồn kho ở Step 2 còn lại. Catalog frontend có danh sách, tìm kiếm, lọc danh mục, cursor pagination, chi tiết sản phẩm và form quản trị Product/SKU. Admin có thể nhập tồn ban đầu khi tạo SKU; màn hình điều chỉnh tồn và ledger chưa triển khai.
+**Kiểm tra 11/12/2026 (nhánh `dev`):** `9/9`. Đã bổ sung `/admin/inventory` với form điều chỉnh có lý do và lịch sử ledger theo SKU; dùng API thật, có cursor pagination, trạng thái tải/rỗng/lỗi và hỗ trợ bàn phím/mobile. Backend build/vet/race đạt; frontend 261 test, typecheck/lint/build đạt; browser acceptance Phase 02–04 đạt 5/5. [Bằng chứng và giới hạn kiểm tra](../../technical/verification-phase-02-04.md).
 
 ## Step 1 — Catalog
 
@@ -15,8 +15,8 @@
 ## Step 2 — Tồn kho
 
 - [x] BE: migration inventory/adjustment ledger; nhập và điều chỉnh trong transaction, không giảm dưới reserved.
-- [ ] FE: form điều chỉnh có lý do; hiển thị on_hand, reserved, available cho admin.
-  - Chưa triển khai. BE đã có `GET /admin/inventory`, `GET/POST /admin/inventory/:skuId/adjustments`.
+- [x] FE: form điều chỉnh có lý do; hiển thị on_hand, reserved, available cho admin.
+  - `/admin/inventory` có menu quản trị, danh sách và ledger phân trang; lọc mã SKU/trạng thái trên dữ liệu đã tải. Drawer hiển thị số trước/sau dự kiến, bắt buộc số nguyên khác 0/lý do, chặn giảm dưới reserved, gửi CSRF và làm mới cache sau lưu. Nếu mất phản hồi, chặn gửi lại và yêu cầu kiểm lịch sử. API: `GET /admin/inventories`, `GET/POST /admin/inventories/:skuId/adjustments`.
 - [x] Kiểm: `TEST-21`, kiểm constraint INV-01 và ledger INV-12 trên PostgreSQL thật.
   - Bằng chứng: `TestInventoryServiceAdjustsAtomicallyAndPaginatesLedger` (giảm dưới reserved → `ErrBelowReserved`), `TestInventoryMigrationEnforcesCountersAndLedger`, `inventory_controller_test.go` (`409 INVENTORY_BELOW_RESERVED`). Test PostgreSQL cần `TEST_DATABASE_URL`.
 
@@ -26,4 +26,4 @@
 - [x] FE: nối form/list với API thật, trạng thái lỗi/rỗng và cập nhật sau sửa.
   - Catalog và form Product/SKU dùng API thật, có loading/error/empty/not-found state; query được làm mới sau khi lưu sản phẩm hoặc SKU.
 - [x] Checkpoint: admin tạo SKU + tồn; khách xem đúng hàng; build/test/contract đạt.
-  - Form tạo sản phẩm/SKU nhận `initial_on_hand`; browser đã xác nhận khách xem active product và không truy cập được inactive product. `bun run build`, 199 frontend tests, lint, typecheck, backend catalog/migration tests và Playwright E2E đều pass. UI điều chỉnh tồn và ledger vẫn là việc còn lại ở Step 2.
+  - Kiểm tra lại 11/12/2026: form tạo SKU/tồn, điều chỉnh, ledger, phân trang, mất phản hồi sau commit, bàn phím/mobile và catalog public active/inactive đạt qua Playwright với API thật. Frontend 261 test/typecheck/lint/build đạt. Backend `go test ./... -race -count=1 -timeout 15m`: 245 test cấp cao nhất pass, 5 RabbitMQ test ngoài phạm vi bị skip; toàn bộ PostgreSQL integration đã chạy. Oracle trên DB browser: INV-01–12 đạt, không có vi phạm. Chi tiết ở tài liệu bằng chứng liên kết đầu phase.

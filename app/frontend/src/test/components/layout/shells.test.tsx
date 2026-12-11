@@ -91,7 +91,7 @@ describe('application shells', () => {
     expect(markup).toContain('Flash sale</a>')
     expect(markup).toContain('aria-current="page"')
     expect(markup).toContain('admin@example.com')
-    expect(markup).not.toContain('Tồn kho')
+    expect(markup).toContain('href="/admin/inventory"')
     expect(markup).not.toContain('Sản phẩm quản trị')
     expect(markup).toContain('Admin outlet')
   })

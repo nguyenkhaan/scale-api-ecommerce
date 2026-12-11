@@ -22,7 +22,7 @@
 | FR-004 | P1 | ARCH single-store deployment; DATA store_settings | GET store; PUT admin store | `TestStoreSettingsArePublicAndOnlyAdminCanUpdate` + P1 acceptance |
 | FR-005 | P1 | DATA categories | admin categories | `TestAdminCategoryCreationRequiresAuthenticationAndCSRF` + catalog acceptance |
 | FR-006–FR-009 | P0 | DOMAIN Catalog; DATA products/skus/order snapshot | public categories/products; admin products/skus | TEST-08, TEST-20, snapshot integration, catalog browser acceptance |
-| FR-010–FR-013 | P0 | DATA inventories, adjustments, reservations | admin inventories/adjustments | TEST-01–04, TEST-11–15, TEST-21 |
+| FR-010–FR-013 | P0 | DATA inventories, adjustments, reservations | admin inventories/adjustments; `/admin/inventory` | TEST-01–04, TEST-11–15, TEST-21; `inventory.spec.ts`, `inventory.test.tsx`; [bằng chứng 11/12/2026](verification-phase-02-04.md) |
 | FR-014–FR-017 | P0 | DOMAIN FlashSale; DATA campaign/items/usage | admin flash-sales; preview/order | TEST-09, TEST-10, TEST-20 |
 | FR-018 | P1 | DOMAIN FlashSale transition; DATA sale_checkout_rejections | admin flash-sales stop/statistics | TEST-20 + `TestAdminFlashSaleStatistics`, `TestPlaceOrderSaleQuotaExhaustedRejectsWithoutRegularFallback` |
 | FR-019–FR-022 | P0 | DOMAIN Cart; DATA carts/items | cart; checkout preview | TEST-08, TEST-25, `order_checkout_concurrency_test.go`, live preview HTTP contract |

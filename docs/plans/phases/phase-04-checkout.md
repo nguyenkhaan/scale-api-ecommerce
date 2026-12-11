@@ -2,6 +2,8 @@
 
 **Phụ thuộc:** 03. **Mục tiêu:** `FR-021–029`, `INV-01–05/09–11`, `TEST-01–10/25`. Đây là lát cắt rủi ro cao nhất.
 
+**Kiểm tra lại 11/12/2026 (nhánh `dev`):** giữ `9/9`. Backend build/vet và full race suite đạt (245 test cấp cao nhất pass, 5 RabbitMQ test ngoài phạm vi bị skip), gồm checkout, tranh tồn/quota/limit, idempotency/replay/lost response và cart snapshot/version. Đã sửa fixture của hai test repair migration để cho phép chạy lại migration cũ bị fixture xóa khi migration mới hơn đã áp dụng; không thay đổi migration runner production. Browser API thật đặt đơn→hủy ở 390×844 và oracle INV-01–12 trên DB browser đều đạt. [Bằng chứng và giới hạn](../../technical/verification-phase-02-04.md).
+
 **Rà soát mã nguồn 26/11/2026 (nhánh `dev`):** `9/9`. Live browser checkpoint đã qua sau khi phát hiện DB thiếu `payment_sessions`, `payment_events` và `payment_reconciliations` dù goose ghi nhận `00010`; migration repair `00011`/`00012` đã khôi phục các bảng thiếu trên DB dev. Playwright đặt đơn nhận 201, mở trang đơn và hủy đơn thành công ở viewport 390×844.
 
 ## Step 1 — Order và reservation

@@ -77,7 +77,10 @@ func (consumer *Consumer) Process(ctx context.Context, delivery amqp.Delivery) e
 		return errors.New("notification message type does not match its payload")
 	}
 	body := notificationBody(event.EventType)
-	var notificationID string
+	var stored struct {
+		ID       string `gorm:"column:id"`
+		Inserted bool   `gorm:"column:inserted"`
+	}
 	result := consumer.database.WithContext(ctx).Raw(`
 		INSERT INTO notifications (event_id, user_id, order_id, type, body, occurred_at)
 		VALUES (?, ?, ?, ?, ?, ?)
@@ -87,14 +90,15 @@ func (consumer *Consumer) Process(ctx context.Context, delivery amqp.Delivery) e
 		  AND notifications.type = EXCLUDED.type
 		  AND notifications.body = EXCLUDED.body
 		  AND notifications.occurred_at = EXCLUDED.occurred_at
-		RETURNING id::text`, event.EventID, event.UserID, event.OrderID, string(event.EventType), body, event.OccurredAt,
-	).Scan(&notificationID)
+		RETURNING id::text, (xmax = 0) AS inserted`, event.EventID, event.UserID, event.OrderID, string(event.EventType), body, event.OccurredAt,
+	).Scan(&stored)
 	if result.Error != nil {
 		return fmt.Errorf("store order notification: %w", result.Error)
 	}
 	if result.RowsAffected != 1 {
 		return ErrNotificationEventConflict
 	}
+	recordStored(event.OccurredAt, stored.Inserted)
 	return nil
 }
 
@@ -119,7 +123,15 @@ func (consumer *Consumer) RetryOrDeadLetter(ctx context.Context, delivery amqp.D
 		Timestamp: delivery.Timestamp, Type: delivery.Type, UserId: delivery.UserId, AppId: delivery.AppId,
 		Body: delivery.Body,
 	}
-	return consumer.publisher.publish(ctx, exchange, routingKey, message)
+	if err := consumer.publisher.publish(ctx, exchange, routingKey, message); err != nil {
+		return err
+	}
+	if deadLetter {
+		recordDelivery(DeliveryOutcomeDeadLettered)
+	} else {
+		recordDelivery(DeliveryOutcomeRetried)
+	}
+	return nil
 }
 
 func RetryDestination(currentAttempt int) (queue string, nextAttempt int, deadLetter bool) {
@@ -209,6 +221,7 @@ func consumeNotificationSession(ctx context.Context, consumer *Consumer, channel
 				}
 				if routeErr := consumer.RetryOrDeadLetter(ctx, delivery); routeErr != nil {
 					slog.Warn("route failed notification event", "message_id", delivery.MessageId, "error", routeErr)
+					recordDelivery(DeliveryOutcomeRequeued)
 					if nackErr := delivery.Nack(false, true); nackErr != nil {
 						slog.Warn("requeue notification event", "message_id", delivery.MessageId, "error", nackErr)
 						return

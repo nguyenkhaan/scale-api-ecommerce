@@ -11,6 +11,9 @@ import type {
   CreateProductRequest,
   CreateSkuInput,
   InventoryPage,
+  Inventory,
+  InventoryAdjustmentRequest,
+  InventoryAdjustmentPage,
   ProductListParams,
   CatalogProduct,
   ProductPage,
@@ -65,6 +68,14 @@ export async function listAdminProducts(params: AdminProductListParams): Promise
 
 export async function listInventories(params: { limit?: number; cursor?: string } = {}): Promise<InventoryPage> {
   return request(privateClient.get<InventoryPage>('/admin/inventories', { params }))
+}
+
+export async function listInventoryAdjustments(skuID: string, cursor?: string): Promise<InventoryAdjustmentPage> {
+  return request(privateClient.get<InventoryAdjustmentPage>(`/admin/inventories/${encodeURIComponent(skuID)}/adjustments`, { params: { limit: 20, cursor } }))
+}
+
+export async function adjustInventory(skuID: string, body: InventoryAdjustmentRequest): Promise<Inventory> {
+  return request(privateClient.post<Inventory>(`/admin/inventories/${encodeURIComponent(skuID)}/adjustments`, body, { headers: csrfHeaders() }))
 }
 
 export async function getAdminProduct(productID: string): Promise<CatalogProduct> {

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"cloudian/cloudian-scale/internal/migration"
+	"github.com/pressly/goose/v3"
 )
 
 func TestMigrationRejectsUnknownCommand(t *testing.T) {
@@ -46,7 +47,8 @@ func TestMigrationRepairsMissingPaymentSessionsTable(t *testing.T) {
 	if err := database.Exec("DELETE FROM goose_db_version WHERE version_id IN (11, 12)").Error; err != nil {
 		t.Fatalf("make repair migration eligible in isolated test schema: %v", err)
 	}
-	if err := migration.Run(context.Background(), testDatabase.SQL(), migration.CommandUp); err != nil {
+	// The fixture removes older migration records while newer migrations remain applied.
+	if err := goose.UpContext(context.Background(), testDatabase.SQL(), "sql", goose.WithAllowMissing()); err != nil {
 		t.Fatalf("apply repair migration: %v", err)
 	}
 
@@ -69,7 +71,8 @@ func TestMigrationRepairsMissingPaymentEventTables(t *testing.T) {
 	if err := database.Exec("DELETE FROM goose_db_version WHERE version_id = 12").Error; err != nil {
 		t.Fatalf("make event-table repair migration eligible in isolated test schema: %v", err)
 	}
-	if err := migration.Run(context.Background(), testDatabase.SQL(), migration.CommandUp); err != nil {
+	// The fixture removes an older migration record while newer migrations remain applied.
+	if err := goose.UpContext(context.Background(), testDatabase.SQL(), "sql", goose.WithAllowMissing()); err != nil {
 		t.Fatalf("apply event-table repair migration: %v", err)
 	}
 

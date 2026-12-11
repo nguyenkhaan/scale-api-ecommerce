@@ -26,6 +26,7 @@ import { CategoriesPage } from '@/features/admin-p1/CategoriesPage'
 import { OrdersPage as AdminOrdersPage } from '@/features/admin-p1/OrdersPage'
 import { ReconciliationsPage } from '@/features/admin-p1/ReconciliationsPage'
 import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage'
+import { InventoryPage } from '@/features/inventory/InventoryPage'
 
 export function AppRoute() {
   return (
@@ -63,6 +64,7 @@ export function AppRoute() {
       <Route path="admin" element={<RequireRole role="admin"><AdminShell /></RequireRole>}>
         <Route index element={<AdminPage />} />
         <Route path="products" element={<AdminProductsPage />} />
+        <Route path="inventory" element={<InventoryPage />} />
         <Route path="products/:productId" element={<AdminProductPage />} />
         <Route path="flash-sales" element={<AdminFlashSalePage />} />
         <Route path="store" element={<StorePage />} />

@@ -13,6 +13,7 @@ const sections: { title: string; links: NavItem[] }[] = [
     links: [
       { to: '/admin', label: 'Tổng quan', icon: 'list', end: true },
       { to: '/admin/products', label: 'Sản phẩm', icon: 'box', end: false },
+      { to: '/admin/inventory', label: 'Tồn kho', icon: 'stack', end: false },
       { to: '/admin/categories', label: 'Danh mục', icon: 'stack', end: false },
       { to: '/admin/flash-sales', label: 'Flash sale', icon: 'zap', end: false },
       { to: '/admin/orders', label: 'Đơn hàng', icon: 'orders', end: false },

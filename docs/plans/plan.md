@@ -1,6 +1,6 @@
 # Kế hoạch triển khai SaleScale
 
-**Trạng thái:** Đề xuất để hai thành viên duyệt. Chưa đánh dấu hoàn thành checklist nào. Nguồn: [PRD](../product/prd.md), [spec](../spec.md), [truy vết](../technical/traceability.md), [kiểm thử](../technical/testing.md).
+**Tiến độ cập nhật 11/12/2026:** dự án đang triển khai đến Phase 06; checklist Phase 02 `9/9`, Phase 03 `10/10`, Phase 04 `9/9` đã được kiểm tra lại. Các phase khác theo trạng thái trong từng file, không suy ra đã nghiệm thu từ việc có mã nguồn. [Bằng chứng Phase 02–04](../technical/verification-phase-02-04.md). Nguồn: [PRD](../product/prd.md), [spec](../spec.md), [truy vết](../technical/traceability.md), [kiểm thử](../technical/testing.md).
 
 ## Cách thực hiện
 

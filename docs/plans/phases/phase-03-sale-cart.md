@@ -2,9 +2,11 @@
 
 **Phụ thuộc:** 02. **Mục tiêu:** `FR-014–020`, `INV-09/10`, `TEST-09/10/20`.
 
+**Kiểm tra 11/12/2026 (nhánh `dev`):** `10/10`. Dedicated PostgreSQL integration checkpoint đã qua trên PostgreSQL 17 local, schema test cô lập; backend build/vet và full race suite đạt (245 test cấp cao nhất pass, chỉ 5 RabbitMQ test ngoài Phase 03 bị skip). Bao gồm sale lifecycle/concurrency, cart ownership/version/limit, preview quota/purchase limit và dừng sale khi đơn đã giữ. [Lệnh, kết quả và giới hạn](../../technical/verification-phase-02-04.md). Các mốc 21–25/11 dưới đây là bằng chứng lịch sử.
+
 **Trạng thái kiểm tra 21/11/2026:** FE/BE đã được kiểm tra lại sau đợt chuẩn hóa UI và accessibility review. Frontend có 99 test pass; backend quality gates pass, trong đó 55 test pass và 66 test PostgreSQL integration bị skip vì checkout hiện không cấu hình `TEST_DATABASE_URL`. Live API trên database development, browser smoke bằng Chrome headless và các oracle cart/preview đã đạt trong phạm vi Phase 03.
 
-> Các checkbox triển khai bên dưới thể hiện implementation và live/manual evidence; dedicated PostgreSQL integration checkpoint là mục riêng và vẫn để pending khi chưa có `TEST_DATABASE_URL`.
+> Không coi test bị skip là pass. Dedicated PostgreSQL integration checkpoint đã được chạy lại và đóng ngày 11/12/2026; các ghi chú thiếu `TEST_DATABASE_URL` ở những lượt trước được giữ làm lịch sử.
 
 **Rà soát mã nguồn 25/11/2026 (nhánh `dev`):** `9/10`. Các hạng mục đã đánh dấu khớp với mã nguồn. Mục PostgreSQL integration vẫn để trống: chạy lại trên máy này được 61 test pass và 114 test skip vì chưa có `TEST_DATABASE_URL`.
 
@@ -33,8 +35,8 @@
 - [x] FE: hiển thị tổng, giá/điều kiện mới và yêu cầu xác nhận lại.
   - Bằng chứng: lỗi hiện dưới đúng dòng; nút "Chuyển sang giá thường" chỉ khi khách chủ động bấm; giá đổi so với lần preview trước phải bấm "Tôi đã xem giá mới".
 - [x] Live checkpoint: preview đúng cả dòng thường/sale; test quota/limit và build/browser đạt. Chi tiết đặt đơn sang phase 04.
-  - Đạt: live API, build, frontend tests, browser smoke và oracle dữ liệu đã chạy lại sau đợt sửa UI. Các test PostgreSQL integration tự động vẫn cần `TEST_DATABASE_URL` riêng để chạy đầy đủ.
-- [ ] Dedicated PostgreSQL integration checkpoint: chờ cấp `TEST_DATABASE_URL`; không coi các test bị skip là pass.
+  - Đạt: bằng chứng live API/browser trước đây; ngày 11/12/2026 chạy lại PostgreSQL integration, full backend race suite, frontend 261 test/typecheck/lint/build và browser catalog→cart→preview→checkout→cancel. Oracle INV-01–12 trên database browser đạt.
+- [x] Dedicated PostgreSQL integration checkpoint: đã chạy 11/12/2026 với `TEST_DATABASE_URL` local, schema cô lập tự dọn. `go test ./... -race -count=1 -timeout 15m` đạt, không skip test PostgreSQL; 5 skip đều là RabbitMQ thuộc Phase 06. Không đóng checkpoint notification hoặc performance từ kết quả này.
 
 ## Thay đổi hợp đồng
 
