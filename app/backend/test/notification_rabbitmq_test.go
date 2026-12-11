@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"cloudian/cloudian-scale/internal/notification"
+	"github.com/joho/godotenv"
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
@@ -66,6 +67,11 @@ func notificationRabbitConnection(t *testing.T) *amqp.Connection {
 func notificationRabbitURL(t *testing.T) string {
 	t.Helper()
 	brokerURL := os.Getenv("RABBITMQ_URL")
+	if brokerURL == "" {
+		// Same source as TEST_DATABASE_URL: a test run alone must not depend on another test loading .env first.
+		_ = godotenv.Load("../.env")
+		brokerURL = os.Getenv("RABBITMQ_URL")
+	}
 	if brokerURL == "" {
 		t.Skip("set RABBITMQ_URL to run the local RabbitMQ integration check")
 	}
