@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Alert, Button, FeedbackState, LoadMoreButton } from '@/components/common'
@@ -46,6 +47,21 @@ export function NotificationsPage() {
 
 export function NotificationsListView({ list }: { list: NotificationListState }) {
   const { formatClockDate } = useStoreFormat()
+  // The mark-read button disappears once read; move focus to the same card's order link so keyboard users
+  // keep their place instead of falling back to the page body.
+  const orderLinks = useRef(new Map<string, HTMLAnchorElement>())
+  const focusAfterRead = useRef<string | null>(null)
+  useEffect(() => {
+    const id = focusAfterRead.current
+    if (id === null) return
+    const read = list.readIDs.has(id) || list.items.some((item) => item.id === id && item.read_at !== null)
+    if (read) {
+      orderLinks.current.get(id)?.focus()
+      focusAfterRead.current = null
+    } else if (list.markingID === null && list.readError) {
+      focusAfterRead.current = null
+    }
+  })
   return (
     <div className="ntf-content">
       {list.loading && <FeedbackState kind="loading" title="Đang tải thông báo" message="Vui lòng chờ trong giây lát." />}
@@ -64,12 +80,22 @@ export function NotificationsListView({ list }: { list: NotificationListState })
                   <div className="ntf-card-copy">
                     <span className="ntf-mark" aria-hidden="true"><Icon name="bell" /></span>
                     <div className="ntf-message">
-                      <p>{notification.body}</p>
+                      <p id={`ntf-body-${notification.id}`}>{notification.body}</p>
                       <time dateTime={notification.occurred_at}>{formatClockDate(notification.occurred_at)}</time>
                     </div>
                   </div>
                   <div className="ntf-actions">
-                    <Link className="btn btn-sm btn-outline-brand" to={`/orders/${encodeURIComponent(notification.order_id)}`}>Xem đơn</Link>
+                    <Link
+                      ref={(element) => {
+                        if (element) orderLinks.current.set(notification.id, element)
+                        else orderLinks.current.delete(notification.id)
+                      }}
+                      className="btn btn-sm btn-outline-brand"
+                      aria-describedby={`ntf-body-${notification.id}`}
+                      to={`/orders/${encodeURIComponent(notification.order_id)}`}
+                    >
+                      Xem đơn
+                    </Link>
                     {read ? (
                       <span className="ntf-read">Đã đọc</span>
                     ) : (
@@ -78,7 +104,11 @@ export function NotificationsListView({ list }: { list: NotificationListState })
                         className="btn-sm"
                         disabled={list.markingID !== null}
                         loading={list.markingID === notification.id}
-                        onClick={() => list.markRead(notification.id)}
+                        aria-describedby={`ntf-body-${notification.id}`}
+                        onClick={() => {
+                          focusAfterRead.current = notification.id
+                          list.markRead(notification.id)
+                        }}
                       >
                         Đánh dấu đã đọc
                       </Button>

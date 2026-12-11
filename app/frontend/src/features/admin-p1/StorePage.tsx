@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isApiError } from '@/lib/api-error'
 import { adminP1, type Store } from './admin-p1.service'
+import { adminErrorMessage } from './admin-error'
 
 const empty: Store = { name: '', description: '', logo_url: '', contact: '', timezone: 'Asia/Ho_Chi_Minh' }
 
@@ -27,7 +28,7 @@ function StoreForm({ initial }: { initial: Store }) {
       <label className="adm-field">URL logo <input className="input" type="url" maxLength={2048} value={form.logo_url} onChange={(e) => change('logo_url', e.target.value)} placeholder="https://example.com/logo.png" /></label>
       <label className="adm-field">Thông tin liên hệ <textarea className="input p1-textarea" maxLength={2000} value={form.contact} onChange={(e) => change('contact', e.target.value)} /></label>
       <label className="adm-field">Múi giờ <input className="input" required maxLength={100} value={form.timezone} onChange={(e) => change('timezone', e.target.value)} placeholder="Asia/Ho_Chi_Minh" /></label>
-      {mutation.isError && <p role="alert" className="p1-error">Không thể lưu. Kiểm tra dữ liệu và quyền quản trị rồi thử lại.</p>}
+      {mutation.isError && <p role="alert" className="p1-error">{adminErrorMessage(mutation.error, 'Không thể lưu thông tin cửa hàng. Vui lòng thử lại.')}</p>}
       {mutation.isSuccess && <p role="status">Đã lưu thông tin cửa hàng.</p>}
       <div><button className="btn btn-primary" disabled={mutation.isPending}>{mutation.isPending ? 'Đang lưu…' : 'Lưu thông tin'}</button></div>
     </div>

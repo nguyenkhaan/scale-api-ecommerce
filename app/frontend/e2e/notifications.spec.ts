@@ -37,6 +37,7 @@ test('customer opens an order notification and marks it read by keyboard', async
     await markRead.focus()
     await page.keyboard.press('Enter')
     await expect(reopenedCard.getByText('Đã đọc', { exact: true })).toBeVisible()
+    await expect(reopenedCard.getByRole('link', { name: 'Xem đơn' })).toBeFocused()
 
     const response = await page.request.get('/api/notifications?limit=20')
     const pageData = await response.json() as { items: Notification[] }
