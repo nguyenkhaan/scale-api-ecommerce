@@ -66,13 +66,21 @@ Trước khi lập task, hoàn thiện OpenAPI cho danh sách/đánh dấu đã 
 
 ## Step 3 — Cổng P1
 
-- [ ] BE: metric tuổi outbox, queue backlog/retry/DLQ; kiểm quyền và trường hợp poison message.
-- [ ] FE: hoàn thiện form admin và hộp thông báo ở màn hình nhỏ/bàn phím.
+- [X] BE: metric tuổi outbox, queue backlog/retry/DLQ; kiểm quyền và trường hợp poison message.
+- [X] FE: hoàn thiện form admin và hộp thông báo ở màn hình nhỏ/bàn phím.
 - [ ] Checkpoint: mọi P1 còn trong phạm vi có contract và test; phần bị cắt phải được duyệt trong PRD, không tự bỏ.
 
 ### Chi tiết thực hiện Step 3
 
-- [ ] **Quan sát:** đo tuổi event outbox chưa gửi cũ nhất, backlog queue ready/unacked, retry, DLQ và độ trễ từ đổi trạng thái đến notification; xác định nguồn metric và cách xem trong lab. Không dùng ID người dùng/đơn/event làm metric label.
-- [ ] **An toàn và khả năng sử dụng:** kiểm tra quyền admin, quyền sở hữu inbox và CSRF ở backend; rà form admin và inbox trên màn hình nhỏ, bằng bàn phím, bao gồm trạng thái tải/rỗng/lỗi và thông báo lỗi rõ ràng.
-- [ ] **Bằng chứng nghiệm thu:** liên kết từng yêu cầu P1 còn trong phạm vi với contract và kết quả kiểm thử, gồm `FR-004/005/018/023/036/041/044/045/047–049`, `TEST-20/24/25/26–29` khi liên quan; xác minh lại bằng chứng `FR-023` đã có từ phase 05. Ghi lệnh, môi trường, kết quả và giới hạn; kiểm invariant liên quan sau các kịch bản tác động dữ liệu.
+- [X] **Quan sát:** đo tuổi event outbox chưa gửi cũ nhất, backlog queue ready/unacked, retry, DLQ và độ trễ từ đổi trạng thái đến notification; xác định nguồn metric và cách xem trong lab. Không dùng ID người dùng/đơn/event làm metric label.
+- [X] **An toàn và khả năng sử dụng:** kiểm tra quyền admin, quyền sở hữu inbox và CSRF ở backend; rà form admin và inbox trên màn hình nhỏ, bằng bàn phím, bao gồm trạng thái tải/rỗng/lỗi và thông báo lỗi rõ ràng.
+- [X] **Bằng chứng nghiệm thu:** liên kết từng yêu cầu P1 còn trong phạm vi với contract và kết quả kiểm thử, gồm `FR-004/005/018/023/036/041/044/045/047–049`, `TEST-20/24/25/26–29` khi liên quan; xác minh lại bằng chứng `FR-023` đã có từ phase 05. Ghi lệnh, môi trường, kết quả và giới hạn; kiểm invariant liên quan sau các kịch bản tác động dữ liệu.
 - [ ] **Checkpoint:** chạy build và kiểm thử liên quan, nghiệm thu hành trình khách/quản trị trên trình duyệt với API thật, kiểm khôi phục worker/broker và tra cứu DLQ. Không đánh dấu hoàn tất khi thiếu bằng chứng; nếu cắt P1 phải cập nhật PRD và được duyệt. Các cổng phase 05 còn mở và việc đo E0/E1 ở phase 07 cần được theo dõi riêng, không coi là đã đạt.
+
+**Kết quả Step 3 ngày 11/12/2026:** chi tiết ở [verification-phase-06.md](../../technical/verification-phase-06.md).
+- Metric outbox/worker và backlog queue qua `rabbitmq_prometheus`.
+- Test route guard toàn bộ route, test poison message qua worker thật.
+- Lỗi rõ ràng và focus bàn phím ở màn hình quản trị P1 và inbox.
+- Backend suite đầy đủ đạt, `-race` đạt sau khi sửa assertion, TEST-27 đạt. Frontend 266 test và build đạt. E2E 7/8 (`inventory.spec.ts` của Phase 02 fail).
+
+Checkpoint chưa đóng vì còn thiếu hành trình trình duyệt quản trị P1, `OPEN-02` chưa chốt, `OPEN-03` và `TEST-22/23` chờ Phase 07.

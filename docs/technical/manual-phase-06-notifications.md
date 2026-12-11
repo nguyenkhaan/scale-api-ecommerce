@@ -58,7 +58,7 @@ bun run dev
 
 Các PostgreSQL test tạo schema ngẫu nhiên bên trong `TEST_DATABASE_URL`, chạy migration trong schema đó, rồi xóa schema sau khi kết thúc. Không thay `TEST_DATABASE_URL` bằng database phát triển.
 
-Các test RabbitMQ đọc `RABBITMQ_URL` từ environment. Export URL của service local; dùng giá trị mẫu trong `.env.example` và sửa nếu Compose đã cấu hình khác:
+Các test RabbitMQ đọc `RABBITMQ_URL` từ environment, hoặc từ `app/backend/.env` khi environment không đặt. Có thể export URL của service local; dùng giá trị mẫu trong `.env.example` và sửa nếu Compose đã cấu hình khác:
 
 ```bash
 export RABBITMQ_URL='amqp://scalingsale:scalingsale_dev@127.0.0.1:5672/scalingsale'
@@ -115,5 +115,23 @@ docker compose start rabbitmq
 - Trong Management UI, kiểm tra Ready/Unacked ở queue chính và số message tại DLQ. Mở message DLQ chỉ để xem trước; không requeue payload poison trực tiếp vì nó sẽ lặp lại.
 - Sau khi xử lý nguyên nhân, nếu cần redrive, publish lại body gốc vào exchange `salescale.order-events.v1` với routing key/event type gốc (`order.pending_payment`, `order.confirmed`, `order.payment_failed`, `order.cancelled` hoặc `order.expired`), giữ `MessageId` bằng `event_id`, `Type` bằng event type và delivery persistent. Xác nhận event đã vào inbox rồi mới ACK/xóa bản DLQ. Consumer khử trùng theo event ID nên redrive an toàn khi gửi lặp.
 - Outbox có thể gửi lặp nếu publisher dừng sau publisher confirm nhưng trước khi ghi `published_at`; consumer bảo đảm một notification cho mỗi event ID.
+
+## Metric thông báo (Phase 06 Step 3)
+
+Mỗi tiến trình mở `/metrics` trên listener nội bộ riêng, không qua cổng API. Đặt địa chỉ trong `app/backend/.env` (để trống thì tắt):
+
+| Biến | Tiến trình | Metric chính |
+|---|---|---|
+| `OUTBOX_PUBLISHER_METRICS_ADDR` (vd. `127.0.0.1:9466`) | `cmd/outbox-publisher` | `salescale_outbox_unpublished_events`, `salescale_outbox_oldest_unpublished_age_seconds` (đọc PostgreSQL mỗi lần scrape, theo giờ database), `salescale_outbox_backlog_scrape_success`, `salescale_outbox_publish_total{result=published\|failed\|lease_lost}` |
+| `NOTIFICATION_WORKER_METRICS_ADDR` (vd. `127.0.0.1:9467`) | `cmd/notification-worker` | `salescale_notification_deliveries_total{outcome=stored\|duplicate\|retried\|dead_lettered\|requeued}`, `salescale_notification_delivery_lag_seconds` (từ `occurred_at` của đổi trạng thái đơn tới lần ghi inbox đầu tiên; redelivery không thêm mẫu) |
+
+Backlog queue lấy từ plugin `rabbitmq_prometheus` có sẵn trong image, mở ở `127.0.0.1:15692`:
+
+```bash
+curl -s 'http://127.0.0.1:15692/metrics/detailed?vhost=scalingsale&family=queue_coarse_metrics' \
+  | grep -E 'rabbitmq_detailed_queue_messages_(ready|unacked)'
+```
+
+Label chỉ gồm tên queue/kết quả có tập giá trị cố định; không dùng ID người dùng, đơn hay event. Đọc nhanh khi sự cố: tuổi outbox tăng liên tục là publisher/broker kẹt; `ready` của queue chính tăng là worker chậm hoặc dừng; `dead_lettered` hoặc `ready` của DLQ khác 0 cần tra cứu theo mục trên.
 
 `TEST-27` đặt giới hạn chờ 75 giây làm timeout của bài test. Đây không phải cam kết SLO; `OPEN-03` tiếp tục mở cho đến khi có đo E0/E1.

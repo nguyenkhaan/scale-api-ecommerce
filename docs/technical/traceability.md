@@ -18,7 +18,7 @@
 
 | Yêu cầu | Ưu tiên | Hợp đồng kỹ thuật chính | Endpoint/boundary | Bằng chứng |
 |---|---|---|---|---|
-| FR-001–FR-003 | P0 | DOMAIN Identity; DATA users/sessions; ADR-005 | `/v1/auth/*` | TEST-24 + auth contract/security tests |
+| FR-001–FR-003 | P0 | DOMAIN Identity; DATA users/sessions; ADR-005 | `/v1/auth/*` | TEST-24 + auth contract/security tests + `TestEveryRouteEnforcesSessionAdminRoleAndCSRF` |
 | FR-004 | P1 | ARCH single-store deployment; DATA store_settings | GET store; PUT admin store | `TestStoreSettingsArePublicAndOnlyAdminCanUpdate` + P1 acceptance |
 | FR-005 | P1 | DATA categories | admin categories | `TestAdminCategoryCreationRequiresAuthenticationAndCSRF` + catalog acceptance |
 | FR-006–FR-009 | P0 | DOMAIN Catalog; DATA products/skus/order snapshot | public categories/products; admin products/skus | TEST-08, TEST-20, snapshot integration, catalog browser acceptance |
@@ -37,7 +37,7 @@
 | FR-046 | P0 | SPEC commands; TEST gates | Runbook cần hoàn thiện cùng môi trường | Rebuild/seed/test rehearsal |
 | FR-047 | P1 | DATA notifications; owner/CSRF API contract | `GET /notifications`, `POST /notifications/{id}/read`, customer inbox | TEST-26 + notification API tests |
 | FR-048 | P1 | DATA outbox; order transaction boundary | checkout + `order.Finish` | TEST-27 + atomic outbox tests |
-| FR-049 | P1 | ARCH AMQP confirm/manual ACK/retry/DLQ | publisher + notification worker | TEST-26–29 |
+| FR-049 | P1 | ARCH AMQP confirm/manual ACK/retry/DLQ | publisher + notification worker | TEST-26–29 + `TestNotificationWorkerDeadLettersPoisonMessageWithoutBlockingValidEvents`; metric ở [verification-phase-06.md](verification-phase-06.md) |
 
 Các contract P1 được đánh dấu “cần chi tiết” phải được đặc tả trước khi task P1 tương ứng được lập; không chặn PLAN cho lát cắt P0.
 
