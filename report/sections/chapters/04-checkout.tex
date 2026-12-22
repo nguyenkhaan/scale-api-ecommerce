@@ -1,0 +1,51 @@
+\chapter{Hiện thực và kiểm chứng luồng đặt đơn}
+\label{chap:checkout}
+
+\section{Từ giỏ hàng đến bước xem trước và xác nhận giá}
+\label{sec:checkout-preview}
+\placeholder
+
+\section{Đặt đơn nhiều SKU trong một giao dịch PostgreSQL}
+\label{sec:checkout-transaction}
+
+\subsection{Khóa dữ liệu theo thứ tự và kiểm tra lại từng dòng}
+\label{sec:checkout-locks}
+\placeholder
+
+\subsection{Giữ đủ các dòng đã chọn hoặc từ chối toàn bộ}
+\label{sec:checkout-atomicity}
+\placeholder
+
+\section{Ngăn tạo đơn trùng khi mất phản hồi và gửi lại yêu cầu}
+\label{sec:checkout-retry}
+\placeholder
+
+\section{Xử lý thanh toán mô phỏng, hủy đơn và hết hạn sau 5 phút}
+\label{sec:checkout-payment}
+
+\subsection{Tranh chấp giữa xác nhận thanh toán, hủy đơn và hết hạn}
+\label{sec:checkout-races}
+\placeholder
+
+\subsection{Đối soát khi kết quả thanh toán thành công đến muộn}
+\label{sec:checkout-reconciliation}
+\placeholder
+
+\section{Gửi thông báo đơn hàng qua transactional outbox và RabbitMQ}
+\label{sec:checkout-notifications}
+\placeholder
+
+\section{Các biện pháp tối ưu và kiểm soát tải}
+\label{sec:checkout-optimizations}
+
+\subsection{Cân bằng tải qua NGINX và phân bổ kết nối PostgreSQL}
+\label{sec:checkout-balancing}
+\placeholder
+
+\subsection{Lưu đệm dữ liệu công khai và giới hạn tần suất theo nhóm API}
+\label{sec:checkout-cache-limits}
+\placeholder
+
+\section{Kiểm thử đồng thời, kiểm thử trình duyệt và đối chiếu dữ liệu}
+\label{sec:checkout-testing}
+\placeholder
