@@ -1,0 +1,11 @@
+# latexmk config: run `latexmk` (or `make`) from report/; output goes to build/
+$pdf_mode = 1;
+$out_dir = 'build';
+$aux_dir = 'build';
+# Chỉ cập nhật main.pdf cạnh mã nguồn khi các lượt biên dịch đã hoàn tất.
+# Để tệp SyncTeX cùng bản PDF dùng cho trình xem của VS Code trong build/.
+$out2_dir = '.';
+@out2_exts = ();
+$bibtex_use = 2;
+$pdflatex = 'pdflatex -interaction=nonstopmode -file-line-error -synctex=1 %O %S';
+@default_files = ('main.tex');
