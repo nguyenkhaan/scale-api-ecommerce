@@ -318,11 +318,11 @@ INV-03 và INV-08 áp dụng với trạng thái đã commit. Đơn quá hạn c
 
 ### 6.8. Thông báo trạng thái đơn và hàng đợi
 
-- **BR-46 — Sự kiện tạo thông báo:** khi đơn được tạo, xác nhận, thất bại, hủy hoặc hết hạn, backend tạo thông báo cho chủ đơn. Khách có thể xem danh sách và đánh dấu đã đọc; nội dung thông báo không thay thế trạng thái đơn trong PostgreSQL.
-- **BR-47 — Lưu sự kiện cùng thay đổi đơn:** ở kiến trúc bất đồng bộ, PostgreSQL lưu sự kiện outbox trong cùng transaction với thay đổi trạng thái. Nhờ vậy đơn và yêu cầu gửi thông báo không thể chỉ lưu một nửa.
-- **BR-48 — Checkout không chờ RabbitMQ:** worker gửi sự kiện outbox lên RabbitMQ sau khi transaction kết thúc. Nếu RabbitMQ ngừng hoạt động, đơn vẫn được tạo; sự kiện còn trong PostgreSQL và được gửi lại khi broker hoạt động.
-- **BR-49 — Xử lý lặp an toàn:** publisher chỉ đánh dấu sự kiện đã gửi sau publisher confirm; consumer lưu thông báo theo event ID duy nhất và chỉ ACK sau khi PostgreSQL commit. Nếu sự kiện lỗi liên tục, retry có giới hạn rồi chuyển vào dead-letter queue để người vận hành kiểm tra.
-- **BR-50 — Tách thông báo khỏi quyết định mua:** RabbitMQ chỉ chuyển thông báo trạng thái. Việc giữ hàng, xác nhận thanh toán, hủy và hết hạn vẫn được quyết định bằng trạng thái cùng transaction PostgreSQL.
+- **BR-50 — Sự kiện tạo thông báo:** khi đơn được tạo, xác nhận, thất bại, hủy hoặc hết hạn, backend tạo thông báo cho chủ đơn. Khách có thể xem danh sách và đánh dấu đã đọc; nội dung thông báo không thay thế trạng thái đơn trong PostgreSQL.
+- **BR-51 — Lưu sự kiện cùng thay đổi đơn:** ở kiến trúc bất đồng bộ, PostgreSQL lưu sự kiện outbox trong cùng transaction với thay đổi trạng thái. Nhờ vậy đơn và yêu cầu gửi thông báo không thể chỉ lưu một nửa.
+- **BR-52 — Checkout không chờ RabbitMQ:** worker gửi sự kiện outbox lên RabbitMQ sau khi transaction kết thúc. Nếu RabbitMQ ngừng hoạt động, đơn vẫn được tạo; sự kiện còn trong PostgreSQL và được gửi lại khi broker hoạt động.
+- **BR-53 — Xử lý lặp an toàn:** publisher chỉ đánh dấu sự kiện đã gửi sau publisher confirm; consumer lưu thông báo theo event ID duy nhất và chỉ ACK sau khi PostgreSQL commit. Nếu sự kiện lỗi liên tục, retry có giới hạn rồi chuyển vào dead-letter queue để người vận hành kiểm tra.
+- **BR-54 — Tách thông báo khỏi quyết định mua:** RabbitMQ chỉ chuyển thông báo trạng thái. Việc giữ hàng, xác nhận thanh toán, hủy và hết hạn vẫn được quyết định bằng trạng thái cùng transaction PostgreSQL.
 
 ## 7. Trạng thái và vòng đời
 
@@ -636,10 +636,10 @@ Các mục tiêu cố định không đủ để tuyên bố hệ thống đã �
 | TEST-23 | Rate limit và retry | Từ chối không giữ hàng; retry đúng khóa; ngưỡng không nhân theo replica | PERF-06; INV-04, INV-05 |
 | TEST-24 | Khách A truy cập dữ liệu B hoặc API quản trị | Bị từ chối, không thay đổi hoặc lộ dữ liệu | FR-003; NFR-05 |
 | TEST-25 | Sửa giỏ trong lúc đơn cũ đang thanh toán | Đơn giữ bản chụp; kết quả thanh toán không xóa nhầm giỏ hiện tại | FR-023; BR-13 |
-| TEST-26 | Đơn đổi trạng thái và hộp thông báo | Chủ đơn xem được thông báo; khách khác không xem được; cùng event ID chỉ tạo một bản ghi | FR-047, FR-049; BR-46, BR-49 |
-| TEST-27 | RabbitMQ dừng sau khi checkout lưu đơn | Đơn vẫn được tạo đúng; outbox còn chờ và thông báo được gửi sau khi broker phục hồi | FR-048, FR-049; BR-47, BR-48 |
-| TEST-28 | Consumer dừng sau khi ghi thông báo nhưng trước ACK | RabbitMQ có thể giao lại message nhưng PostgreSQL chỉ có một notification theo event ID | FR-049; BR-49 |
-| TEST-29 | Consumer gặp message lỗi liên tục | Retry có giới hạn; message lỗi được chuyển dead-letter và người vận hành tra cứu được | FR-049; BR-49 |
+| TEST-26 | Đơn đổi trạng thái và hộp thông báo | Chủ đơn xem được thông báo; khách khác không xem được; cùng event ID chỉ tạo một bản ghi | FR-047, FR-049; BR-50, BR-53 |
+| TEST-27 | RabbitMQ dừng sau khi checkout lưu đơn | Đơn vẫn được tạo đúng; outbox còn chờ và thông báo được gửi sau khi broker phục hồi | FR-048, FR-049; BR-51, BR-52 |
+| TEST-28 | Consumer dừng sau khi ghi thông báo nhưng trước ACK | RabbitMQ có thể giao lại message nhưng PostgreSQL chỉ có một notification theo event ID | FR-049; BR-53 |
+| TEST-29 | Consumer gặp message lỗi liên tục | Retry có giới hạn; message lỗi được chuyển dead-letter và người vận hành tra cứu được | FR-049; BR-53 |
 
 Các test tiền/tồn cần kiểm chứng trực tiếp dữ liệu sau thực thi và trường hợp chạy đồng thời, không chỉ kiểm tra HTTP status. Bộ test và dữ liệu phải chạy lại được; không yêu cầu một framework kiểm thử cụ thể.
 

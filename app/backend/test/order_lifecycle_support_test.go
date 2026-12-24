@@ -114,15 +114,12 @@ func lifecycleSeedPendingOrder(t *testing.T, database *gorm.DB, userID string, e
 	return orderID
 }
 
-// lifecycleRequireInvariants runs the shared INV oracles that SQL-seeded fixtures can satisfy. INV-12 is left
-// out because cartSeedSKU writes stock without its ledger row; invariant_oracle_test.go proves INV-12.
+// lifecycleRequireInvariants runs all 12 INV oracles, including INV-12 now that cartSeedSKU records INITIAL_STOCK.
 func lifecycleRequireInvariants(t *testing.T, database *gorm.DB) {
 	t.Helper()
 	var ids []string
 	for _, oracle := range verification.Oracles() {
-		if oracle.ID != "INV-12" {
-			ids = append(ids, oracle.ID)
-		}
+		ids = append(ids, oracle.ID)
 	}
 	requireInvariants(t, database, ids...)
 }

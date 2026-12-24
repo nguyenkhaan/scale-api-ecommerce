@@ -120,7 +120,38 @@ func cartSeedSKU(t *testing.T, database *gorm.DB, options cartSKUOptions) string
 	if err := database.Exec(`INSERT INTO inventories (sku_id, on_hand) VALUES (?, ?)`, skuID, options.OnHand).Error; err != nil {
 		t.Fatalf("seed inventory: %v", err)
 	}
+	if options.OnHand > 0 {
+		actorID := cartSeedActor(t, database)
+		if err := database.Exec(
+			`INSERT INTO inventory_adjustments (sku_id, actor_user_id, delta, on_hand_before, on_hand_after, reason)
+			 VALUES (?, ?, ?, 0, ?, 'INITIAL_STOCK')`,
+			skuID, actorID, options.OnHand, options.OnHand,
+		).Error; err != nil {
+			t.Fatalf("seed inventory adjustment: %v", err)
+		}
+	}
 	return skuID
+}
+
+func cartSeedActor(t *testing.T, database *gorm.DB) string {
+	t.Helper()
+	const email = "cart-seed-actor@example.com"
+	if err := database.Exec(
+		`INSERT INTO users (id, email, email_normalized, password_hash, role, status)
+		 VALUES (gen_random_uuid(), ?, ?, '$2a$04$cartseedactorplaceholderhash00000000000000000000000000', 'admin', 'active')
+		 ON CONFLICT (email_normalized) DO NOTHING`,
+		email, email,
+	).Error; err != nil {
+		t.Fatalf("ensure cart seed actor: %v", err)
+	}
+	var actorID string
+	if err := database.Raw(`SELECT id FROM users WHERE email_normalized = ?`, email).Scan(&actorID).Error; err != nil {
+		t.Fatalf("load cart seed actor: %v", err)
+	}
+	if actorID == "" {
+		t.Fatalf("cart seed actor not found after upsert")
+	}
+	return actorID
 }
 
 type cartSaleOptions struct {
