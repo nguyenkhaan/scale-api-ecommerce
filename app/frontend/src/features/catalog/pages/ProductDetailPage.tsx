@@ -78,6 +78,14 @@ export function ProductDetailView({ product, categoryName, busy, onAdd, notice, 
   const skus = activeSkus(product)
   const [skuID, setSkuID] = useState(skus[0]?.id ?? '')
   const selected = skus.find((sku) => sku.id === skuID) ?? skus[0]
+  const [sourceBySku, setSourceBySku] = useState<Record<string, 'flash_sale' | 'regular'>>({})
+  const selectedPriceSource: 'flash_sale' | 'regular' = selected?.current_offer
+    ? (sourceBySku[selected.id] ?? 'flash_sale')
+    : 'regular'
+  const handlePriceSourceChange = (next: 'flash_sale' | 'regular') => {
+    if (!selected) return
+    setSourceBySku((current) => ({ ...current, [selected.id]: next }))
+  }
 
   return (
     <div className="pd">
@@ -93,7 +101,13 @@ export function ProductDetailView({ product, categoryName, busy, onAdd, notice, 
           <div className="pd-stats"><span>{skus.length > 0 ? `${skus.length} phân loại đang bán` : 'Tạm ngừng bán'}</span></div>
         </section>
 
-        {selected && <ProductPriceBlock sku={selected} sale={selected.current_offer ? saleOf(selected.current_offer.flash_sale_item_id) : undefined} />}
+        {selected && (
+          <ProductPriceBlock
+            sku={selected}
+            priceSource={selectedPriceSource}
+            sale={selected.current_offer ? saleOf(selected.current_offer.flash_sale_item_id) : undefined}
+          />
+        )}
 
         {selected ? (
           <section className="panel panel-pad" aria-label="Chọn phân loại">
@@ -113,7 +127,15 @@ export function ProductDetailView({ product, categoryName, busy, onAdd, notice, 
 
       {selected && (
         <div className="buybox-col grid gap-3">
-          <ProductBuyBox key={selected.id} product={product} sku={selected} busy={busy} onAdd={onAdd} />
+          <ProductBuyBox
+            key={selected.id}
+            product={product}
+            sku={selected}
+            busy={busy}
+            priceSource={selectedPriceSource}
+            onPriceSourceChange={handlePriceSourceChange}
+            onAdd={onAdd}
+          />
           {notice}
         </div>
       )}

@@ -57,9 +57,23 @@ export function useAdminProductsQuery(status: 'active' | 'inactive' | undefined)
   })
 }
 
-/** Every inventory row (the demo catalog is small, so one page of 100 covers it). */
+/** Loads all admin inventory pages (bounded cap of 50 pages) so SKUs beyond the first 100 are not shown as unknown. */
 export function useAdminInventoriesQuery() {
-  return useQuery({ queryKey: ['catalog', 'admin-inventories'], queryFn: () => listInventories({ limit: 100 }), retry: false })
+  return useQuery({
+    queryKey: ['catalog', 'admin-inventories'],
+    queryFn: async () => {
+      const items = []
+      let cursor: string | undefined
+      for (let page = 0; page < 50; page++) {
+        const res = await listInventories({ limit: 100, cursor })
+        items.push(...res.items)
+        if (!res.next_cursor) break
+        cursor = res.next_cursor
+      }
+      return { items, next_cursor: null }
+    },
+    retry: false,
+  })
 }
 
 /** Stops or resumes selling a product; history stays intact either way. */

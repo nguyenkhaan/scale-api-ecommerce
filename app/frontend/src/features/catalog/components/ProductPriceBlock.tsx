@@ -15,18 +15,30 @@ function saleWindow(startsAt: string, endsAt: string, timeZone?: string): string
 
 type Props = {
   sku: CatalogSku
+  /** Selected price source from buy box; defaults to flash_sale when an offer is active (R06). */
+  priceSource?: 'flash_sale' | 'regular'
   /** The running campaign's item for this offer, when the public sale list has it: name and quota for display. */
   sale?: { campaignName: string; item: FlashSaleItem }
 }
 
-/** Price of the selected SKU: the red flash sale block while an offer runs, otherwise the plain regular price. */
-export function ProductPriceBlock({ sku, sale }: Props) {
+/** Price of the selected SKU: reflects the chosen price source when a flash sale offer is running. */
+export function ProductPriceBlock({ sku, priceSource, sale }: Props) {
   const { timeZone } = useStoreFormat()
   const offer = sku.current_offer
-  if (!offer) {
+  const effectiveSource = offer ? (priceSource ?? 'flash_sale') : 'regular'
+  if (!offer || effectiveSource === 'regular') {
     return (
       <section className="panel pd-price-plain" aria-label="Giá">
-        <div className="pd-price"><span className="price price-plain">{formatVND(sku.regular_price)}</span><span className="badge badge-neutral">Giá thường</span></div>
+        <div className="pd-price">
+          <span className="price price-plain">{formatVND(sku.regular_price)}</span>
+          <span className="badge badge-neutral">Giá thường</span>
+        </div>
+        {offer && (
+          <p className="clock-note mt-2 mb-0">
+            <Icon name="info" />
+            Đang chọn giá thường · Flash sale {formatVND(offer.price)} vẫn đang mở đến {formatClock(offer.ends_at, timeZone)}.
+          </p>
+        )}
       </section>
     )
   }

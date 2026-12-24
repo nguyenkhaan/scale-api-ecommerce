@@ -7,27 +7,31 @@ import { Icon } from '@/components/common/Icon'
 import { ProductImage } from '@/components/common/ProductImage'
 import type { AddToCartInput } from '@/features/cart/cart.logic'
 import type { CatalogProduct, CatalogSku } from '@/features/catalog/catalog.type'
-import { skuLabel } from '@/features/catalog/catalog.view'
+import { buyBoxQuantityLimit, skuLabel } from '@/features/catalog/catalog.view'
 import { formatVND } from '@/lib/format'
-
-const maxQuantity = 99
 
 type Props = {
   product: CatalogProduct
   sku: CatalogSku
   busy: boolean
+  priceSource?: 'flash_sale' | 'regular'
+  onPriceSourceChange?: (source: 'flash_sale' | 'regular') => void
   onAdd: (input: AddToCartInput, productName: string) => void
 }
 
 /** Buy box: price source, quantity and add-to-cart. Adding never holds stock; the server re-quotes at preview. */
-export function ProductBuyBox({ product, sku, busy, onAdd }: Props) {
+export function ProductBuyBox({ product, sku, busy, priceSource, onPriceSourceChange, onAdd }: Props) {
   const { formatClock } = useStoreFormat()
   const offer = sku.current_offer ?? null
-  const [chosen, setChosen] = useState<'flash_sale' | 'regular'>(offer ? 'flash_sale' : 'regular')
+  const [internalChosen, setInternalChosen] = useState<'flash_sale' | 'regular'>(offer ? 'flash_sale' : 'regular')
   const [quantity, setQuantity] = useState(1)
+  const chosen = priceSource ?? internalChosen
+  const setChosen = (next: 'flash_sale' | 'regular') => {
+    setInternalChosen(next)
+    onPriceSourceChange?.(next)
+  }
   const source = offer ? chosen : 'regular'
-  const regularLimit = sku.max_quantity_per_order ? Math.min(maxQuantity, sku.max_quantity_per_order) : maxQuantity
-  const limit = source === 'flash_sale' && offer ? Math.min(maxQuantity, offer.purchase_limit) : regularLimit
+  const limit = buyBoxQuantityLimit(sku, source)
   const amount = Math.min(quantity, limit)
   const unitPrice = source === 'flash_sale' && offer ? offer.price : sku.regular_price
 
@@ -49,12 +53,24 @@ export function ProductBuyBox({ product, sku, busy, onAdd }: Props) {
           <legend className="opt-label">Mua theo</legend>
           <label>
             <input type="radio" name="price-source" checked={source === 'flash_sale'} onChange={() => setChosen('flash_sale')} />
-            <span>Giá flash sale<small>Đến {formatClock(offer.ends_at)} · tối đa {offer.purchase_limit}/tài khoản</small></span>
+            <span>
+              Giá flash sale
+              <small>
+                Đến {formatClock(offer.ends_at)} · tối đa {offer.purchase_limit}/tài khoản
+                {sku.max_quantity_per_order ? ` · tối đa ${sku.max_quantity_per_order}/đơn` : ''}
+              </small>
+            </span>
             <span className="amt sale">{formatVND(offer.price)}</span>
           </label>
           <label>
             <input type="radio" name="price-source" checked={source === 'regular'} onChange={() => setChosen('regular')} />
-            <span>Giá thường<small>Không dùng suất flash sale</small></span>
+            <span>
+              Giá thường
+              <small>
+                Không dùng suất flash sale
+                {sku.max_quantity_per_order ? ` · tối đa ${sku.max_quantity_per_order}/đơn` : ''}
+              </small>
+            </span>
             <span className="amt">{formatVND(sku.regular_price)}</span>
           </label>
         </fieldset>

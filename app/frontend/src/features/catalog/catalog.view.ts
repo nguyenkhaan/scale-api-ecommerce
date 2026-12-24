@@ -67,3 +67,14 @@ export function categoryIcon(slug: string): string {
 export function categoryNames(categories: CatalogCategory[] | undefined): Map<string, string> {
   return new Map((categories ?? []).map((category) => [category.id, category.name]))
 }
+
+const maxBuyBoxQuantity = 99
+
+/** Effective per-order quantity limit matching backend cart upsert rules (R05). */
+export function buyBoxQuantityLimit(sku: CatalogSku, source: 'flash_sale' | 'regular'): number {
+  const regularLimit = sku.max_quantity_per_order ? Math.min(maxBuyBoxQuantity, sku.max_quantity_per_order) : maxBuyBoxQuantity
+  if (source === 'flash_sale' && sku.current_offer) {
+    return Math.min(regularLimit, sku.current_offer.purchase_limit)
+  }
+  return regularLimit
+}

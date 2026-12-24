@@ -33,7 +33,8 @@ function AdminProductsList({ initialQuery }: { initialQuery: string }) {
   const [query, setQuery] = useState(initialQuery)
   const [categoryId, setCategoryId] = useState('')
   const productsQuery = useAdminProductsQuery(undefined)
-  const inventories = useAdminInventoriesQuery().data?.items ?? []
+  const inventoriesQuery = useAdminInventoriesQuery()
+  const inventories = inventoriesQuery.data?.items ?? []
   const categories = useCategoriesQuery().data?.items ?? []
   const live = usePublicFlashSalesQuery('active').data?.items ?? []
   const setActive = useSetProductActive()
@@ -88,6 +89,14 @@ function AdminProductsList({ initialQuery }: { initialQuery: string }) {
           <span className="result" role="status">Hiển thị {shown.length} / {products.length}{productsQuery.hasNextPage ? '+' : ''}</span>
         </div>
 
+        {inventoriesQuery.isError && (
+          <p className="notice notice-warning m-4" role="alert">
+            <Icon name="info" />
+            Không tải được số liệu tồn kho. Các sản phẩm chưa có tồn sẽ không bị tính là hết hàng.{' '}
+            <button type="button" className="btn btn-sm ml-2" onClick={() => void inventoriesQuery.refetch()}>Thử lại</button>
+          </p>
+        )}
+
         {productsQuery.isPending && <FeedbackState kind="loading" title="Đang tải sản phẩm" message="Vui lòng chờ trong giây lát." />}
         {productsQuery.isError && <FeedbackState kind={isCatalogApiError(productsQuery.error) && productsQuery.error.status === 403 ? 'forbidden' : 'error'} title="Không thể tải sản phẩm" message="Kiểm tra quyền quản trị hoặc thử tải lại." action={{ label: 'Thử lại', onClick: () => void productsQuery.refetch() }} />}
         {!productsQuery.isPending && !productsQuery.isError && shown.length === 0 && <FeedbackState kind="empty" title="Không có sản phẩm phù hợp." message="Đổi bộ lọc hoặc thêm sản phẩm mới." />}
@@ -103,6 +112,7 @@ function AdminProductsList({ initialQuery }: { initialQuery: string }) {
                     product={product}
                     categoryName={product.category_id ? names.get(product.category_id) : undefined}
                     stock={stockOf(product)}
+                    stockLoading={inventoriesQuery.isPending}
                     range={priceRange(product, salePrices)}
                     inSale={product.skus.some((sku) => salePrices.has(sku.id))}
                     busy={setActive.isPending && setActive.variables?.productId === product.id}
