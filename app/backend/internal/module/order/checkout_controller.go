@@ -65,6 +65,10 @@ func (c *CheckoutController) PlaceOrder(ctx *gin.Context) {
 			ctx.Header("Retry-After", "1")
 			problem.Abort(ctx, http.StatusConflict, problem.CodeIdempotencyInProgress,
 				"A checkout request with this key is still in progress.")
+		case errors.Is(err, ErrCheckoutBusy):
+			ctx.Header("Retry-After", "1")
+			problem.Abort(ctx, http.StatusServiceUnavailable, problem.CodeServiceUnavailable,
+				"Checkout is temporarily busy waiting for stock locks. Please retry shortly.")
 		case errors.As(err, &validationError):
 			problem.AbortValidation(ctx, validationError.Violations)
 		default:

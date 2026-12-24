@@ -7,8 +7,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
+	"os"
 	"sort"
+	"strings"
+	"time"
 
 	"cloudian/cloudian-scale/internal/httpserver/problem"
 	"cloudian/cloudian-scale/internal/module/cart"
@@ -18,11 +22,24 @@ import (
 	"gorm.io/gorm/logger"
 )
 
+const (
+	DefaultCheckoutIdempotencyLockTimeout = 2 * time.Second
+	DefaultCheckoutLockTimeout            = 3 * time.Second
+	DefaultCheckoutStatementTimeout       = 5 * time.Second
+)
+
 var (
 	errIdempotencyExists     = errors.New("idempotency record already exists")
 	ErrIdempotencyConflict   = errors.New("idempotency key was used with a different request")
 	ErrIdempotencyInProgress = errors.New("idempotency request is still in progress")
+	ErrCheckoutBusy          = errors.New("checkout timed out waiting for database lock or statement")
 )
+
+type CheckoutTimeouts struct {
+	IdempotencyLockTimeout time.Duration
+	LockTimeout            time.Duration
+	StatementTimeout       time.Duration
+}
 
 type PlaceOrderInput struct {
 	UserID, IdempotencyKey, RequestID string
@@ -39,6 +56,7 @@ type PlaceOrderResult struct {
 type CheckoutService struct {
 	database *gorm.DB
 	recorder CheckoutRecorder
+	timeouts CheckoutTimeouts
 }
 
 func NewCheckoutService(database *gorm.DB, recorder CheckoutRecorder) (*CheckoutService, error) {
@@ -48,7 +66,51 @@ func NewCheckoutService(database *gorm.DB, recorder CheckoutRecorder) (*Checkout
 	if recorder == nil {
 		recorder = noOpCheckoutRecorder{}
 	}
-	return &CheckoutService{database: database, recorder: recorder}, nil
+	return &CheckoutService{
+		database: database,
+		recorder: recorder,
+		timeouts: loadCheckoutTimeouts(),
+	}, nil
+}
+
+// WithTimeouts overrides the checkout transaction lock/statement timeouts (primarily for tests and tuning).
+func (s *CheckoutService) WithTimeouts(timeouts CheckoutTimeouts) *CheckoutService {
+	if timeouts.IdempotencyLockTimeout > 0 {
+		s.timeouts.IdempotencyLockTimeout = timeouts.IdempotencyLockTimeout
+	}
+	if timeouts.LockTimeout > 0 {
+		s.timeouts.LockTimeout = timeouts.LockTimeout
+	}
+	if timeouts.StatementTimeout > 0 {
+		s.timeouts.StatementTimeout = timeouts.StatementTimeout
+	}
+	return s
+}
+
+func loadCheckoutTimeouts() CheckoutTimeouts {
+	return CheckoutTimeouts{
+		IdempotencyLockTimeout: positiveEnvDuration("CHECKOUT_IDEMPOTENCY_LOCK_TIMEOUT", DefaultCheckoutIdempotencyLockTimeout),
+		LockTimeout:            positiveEnvDuration("CHECKOUT_LOCK_TIMEOUT", DefaultCheckoutLockTimeout),
+		StatementTimeout:       positiveEnvDuration("CHECKOUT_STATEMENT_TIMEOUT", DefaultCheckoutStatementTimeout),
+	}
+}
+
+func positiveEnvDuration(name string, fallback time.Duration) time.Duration {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return fallback
+	}
+	value, err := time.ParseDuration(raw)
+	if err != nil || value <= 0 {
+		log.Printf("ignoring %s=%q: want a positive duration, using %s", name, raw, fallback)
+		return fallback
+	}
+	return value
+}
+
+func setLocalTimeout(tx *gorm.DB, setting string, d time.Duration) error {
+	ms := max(int64(1), d.Milliseconds())
+	return tx.Exec(fmt.Sprintf("SET LOCAL %s = '%dms'", setting, ms)).Error
 }
 
 func (s *CheckoutService) PlaceOrder(ctx context.Context, input PlaceOrderInput) (PlaceOrderResult, error) {
@@ -57,8 +119,11 @@ func (s *CheckoutService) PlaceOrder(ctx context.Context, input PlaceOrderInput)
 	requestHash := CanonicalRequestHash(input.Request)
 	checkoutDatabase := s.database.Session(&gorm.Session{Logger: logger.Discard}).WithContext(ctx)
 	err := checkoutDatabase.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`SET LOCAL lock_timeout = '2s'`).Error; err != nil {
-			return fmt.Errorf("set checkout lock timeout: %w", err)
+		if err := setLocalTimeout(tx, "statement_timeout", s.timeouts.StatementTimeout); err != nil {
+			return fmt.Errorf("set checkout statement timeout: %w", err)
+		}
+		if err := setLocalTimeout(tx, "lock_timeout", s.timeouts.IdempotencyLockTimeout); err != nil {
+			return fmt.Errorf("set checkout idempotency lock timeout: %w", err)
 		}
 		var id string
 		insert := tx.Raw(`INSERT INTO idempotency_records (user_id, operation, idempotency_key, request_hash)
@@ -66,13 +131,16 @@ func (s *CheckoutService) PlaceOrder(ctx context.Context, input PlaceOrderInput)
 			ON CONFLICT (user_id, operation, idempotency_key) DO NOTHING
 			RETURNING id`, input.UserID, input.IdempotencyKey, requestHash[:]).Scan(&id)
 		if insert.Error != nil {
+			if isLockNotAvailable(insert.Error) {
+				return ErrIdempotencyInProgress
+			}
 			return fmt.Errorf("insert checkout idempotency record: %w", insert.Error)
 		}
 		if insert.RowsAffected == 0 {
 			return errIdempotencyExists
 		}
-		if err := tx.Exec(`SET LOCAL lock_timeout = DEFAULT`).Error; err != nil {
-			return fmt.Errorf("restore checkout lock timeout: %w", err)
+		if err := setLocalTimeout(tx, "lock_timeout", s.timeouts.LockTimeout); err != nil {
+			return fmt.Errorf("set checkout resource lock timeout: %w", err)
 		}
 		if err := tx.SavePoint("checkout_quote").Error; err != nil {
 			return fmt.Errorf("create checkout quote savepoint: %w", err)
@@ -162,9 +230,6 @@ func (s *CheckoutService) PlaceOrder(ctx context.Context, input PlaceOrderInput)
 			}
 			err = resolveErr
 		}
-		if isLockNotAvailable(err) {
-			err = ErrIdempotencyInProgress
-		}
 		if errors.Is(err, ErrIdempotencyConflict) {
 			s.recorder.RecordCheckout(OutcomeConflict, problem.CodeIdempotencyConflict)
 			return PlaceOrderResult{}, err
@@ -172,6 +237,10 @@ func (s *CheckoutService) PlaceOrder(ctx context.Context, input PlaceOrderInput)
 		if errors.Is(err, ErrIdempotencyInProgress) {
 			s.recorder.RecordCheckout(OutcomeInProgress, problem.CodeIdempotencyInProgress)
 			return PlaceOrderResult{}, err
+		}
+		if isLockNotAvailable(err) || isQueryCanceled(err) {
+			s.recorder.RecordCheckout(OutcomeError, problem.CodeServiceUnavailable)
+			return PlaceOrderResult{}, fmt.Errorf("%w: %w", ErrCheckoutBusy, err)
 		}
 		s.recorder.RecordCheckout(OutcomeError, "")
 		return PlaceOrderResult{}, err
@@ -290,6 +359,11 @@ func checkoutStoredProblemCode(body []byte) string {
 func isLockNotAvailable(err error) bool {
 	var databaseError *pgconn.PgError
 	return errors.As(err, &databaseError) && databaseError.Code == "55P03"
+}
+
+func isQueryCanceled(err error) bool {
+	var databaseError *pgconn.PgError
+	return errors.As(err, &databaseError) && databaseError.Code == "57014"
 }
 
 func selectionFromRequest(request PlaceOrderRequest) cart.CheckoutSelection {

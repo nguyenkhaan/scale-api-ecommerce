@@ -10,10 +10,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
+
+const DefaultStatementTimeout = 15 * time.Second
 
 type Database struct {
 	orm  *gorm.DB
@@ -23,9 +27,16 @@ type Database struct {
 func Open(
 	ctx context.Context, connectionString string,
 ) (*Database, error) {
+	pgxConfig, err := parsePGXConfig(connectionString, loadStatementTimeout())
+	if err != nil {
+		return nil, fmt.Errorf("parse PostgreSQL DSN: %w", err)
+	}
+	pool := stdlib.OpenDB(*pgxConfig)
+	configurePool(pool)
+
 	orm, err := gorm.Open(
 		postgres.New(postgres.Config{
-			DSN:                  connectionString,
+			Conn:                 pool,
 			PreferSimpleProtocol: true,
 		}),
 		&gorm.Config{
@@ -35,22 +46,48 @@ func Open(
 		},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("open Neon PostgreSQL with GORM: %w", err)
+		pool.Close()
+		return nil, fmt.Errorf("open PostgreSQL with GORM: %w", err)
 	}
-	pool, err := orm.DB()
-	if err != nil {
-		return nil, fmt.Errorf("get SQL connection pool: %w", err)
-	}
-	configurePool(pool)
 
 	if err := pool.PingContext(ctx); err != nil {
 		pool.Close()
-		return nil, fmt.Errorf("ping Neon PostgreSQL: %w", err)
+		return nil, fmt.Errorf("ping PostgreSQL: %w", err)
 	}
 	return &Database{
 		orm:  orm,
 		pool: pool,
 	}, nil
+}
+
+// parsePGXConfig parses either URL or keyword/value DSNs and enforces a finite default statement_timeout
+// unless the DSN explicitly provides one. Simple protocol matches the existing GORM configuration.
+func parsePGXConfig(connectionString string, defaultStatementTimeout time.Duration) (*pgx.ConnConfig, error) {
+	cfg, err := pgx.ParseConfig(connectionString)
+	if err != nil {
+		return nil, err
+	}
+	cfg.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
+	if cfg.RuntimeParams == nil {
+		cfg.RuntimeParams = make(map[string]string)
+	}
+	if _, exists := cfg.RuntimeParams["statement_timeout"]; !exists && defaultStatementTimeout > 0 {
+		cfg.RuntimeParams["statement_timeout"] = strconv.FormatInt(defaultStatementTimeout.Milliseconds(), 10)
+	}
+	return cfg, nil
+}
+
+func loadStatementTimeout() time.Duration {
+	raw := strings.TrimSpace(os.Getenv("DB_STATEMENT_TIMEOUT"))
+	if raw == "" {
+		return DefaultStatementTimeout
+	}
+	value, err := time.ParseDuration(raw)
+	if err != nil || value <= 0 {
+		log.Printf("ignoring DB_STATEMENT_TIMEOUT=%q: want a positive duration, using %s", raw, DefaultStatementTimeout)
+		return DefaultStatementTimeout
+	}
+	return value
 }
 
 // newQueryLogger logs failed and slow statements without their bound values, so emails, password hashes
