@@ -18,9 +18,19 @@
 # Output of the go coverage tool, specifically when used with LiteIDE
 *.out
 
-# Air build output
+# Air build output and compiled Go binaries
 app/backend/tmp/
 app/backend/build-errors.log
+/app/backend/api
+/app/backend/expiry-worker
+/app/backend/outbox-publisher
+/app/backend/notification-worker
+/app/backend/migrate
+/app/backend/schema-check
+/app/backend/seed
+/app/backend/bench-seed
+/app/backend/verify-invariants
+tests/load/results/
 
 # Dependency directories (remove the comment below to include it)
 # vendor/
