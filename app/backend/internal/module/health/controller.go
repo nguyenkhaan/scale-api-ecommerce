@@ -11,6 +11,11 @@ type DatabasePinger interface {
 	Ping(ctx context.Context) error
 }
 
+// SchemaChecker is optionally implemented by DatabasePinger to verify schema compatibility before readiness succeeds.
+type SchemaChecker interface {
+	CheckSchema(ctx context.Context) error
+}
+
 func RegisterRoutes(router *gin.RouterGroup, database DatabasePinger) *gin.RouterGroup {
 	router.GET("/health/liveness", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
@@ -24,6 +29,15 @@ func RegisterRoutes(router *gin.RouterGroup, database DatabasePinger) *gin.Route
 				"status": "service down",
 			})
 			return
+		}
+		if checker, ok := database.(SchemaChecker); ok {
+			if err := checker.CheckSchema(requestContext); err != nil {
+				c.JSON(http.StatusServiceUnavailable, gin.H{
+					"status": "service down",
+					"reason": "schema_incompatible",
+				})
+				return
+			}
 		}
 		c.JSON(http.StatusOK, gin.H{
 			"status": "service up",

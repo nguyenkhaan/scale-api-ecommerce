@@ -56,6 +56,48 @@ func TestReadinessEndpointWhenDatabaseIsUnavailable(t *testing.T) {
 	}
 }
 
+type databaseSchemaStub struct {
+	pingErr   error
+	schemaErr error
+}
+
+func (stub databaseSchemaStub) Ping(context.Context) error {
+	return stub.pingErr
+}
+
+func (stub databaseSchemaStub) CheckSchema(context.Context) error {
+	return stub.schemaErr
+}
+
+func TestReadinessEndpointWhenSchemaIsIncompatible(t *testing.T) {
+	router := newHealthRouter(databaseSchemaStub{schemaErr: errors.New("version 14 < 15")})
+
+	liveness := performRequest(router, "/api/health/liveness")
+	if liveness.Code != http.StatusOK {
+		t.Fatalf("liveness status = %d, want %d even when schema is incompatible", liveness.Code, http.StatusOK)
+	}
+
+	readiness := performRequest(router, "/api/health/ready")
+	if readiness.Code != http.StatusServiceUnavailable {
+		t.Fatalf("readiness status = %d, want %d", readiness.Code, http.StatusServiceUnavailable)
+	}
+	if body := readiness.Body.String(); body != `{"reason":"schema_incompatible","status":"service down"}` {
+		t.Errorf("body = %q, want schema_incompatible response", body)
+	}
+}
+
+func TestReadinessEndpointWhenSchemaIsCompatible(t *testing.T) {
+	router := newHealthRouter(databaseSchemaStub{})
+	readiness := performRequest(router, "/api/health/ready")
+
+	if readiness.Code != http.StatusOK {
+		t.Fatalf("readiness status = %d, want %d", readiness.Code, http.StatusOK)
+	}
+	if body := readiness.Body.String(); body != `{"status":"service up"}` {
+		t.Errorf("body = %q, want service-up response", body)
+	}
+}
+
 func newHealthRouter(database health.DatabasePinger) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()

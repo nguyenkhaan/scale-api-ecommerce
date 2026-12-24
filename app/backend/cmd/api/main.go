@@ -44,6 +44,9 @@ func run() error {
 		return err
 	}
 	defer postgresDatabase.Close()
+	if err := postgresDatabase.CheckSchema(startupContext); err != nil {
+		return fmt.Errorf("startup schema check: %w", err)
+	}
 	appCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 

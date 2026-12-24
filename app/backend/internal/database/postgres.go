@@ -15,6 +15,8 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+
+	"cloudian/cloudian-scale/internal/migration"
 )
 
 const DefaultStatementTimeout = 15 * time.Second
@@ -136,6 +138,11 @@ func (database *Database) SQL() *sql.DB {
 
 func (database *Database) Ping(ctx context.Context) error {
 	return database.pool.PingContext(ctx)
+}
+
+func (database *Database) CheckSchema(ctx context.Context) error {
+	_, err := migration.CheckAPISchema(ctx, database.pool)
+	return err
 }
 
 func (database *Database) Close() error {
