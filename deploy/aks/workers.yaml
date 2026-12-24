@@ -1,0 +1,148 @@
+# Dedicated background worker workloads per ADR-006 (expiry, outbox publisher, notification consumer).
+# Each worker caps its PostgreSQL pool at 4 connections (3 workers x 4 = 12 connections total).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: salescale-expiry-worker
+  namespace: salescale
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: salescale-expiry-worker
+  template:
+    metadata:
+      labels:
+        app: salescale-expiry-worker
+    spec:
+      initContainers:
+        - name: schema-check
+          image: REPLACE_ME_ACR.azurecr.io/salescale-backend:latest
+          command: ["schema-check"]
+          envFrom:
+            - configMapRef:
+                name: salescale-config
+            - secretRef:
+                name: salescale-secrets
+      containers:
+        - name: expiry-worker
+          image: REPLACE_ME_ACR.azurecr.io/salescale-backend:latest
+          command: ["expiry-worker"]
+          ports:
+            - containerPort: 9467
+              name: metrics
+          envFrom:
+            - configMapRef:
+                name: salescale-config
+            - secretRef:
+                name: salescale-secrets
+          env:
+            - name: DB_MAX_OPEN_CONNS
+              value: "4"
+            - name: DB_MAX_IDLE_CONNS
+              value: "1"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: salescale-outbox-publisher
+  namespace: salescale
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: salescale-outbox-publisher
+  template:
+    metadata:
+      labels:
+        app: salescale-outbox-publisher
+    spec:
+      initContainers:
+        - name: schema-check
+          image: REPLACE_ME_ACR.azurecr.io/salescale-backend:latest
+          command: ["schema-check"]
+          envFrom:
+            - configMapRef:
+                name: salescale-config
+            - secretRef:
+                name: salescale-secrets
+      containers:
+        - name: outbox-publisher
+          image: REPLACE_ME_ACR.azurecr.io/salescale-backend:latest
+          command: ["outbox-publisher"]
+          ports:
+            - containerPort: 9465
+              name: metrics
+          envFrom:
+            - configMapRef:
+                name: salescale-config
+            - secretRef:
+                name: salescale-secrets
+          env:
+            - name: DB_MAX_OPEN_CONNS
+              value: "4"
+            - name: DB_MAX_IDLE_CONNS
+              value: "1"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: salescale-notification-worker
+  namespace: salescale
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: salescale-notification-worker
+  template:
+    metadata:
+      labels:
+        app: salescale-notification-worker
+    spec:
+      initContainers:
+        - name: schema-check
+          image: REPLACE_ME_ACR.azurecr.io/salescale-backend:latest
+          command: ["schema-check"]
+          envFrom:
+            - configMapRef:
+                name: salescale-config
+            - secretRef:
+                name: salescale-secrets
+      containers:
+        - name: notification-worker
+          image: REPLACE_ME_ACR.azurecr.io/salescale-backend:latest
+          command: ["notification-worker"]
+          ports:
+            - containerPort: 9466
+              name: metrics
+          envFrom:
+            - configMapRef:
+                name: salescale-config
+            - secretRef:
+                name: salescale-secrets
+          env:
+            - name: DB_MAX_OPEN_CONNS
+              value: "4"
+            - name: DB_MAX_IDLE_CONNS
+              value: "1"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"

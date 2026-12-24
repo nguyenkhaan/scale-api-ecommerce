@@ -1,0 +1,28 @@
+# Explicit migration Job — run before rolling out a new API image (never auto-migrated by API pods).
+# Replace REPLACE_ME_ACR with your Azure Container Registry login server and image tag.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: salescale-migrate
+  namespace: salescale
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: REPLACE_ME_ACR.azurecr.io/salescale-backend:latest
+          command: ["migrate", "up"]
+          envFrom:
+            - configMapRef:
+                name: salescale-config
+            - secretRef:
+                name: salescale-secrets
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"

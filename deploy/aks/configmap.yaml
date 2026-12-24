@@ -1,0 +1,29 @@
+# Non-secret runtime configuration for SaleScale on AKS (ADR-006).
+# Total PostgreSQL connection budget with default replicas:
+#   2 API pods x 5 conns + 3 workers x 4 conns = 22 max connections (safe for Burstable B1ms/B2s Flexible Server).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: salescale-config
+  namespace: salescale
+data:
+  ENV: "production"
+  GIN_MODE: "release"
+  PORT: "4000"
+  METRICS_ADDR: "0.0.0.0:9464"
+  OUTBOX_PUBLISHER_METRICS_ADDR: "0.0.0.0:9465"
+  NOTIFICATION_WORKER_METRICS_ADDR: "0.0.0.0:9466"
+  EXPIRY_WORKER_METRICS_ADDR: "0.0.0.0:9467"
+  TRUSTED_PROXIES: "10.0.0.0/8,172.16.0.0/12"
+  DB_MAX_OPEN_CONNS: "5"
+  DB_MAX_IDLE_CONNS: "2"
+  DB_STATEMENT_TIMEOUT: "15s"
+  CHECKOUT_IDEMPOTENCY_LOCK_TIMEOUT: "2s"
+  CHECKOUT_LOCK_TIMEOUT: "3s"
+  CHECKOUT_STATEMENT_TIMEOUT: "5s"
+  SHUTDOWN_TIMEOUT: "15s"
+  API_INSTANCES: "2"
+  REDIS_URL: "redis://redis:6379/0"
+  CATALOG_CACHE_ENABLED: "true"
+  RATE_LIMIT_ENABLED: "true"
+  EXPIRY_WORKER_INTERVAL: "5s"
