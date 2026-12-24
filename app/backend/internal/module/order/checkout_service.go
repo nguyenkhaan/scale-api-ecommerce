@@ -118,6 +118,7 @@ func (s *CheckoutService) PlaceOrder(ctx context.Context, input PlaceOrderInput)
 	var recordedCode string
 	requestHash := CanonicalRequestHash(input.Request)
 	checkoutDatabase := s.database.Session(&gorm.Session{Logger: logger.Discard}).WithContext(ctx)
+	txStart := time.Now()
 	err := checkoutDatabase.Transaction(func(tx *gorm.DB) error {
 		if err := setLocalTimeout(tx, "statement_timeout", s.timeouts.StatementTimeout); err != nil {
 			return fmt.Errorf("set checkout statement timeout: %w", err)
@@ -125,13 +126,16 @@ func (s *CheckoutService) PlaceOrder(ctx context.Context, input PlaceOrderInput)
 		if err := setLocalTimeout(tx, "lock_timeout", s.timeouts.IdempotencyLockTimeout); err != nil {
 			return fmt.Errorf("set checkout idempotency lock timeout: %w", err)
 		}
+		claimStart := time.Now()
 		var id string
 		insert := tx.Raw(`INSERT INTO idempotency_records (user_id, operation, idempotency_key, request_hash)
 			VALUES (?, 'place_order', ?, ?)
 			ON CONFLICT (user_id, operation, idempotency_key) DO NOTHING
 			RETURNING id`, input.UserID, input.IdempotencyKey, requestHash[:]).Scan(&id)
+		ObserveCheckoutStageDuration(CheckoutStageIdempotencyClaim, time.Since(claimStart))
 		if insert.Error != nil {
 			if isLockNotAvailable(insert.Error) {
+				IncCheckoutLockTimeout(CheckoutStageIdempotencyClaim)
 				return ErrIdempotencyInProgress
 			}
 			return fmt.Errorf("insert checkout idempotency record: %w", insert.Error)
@@ -146,8 +150,13 @@ func (s *CheckoutService) PlaceOrder(ctx context.Context, input PlaceOrderInput)
 			return fmt.Errorf("create checkout quote savepoint: %w", err)
 		}
 
+		lockStart := time.Now()
 		quote, err := cart.LockAndQuote(tx, input.UserID, selectionFromRequest(input.Request))
+		ObserveCheckoutStageDuration(CheckoutStageLockAndQuote, time.Since(lockStart))
 		if err != nil {
+			if isLockNotAvailable(err) || isQueryCanceled(err) {
+				IncCheckoutLockTimeout(CheckoutStageLockAndQuote)
+			}
 			var lineErrors *cart.LineErrors
 			if errors.As(err, &lineErrors) {
 				body := problem.LineErrorsProblem("One or more items can no longer be purchased.", lineErrors.Lines)
@@ -184,6 +193,7 @@ func (s *CheckoutService) PlaceOrder(ctx context.Context, input PlaceOrderInput)
 			return s.persistRejection(tx, input, &result, &recordedCode, body)
 		}
 
+		persistStart := time.Now()
 		orderNumber, err := newOrderNumber(quote.Now)
 		if err != nil {
 			return err
@@ -218,33 +228,41 @@ func (s *CheckoutService) PlaceOrder(ctx context.Context, input PlaceOrderInput)
 		if err != nil {
 			return err
 		}
+		ObserveCheckoutStageDuration(CheckoutStagePersistOrder, time.Since(persistStart))
 		result = PlaceOrderResult{Status: http.StatusCreated, Body: storedBody, Outcome: OutcomeCreated}
 		return nil
 	}, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+	txElapsed := time.Since(txStart)
 	if err != nil {
 		if errors.Is(err, errIdempotencyExists) {
 			replayed, code, resolveErr := s.resolveExistingAttempt(ctx, input, requestHash)
 			if resolveErr == nil {
+				ObserveCheckoutTxDuration(OutcomeReplayed, txElapsed)
 				s.recorder.RecordCheckout(OutcomeReplayed, code)
 				return replayed, nil
 			}
 			err = resolveErr
 		}
 		if errors.Is(err, ErrIdempotencyConflict) {
+			ObserveCheckoutTxDuration(OutcomeConflict, txElapsed)
 			s.recorder.RecordCheckout(OutcomeConflict, problem.CodeIdempotencyConflict)
 			return PlaceOrderResult{}, err
 		}
 		if errors.Is(err, ErrIdempotencyInProgress) {
+			ObserveCheckoutTxDuration(OutcomeInProgress, txElapsed)
 			s.recorder.RecordCheckout(OutcomeInProgress, problem.CodeIdempotencyInProgress)
 			return PlaceOrderResult{}, err
 		}
 		if isLockNotAvailable(err) || isQueryCanceled(err) {
+			ObserveCheckoutTxDuration(OutcomeError, txElapsed)
 			s.recorder.RecordCheckout(OutcomeError, problem.CodeServiceUnavailable)
 			return PlaceOrderResult{}, fmt.Errorf("%w: %w", ErrCheckoutBusy, err)
 		}
+		ObserveCheckoutTxDuration(OutcomeError, txElapsed)
 		s.recorder.RecordCheckout(OutcomeError, "")
 		return PlaceOrderResult{}, err
 	}
+	ObserveCheckoutTxDuration(result.Outcome, txElapsed)
 	s.recorder.RecordCheckout(result.Outcome, recordedCode)
 	return result, nil
 }

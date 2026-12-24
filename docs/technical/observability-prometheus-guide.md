@@ -23,6 +23,9 @@ curl -fsS http://127.0.0.1:9090/api/v1/targets | python3 -m json.tool | head -n 
 | Hạng mục | PromQL |
 | --- | --- |
 | Độ trễ p95 checkout (`POST /api/orders`) | `histogram_quantile(0.95, sum by (le) (rate(salescale_http_request_duration_seconds_bucket{route="/api/orders"}[30s])))` |
+| Độ trễ p95 transaction checkout (theo outcome) | `histogram_quantile(0.95, sum by (le, outcome) (rate(salescale_checkout_tx_duration_seconds_bucket[30s])))` |
+| Độ trễ p95 từng chặng trong checkout (`idempotency_claim`, `lock_and_quote`, `persist_order`) | `histogram_quantile(0.95, sum by (le, stage) (rate(salescale_checkout_stage_duration_seconds_bucket[30s])))` |
+| Số lượt chạm `lock_timeout`/`statement_timeout` theo chặng | `sum by (stage) (increase(salescale_checkout_lock_timeouts_total[5m]))` |
 | Kết quả checkout theo outcome | `sum by (outcome) (rate(salescale_checkout_requests_total[30s]))` |
 | Kết nối DB đang dùng / mở | `go_sql_in_use_connections{db_name="salescale"}` và `go_sql_open_connections{db_name="salescale"}` |
 | Tốc độ chờ DB pool & tổng thời gian chờ | `rate(go_sql_wait_count_total{db_name="salescale"}[30s])` và `rate(go_sql_wait_duration_seconds_total{db_name="salescale"}[30s])` |

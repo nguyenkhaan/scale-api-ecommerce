@@ -21,6 +21,9 @@ prom_url, start_ts, end_ts, step, out_file = sys.argv[1:6]
 queries = {
     "api_checkout_p95_seconds": 'histogram_quantile(0.95, sum by (le) (rate(salescale_http_request_duration_seconds_bucket{route="/api/orders"}[30s])))',
     "api_checkout_rps": 'sum by (outcome) (rate(salescale_checkout_requests_total[30s]))',
+    "checkout_tx_p95_seconds": 'histogram_quantile(0.95, sum by (le, outcome) (rate(salescale_checkout_tx_duration_seconds_bucket[30s])))',
+    "checkout_stage_p95_seconds": 'histogram_quantile(0.95, sum by (le, stage) (rate(salescale_checkout_stage_duration_seconds_bucket[30s])))',
+    "checkout_lock_timeouts_rate": 'sum by (stage) (rate(salescale_checkout_lock_timeouts_total[30s]))',
     "db_pool_in_use": 'go_sql_in_use_connections{db_name="salescale"}',
     "db_pool_open": 'go_sql_open_connections{db_name="salescale"}',
     "db_pool_wait_rate": 'rate(go_sql_wait_count_total{db_name="salescale"}[30s])',
