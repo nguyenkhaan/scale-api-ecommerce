@@ -16,6 +16,9 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"gorm.io/gorm"
@@ -41,7 +44,10 @@ func run() error {
 		return err
 	}
 	defer postgresDatabase.Close()
-	metricsAddr, err := metrics.Start(context.Background(), applicationConfig.MetricsAddr, postgresDatabase.SQL())
+	appCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	metricsAddr, err := metrics.Start(appCtx, applicationConfig.MetricsAddr, postgresDatabase.SQL())
 	if err != nil {
 		return err
 	}
@@ -85,9 +91,16 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	catalogCache, rateLimiter, err := newScaling(postgresDatabase.ORM())
+	catalogCache, rateLimiter, redisCloser, err := newScaling(postgresDatabase.ORM())
 	if err != nil {
 		return err
+	}
+	if redisCloser != nil {
+		defer func() {
+			if closeErr := redisCloser.Close(); closeErr != nil {
+				log.Printf("close redis client: %v", closeErr)
+			}
+		}()
 	}
 	//Khoi tao dependencies
 	router := httpserver.NewRouter(httpserver.Dependencies{
@@ -110,7 +123,12 @@ func run() error {
 	if applicationConfig.Env == "dev" || applicationConfig.Env == "development" {
 		httpserver.RegisterOpenAPIDocs(router, "../../docs/technical/api/openapi.yaml")
 	}
-	return router.Run(fmt.Sprintf(":%v", applicationConfig.Port))
+	listener, err := net.Listen("tcp", fmt.Sprintf(":%v", applicationConfig.Port))
+	if err != nil {
+		return fmt.Errorf("listen on :%v: %w", applicationConfig.Port, err)
+	}
+	log.Printf("api listening on %s", listener.Addr().String())
+	return serveHTTP(appCtx, listener, router, loadShutdownTimeout())
 }
 
 // newPaymentService wires the simulator to deliver over HTTP to the real callback endpoint, so signature
