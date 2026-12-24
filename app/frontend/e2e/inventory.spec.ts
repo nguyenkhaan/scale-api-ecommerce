@@ -90,18 +90,34 @@ test('inventory and adjustment history load subsequent cursor pages', async ({ p
     const response = await page.request.post(`/api/admin/inventories/${fixture.skuID}/adjustments`, { headers: { 'X-CSRF-Token': fixture.token }, data: { delta: 1, reason: `Lô lịch sử ${index}` } })
     expect(response.status()).toBe(200)
   }
+  const initialPage = page.waitForResponse((response) =>
+    response.request().method() === 'GET' && response.url().includes('/api/admin/inventories') && !response.url().includes('cursor='),
+  )
   await page.goto('/admin/inventory')
+  expect((await initialPage).status()).toBe(200)
   await expect(page.getByRole('button', { name: 'Làm mới', exact: true })).toBeEnabled()
   const last = page.getByRole('button', { name: `Điều chỉnh ${fixture.skuCodes.at(-1)}`, exact: true })
   await expect(last).toHaveCount(0)
-  while (await last.count() === 0) {
-    await page.getByRole('button', { name: 'Tải thêm', exact: true }).click()
+  const loadMore = page.getByRole('button', { name: 'Tải thêm', exact: true })
+  for (let step = 0; step < 25 && (await last.count()) === 0; step++) {
+    await expect(loadMore).toBeVisible()
+    await expect(loadMore).toBeEnabled()
+    const nextPage = page.waitForResponse((response) =>
+      response.request().method() === 'GET' && response.url().includes('/api/admin/inventories') && response.url().includes('cursor='),
+    )
+    await loadMore.click()
+    expect((await nextPage).status()).toBe(200)
+    await expect(page.getByRole('button', { name: 'Làm mới', exact: true })).toBeEnabled()
   }
   await expect(last).toBeVisible()
   await page.getByRole('button', { name: `Lịch sử ${fixture.skuCode}`, exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('Lô lịch sử 20', { exact: true })).toBeVisible()
   await expect(dialog.getByText('Lô lịch sử 0', { exact: true })).toHaveCount(0)
+  const nextHistoryPage = page.waitForResponse((response) =>
+    response.request().method() === 'GET' && response.url().includes(`/api/admin/inventories/${fixture.skuID}/adjustments`) && response.url().includes('cursor='),
+  )
   await dialog.getByRole('button', { name: 'Tải thêm', exact: true }).click()
+  expect((await nextHistoryPage).status()).toBe(200)
   await expect(dialog.getByText('Lô lịch sử 0', { exact: true })).toBeVisible()
 })
