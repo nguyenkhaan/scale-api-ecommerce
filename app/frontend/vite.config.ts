@@ -19,6 +19,11 @@ export default defineConfig(({ mode }) => {
           target: environment.VITE_API_PROXY_TARGET || 'http://127.0.0.1:4000',
           changeOrigin: true,
         },
+        '/media': {
+          target: environment.VITE_MEDIA_PROXY_TARGET || 'http://127.0.0.1:9000',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/media/, `/${environment.VITE_MEDIA_BUCKET || 'salescale-media'}`),
+        },
       },
     },
   }
