@@ -16,9 +16,12 @@ export type RecipientInput = {
 
 export type RecipientErrors = Partial<Record<keyof RecipientInput, string>>
 
+export type CheckoutIntentStatus = 'pending' | 'unknown'
+
 export type CheckoutIntent = {
   key: string
   fingerprint: string
+  status?: CheckoutIntentStatus
 }
 
 export type CheckoutOutcome =

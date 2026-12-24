@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { authQueryKeys, useCurrentUserQuery, useLoginMutation, useLogoutMutation, useRegisterMutation } from '@/features/auth/auth.hook'
 import { getCurrentUser, isAuthApiError } from '@/features/auth/auth.service'
 import type { AuthContextValue, AuthState, User } from '@/features/auth/auth.type'
+import { clearAllCheckoutIntents } from '@/features/checkout/checkout.logic'
 import { clearPrivateQueries } from '@/lib/private-query-cache'
 import { AuthContext } from './AuthContext'
 
@@ -28,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const previousUserId = previousUserIdRef.current
     if (previousUserId !== null && previousUserId !== currentUserId) {
+      clearAllCheckoutIntents()
       void clearPrivateQueries(queryClient)
     }
     previousUserIdRef.current = currentUserId
@@ -46,10 +48,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             retry: false,
           })
           if (previousUserId !== null && previousUserId !== (nextUser?.id ?? null)) {
+            clearAllCheckoutIntents()
             await clearPrivateQueries(queryClient)
           }
         } catch {
           if (previousUserId !== null) {
+            clearAllCheckoutIntents()
             await clearPrivateQueries(queryClient)
           }
           // A failed session refresh is rendered as anonymous, matching the previous auth flow.
@@ -59,11 +63,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await clearPrivateQueries(queryClient)
         await queryClient.cancelQueries({ queryKey: authQueryKeys.currentUser })
         const result = await loginMutation.mutateAsync(credentials)
+        clearAllCheckoutIntents(undefined, result.user.id)
         await clearPrivateQueries(queryClient)
         queryClient.setQueryData(authQueryKeys.currentUser, result.user)
         return result.user
       },
       async register(credentials) {
+        clearAllCheckoutIntents()
         await clearPrivateQueries(queryClient)
         await queryClient.cancelQueries({ queryKey: authQueryKeys.currentUser })
         const result = await registerMutation.mutateAsync(credentials)
@@ -72,13 +78,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return result.user
       },
       async logout() {
+        clearAllCheckoutIntents()
         await clearPrivateQueries(queryClient)
         try {
           await logoutMutation.mutateAsync()
+          clearAllCheckoutIntents()
           await clearPrivateQueries(queryClient)
           queryClient.setQueryData(authQueryKeys.currentUser, null)
         } catch (error) {
           if (isAuthApiError(error) && error.status === 401) {
+            clearAllCheckoutIntents()
             await clearPrivateQueries(queryClient)
             queryClient.setQueryData(authQueryKeys.currentUser, null)
             return
@@ -87,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           try {
             const user = await getCurrentUser()
             if (user === null) {
+              clearAllCheckoutIntents()
               await clearPrivateQueries(queryClient)
               queryClient.setQueryData(authQueryKeys.currentUser, null)
               return

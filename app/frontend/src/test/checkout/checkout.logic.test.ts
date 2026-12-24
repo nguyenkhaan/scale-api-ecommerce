@@ -1,13 +1,20 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'bun:test'
 
 import { ApiError } from '@/lib/api-error'
+import { sha256Hex } from '@/lib/sha256'
 import type { CheckoutPreview } from '@/features/cart/cart.type'
 import {
   buildPlaceOrderRequest,
+  CHECKOUT_INTENT_STORAGE_KEY,
+  checkoutIntentStorageKey,
   classifyPlaceOrderFailure,
+  clearAllCheckoutIntents,
   clearIntent,
   intentFingerprint,
   interpretAttempt,
+  markIntentStatus,
+  readStoredIntent,
   resolveIntent,
   validateRecipient,
 } from '@/features/checkout/checkout.logic'
@@ -40,17 +47,22 @@ const preview: CheckoutPreview = {
   ],
 }
 
-function storage(initial: string | null = null) {
-  let value = initial
+function storage(initialEntries: Record<string, string> = {}) {
+  const map = new Map<string, string>(Object.entries(initialEntries))
   return {
-    getItem: (_key: string) => value,
-    setItem: (_key: string, next: string) => {
-      value = next
+    get length() {
+      return map.size
     },
-    removeItem: (_key: string) => {
-      value = null
+    key: (index: number) => Array.from(map.keys())[index] ?? null,
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, next: string) => {
+      map.set(key, next)
     },
-    read: () => value,
+    removeItem: (key: string) => {
+      map.delete(key)
+    },
+    read: (key = CHECKOUT_INTENT_STORAGE_KEY) => map.get(key) ?? null,
+    keys: () => Array.from(map.keys()),
   }
 }
 
@@ -80,12 +92,59 @@ describe('checkout logic', () => {
   })
 
   it('recovers from malformed storage and clears the persisted intent', () => {
-    const state = storage('{not-json')
+    const state = storage({ [CHECKOUT_INTENT_STORAGE_KEY]: '{not-json' })
     const intent = resolveIntent(state, buildPlaceOrderRequest(preview, { name: 'A', phone: '0901234567', address: 'A' }), () => 'key-new')
 
     expect(intent.key).toBe('key-new')
     clearIntent(state)
     expect(state.read()).toBeNull()
+  })
+
+  it('hashes checkout intent fingerprints without storing recipient PII (R07)', () => {
+    expect(sha256Hex('Nguyễn Minh Anh · 0901234567')).toBe(
+      createHash('sha256').update('Nguyễn Minh Anh · 0901234567', 'utf8').digest('hex'),
+    )
+
+    const state = storage()
+    const request = buildPlaceOrderRequest(preview, {
+      name: 'Nguyễn Minh Anh',
+      phone: '0901234567',
+      address: '12 Nguyễn Trãi, Quận 1',
+    })
+    const intent = resolveIntent(state, request, () => 'key-alice', 'user-alice')
+    const rawStored = state.read(checkoutIntentStorageKey('user-alice')) ?? ''
+
+    expect(intent.fingerprint).toMatch(/^[0-9a-f]{64}$/)
+    expect(rawStored).not.toContain('Nguyễn Minh Anh')
+    expect(rawStored).not.toContain('0901234567')
+    expect(rawStored).not.toContain('12 Nguyễn Trãi')
+  })
+
+  it('scopes intents by account, recovers uncertain attempts across reload, and clears on logout (R07)', () => {
+    const state = storage({ 'unrelated.key': 'keep-me' })
+    const request = buildPlaceOrderRequest(preview, { name: 'Alice', phone: '0901111111', address: '1 Lê Lợi' })
+
+    const aliceIntent = resolveIntent(state, request, () => 'key-alice-1', 'user-alice')
+    markIntentStatus(state, aliceIntent, 'unknown', 'user-alice')
+
+    // Bob cannot read Alice's stored intent.
+    expect(readStoredIntent(state, 'user-bob')).toBeUndefined()
+
+    // Reload while still logged in as Alice restores the exact uncertain key and status.
+    const recovered = readStoredIntent(state, 'user-alice')
+    expect(recovered).toEqual({ key: 'key-alice-1', fingerprint: aliceIntent.fingerprint, status: 'unknown' })
+
+    // Re-authenticating as Alice keeps Alice's intent while removing any other account's key.
+    resolveIntent(state, request, () => 'key-bob-1', 'user-bob')
+    clearAllCheckoutIntents(state, 'user-alice')
+    expect(readStoredIntent(state, 'user-alice')?.key).toBe('key-alice-1')
+    expect(readStoredIntent(state, 'user-bob')).toBeUndefined()
+    expect(state.read('unrelated.key')).toBe('keep-me')
+
+    // Logout removes every checkout intent key from storage while preserving unrelated keys.
+    clearAllCheckoutIntents(state)
+    expect(readStoredIntent(state, 'user-alice')).toBeUndefined()
+    expect(state.keys()).toEqual(['unrelated.key'])
   })
 
   it('validates recipient fields with the checkout copy', () => {

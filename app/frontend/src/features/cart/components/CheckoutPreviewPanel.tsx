@@ -1,5 +1,6 @@
 import { Alert, Button, PriceBlock, StatusBadge } from '@/components/common'
 import { Icon } from '@/components/common/Icon'
+import { CheckoutOutcomeView } from '@/features/checkout/components/CheckoutOutcomeView'
 import { PlaceOrderSection, type PlaceOrderState } from '@/features/checkout/components/PlaceOrderSection'
 import type { PreviewChange } from '@/features/cart/cart.logic'
 import type { CartItem, CheckoutPreview } from '@/features/cart/cart.type'
@@ -45,6 +46,16 @@ export function CheckoutPreviewPanel(props: Props) {
     return (
       <>
         {steps}
+        {props.placeOrder?.outcome && (
+          <section className="panel p-4" aria-label="Trạng thái đơn đang xử lý">
+            <CheckoutOutcomeView
+              outcome={props.placeOrder.outcome}
+              onRetry={() => void props.placeOrder?.retry()}
+              onCheck={() => void props.placeOrder?.checkResult()}
+              retryCountdown={props.placeOrder.retryCountdown}
+            />
+          </section>
+        )}
         <section className="panel summary" aria-labelledby="preview-title">
           <h2 id="preview-title" className="sr-only">Tóm tắt giỏ hàng</h2>
           {error && <Alert tone="danger">{error}</Alert>}
