@@ -17,10 +17,11 @@ export const options = {
   scenarios: { retry: { executor: 'constant-vus', vus, duration: __ENV.HOLD || '1m' } },
   thresholds: {
     replay_mismatch: ['count==0'],
-    system_error_rate: ['rate<0.01'],
-    'checkout_duration{outcome:success}': ['p(95)<500', 'p(99)<1000'],
-    'checkout_outcomes{outcome:dropped}': ['count>=0'],
-    'checkout_outcomes{outcome:success}': ['count>=0'],
+    unexpected_status: ['count==0'],
+    'system_error_rate{step:order}': ['rate<0.01'],
+    'checkout_duration{step:order,outcome:success}': ['p(95)<500', 'p(99)<1000'],
+    'checkout_outcomes{step:order,outcome:dropped}': ['count>=0'],
+    'checkout_outcomes{step:order,outcome:success}': ['count>=0'],
   },
 }
 

@@ -3,34 +3,28 @@ import { sleep } from 'k6'
 import { Counter, Rate, Trend } from 'k6/metrics'
 
 import { authHeaders } from './api.js'
+import { classify, headerValue, isReplayedResponse, problemCode } from './classify.js'
 import { BASE_URL, recipient } from './config.js'
 
-// Every POST /orders attempt, by outcome: the four kinds the test plan keeps apart, plus the in-progress replay.
+export { classify, isReplayedResponse, problemCode }
+
+// Every POST /orders attempt, by outcome and step: keeps cart/preview errors strictly apart from order placement.
 export const checkoutDuration = new Trend('checkout_duration', true)
 export const checkoutOutcomes = new Counter('checkout_outcomes')
 export const systemErrorRate = new Rate('system_error_rate')
 export const replayMismatch = new Counter('replay_mismatch')
 export const ordersPlaced = new Counter('orders_placed')
+export const ordersCreated = new Counter('orders_created')
+export const ordersReplayed = new Counter('orders_replayed')
+export const unexpectedStatus = new Counter('unexpected_status')
 
 const retryable = new Set(['timeout', 'system_error', 'rate_limited', 'in_progress'])
-
-export function classify(res) {
-  if (res.status === 201) return 'success'
-  if (res.status === 0) return 'timeout'
-  if (res.status === 429) return 'rate_limited'
-  if (res.status >= 500) return 'system_error'
-  if (res.status === 409 && problemCode(res) === 'IDEMPOTENCY_IN_PROGRESS') return 'in_progress'
-  return 'business_rejection'
-}
-
-export function problemCode(res) {
-  try { return res.json('code') } catch { return '' }
-}
 
 function record(res, outcome, step) {
   checkoutDuration.add(res.timings.duration, { outcome, step })
   checkoutOutcomes.add(1, { outcome, step })
   systemErrorRate.add(outcome === 'system_error' || outcome === 'timeout', { step })
+  if (outcome === 'unexpected_status') unexpectedStatus.add(1, { step, status: String(res.status) })
 }
 
 /** Puts the lines in the cart, previews them and returns the request body POST /orders would send, or null if rejected. */
@@ -65,10 +59,16 @@ export function placeOrder(auth, body, { firstTimeout } = {}) {
     // A reply LOAD-05 dropped on purpose is not a system error; it is what the same-key retry has to recover from.
     record(res, attempt === 0 && firstTimeout && outcome === 'timeout' ? 'dropped' : outcome, 'order')
     if (!retryable.has(outcome)) break
-    sleep(Number(res.headers['Retry-After']) || 0.5)
+    sleep(Number(headerValue(res, 'Retry-After')) || 0.5)
   }
-  if (outcome === 'success') ordersPlaced.add(1)
-  return { key, res, outcome, orderId: outcome === 'success' ? res.json('id') : null }
+  let replayed = false
+  if (outcome === 'success') {
+    replayed = isReplayedResponse(res)
+    ordersPlaced.add(1)
+    if (replayed) ordersReplayed.add(1)
+    else ordersCreated.add(1)
+  }
+  return { key, res, outcome, replayed, orderId: outcome === 'success' ? res.json('id') : null }
 }
 
 /** Cancels the order and empties the lines it used, so stock goes back and the cart never fills up (20-line cap). */

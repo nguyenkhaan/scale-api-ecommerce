@@ -13,17 +13,38 @@ export function num(value, fallback) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
 }
 
+export function durationSeconds(duration, fallbackSeconds = 30) {
+  if (!duration || typeof duration !== 'string') return fallbackSeconds
+  const match = /^(\d+)(s|m|h)$/.exec(duration.trim())
+  if (!match) return fallbackSeconds
+  const value = Number(match[1])
+  if (match[2] === 'h') return value * 3600
+  if (match[2] === 'm') return value * 60
+  return value
+}
+
 /**
- * DEC-14 at the reference load: successful checkouts p95 <= 500 ms and p99 <= 1 s, system errors under 1 %.
- * k6 only reports tagged sub-metrics that appear in thresholds, so the per-outcome ones are listed here too.
+ * DEC-14 at the reference load: successful checkouts (step:order only) p95 <= 500 ms and p99 <= 1 s,
+ * system errors under 1%, and zero unexpected HTTP statuses (401/403/404/422).
  */
 export const checkoutThresholds = {
-  'checkout_duration{outcome:success}': ['p(95)<500', 'p(99)<1000'],
-  'checkout_duration{outcome:business_rejection}': ['p(95)<5000'],
+  'checkout_duration{step:order,outcome:success}': ['p(95)<500', 'p(99)<1000'],
+  'checkout_duration{step:order,outcome:business_rejection}': ['p(95)<5000'],
+  'system_error_rate{step:order}': ['rate<0.01'],
   system_error_rate: ['rate<0.01'],
-  // Reporting only (always pass): makes k6 print the count of every outcome.
-  ...Object.fromEntries(['success', 'business_rejection', 'rate_limited', 'system_error', 'timeout', 'in_progress']
-    .map((outcome) => [`checkout_outcomes{outcome:${outcome}}`, ['count>=0']])),
+  unexpected_status: ['count==0'],
+  // Reporting only (always pass): makes k6 print the count of every order-step outcome.
+  ...Object.fromEntries(['success', 'business_rejection', 'rate_limited', 'system_error', 'timeout', 'in_progress', 'unexpected_status']
+    .map((outcome) => [`checkout_outcomes{step:order,outcome:${outcome}}`, ['count>=0']])),
+}
+
+export function steadyStateCheckoutThresholds() {
+  return {
+    ...checkoutThresholds,
+    'checkout_duration{phase:hold,step:order,outcome:success}': ['p(95)<500', 'p(99)<1000'],
+    'system_error_rate{phase:hold,step:order}': ['rate<0.01'],
+    'checkout_outcomes{phase:hold,step:order,outcome:success}': ['count>=0'],
+  }
 }
 
 /** k6 leaves p99 and the sample count out of its summary by default; DEC-14 needs both. */

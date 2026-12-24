@@ -1,28 +1,41 @@
-// LOAD-02: carts of 2–5 lines that always share one of a few hot SKUs, in random order, so many checkouts lock the
-// same inventory rows at once. Measures lock contention for multi-line carts (PERF-01; deadlocks must stay handled).
+// LOAD-02: separate warm-up and steady-state hold; carts of 2–5 lines sharing hot SKUs in random order.
+// Measures lock contention for multi-line carts (PERF-01; deadlocks/lock timeouts must stay cleanly handled).
 import { discoverCatalog, loginAll, pickDistinct } from './lib/api.js'
 import { buyAndRelease } from './lib/checkout.js'
-import { checkoutThresholds, num, summaryTrendStats } from './lib/config.js'
+import { durationSeconds, num, steadyStateCheckoutThresholds, summaryTrendStats } from './lib/config.js'
 import { benchSummary } from './lib/summary.js'
 
 const rate = num(__ENV.RATE, 20)
 const vus = num(__ENV.VUS, 150)
 const hotCount = num(__ENV.HOT_SKUS, 3)
+const warmup = __ENV.WARMUP || '30s'
+const hold = __ENV.HOLD || '2m'
 
 export const options = {
   setupTimeout: '10m',
   summaryTrendStats,
   scenarios: {
-    checkout: {
+    warmup: {
       executor: 'ramping-arrival-rate',
       startRate: Math.max(1, Math.round(rate / 4)),
       timeUnit: '1s',
+      preAllocatedVUs: Math.max(10, Math.round(vus / 2)),
+      maxVUs: vus,
+      stages: [{ duration: warmup, target: rate }],
+      tags: { phase: 'warmup' },
+    },
+    hold: {
+      executor: 'constant-arrival-rate',
+      rate,
+      timeUnit: '1s',
+      duration: hold,
+      startTime: `${durationSeconds(warmup, 30)}s`,
       preAllocatedVUs: vus,
       maxVUs: vus,
-      stages: [{ duration: __ENV.WARMUP || '30s', target: rate }, { duration: __ENV.HOLD || '2m', target: rate }],
+      tags: { phase: 'hold' },
     },
   },
-  thresholds: checkoutThresholds,
+  thresholds: steadyStateCheckoutThresholds(),
 }
 
 export function setup() {

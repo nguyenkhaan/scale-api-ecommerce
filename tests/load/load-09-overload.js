@@ -25,14 +25,17 @@ export const options = {
     overload: stage('overload', overload, seconds(phase)),
     after: stage('after', normal, 2 * seconds(phase)),
   },
-  thresholds: Object.fromEntries(['before', 'overload', 'after'].flatMap((name) => [
-    [`checkout_duration{phase:${name},outcome:success}`, ['p(95)<500']],
-    [`checkout_outcomes{phase:${name},outcome:rate_limited}`, ['count>=0']],
-    [`checkout_outcomes{phase:${name},outcome:success}`, ['count>=0']],
-    [`system_error_rate{phase:${name}}`, ['rate<0.01']],
-    // Reporting only: where the 429s land (cart and preview share the cart budget, order has the checkout budget).
-    ...['cart', 'preview', 'order'].map((step) => [`checkout_outcomes{phase:${name},step:${step},outcome:rate_limited}`, ['count>=0']]),
-  ])),
+  thresholds: {
+    unexpected_status: ['count==0'],
+    ...Object.fromEntries(['before', 'overload', 'after'].flatMap((name) => [
+      [`checkout_duration{phase:${name},step:order,outcome:success}`, ['p(95)<500']],
+      [`checkout_outcomes{phase:${name},step:order,outcome:rate_limited}`, ['count>=0']],
+      [`checkout_outcomes{phase:${name},step:order,outcome:success}`, ['count>=0']],
+      [`system_error_rate{phase:${name},step:order}`, ['rate<0.01']],
+      // Reporting only: where the 429s land (cart and preview share the cart budget, order has the checkout budget).
+      ...['cart', 'preview', 'order'].map((step) => [`checkout_outcomes{phase:${name},step:${step},outcome:rate_limited}`, ['count>=0']]),
+    ])),
+  },
 }
 
 export function setup() {

@@ -1,31 +1,35 @@
-// LOAD-04: shoppers browsing the public catalog (list, detail, flash sales) while others check out. Compared between
-// E2 (no cache) and E3 (Redis cache) to see what caching reads does to read latency, DB load and checkout latency.
+// LOAD-04: shoppers browsing the public catalog while others check out, with an explicit warm-up phase separated
+// from the steady-state hold window so cold-cache misses do not skew steady-state E2 vs E3 comparisons.
 import http from 'k6/http'
 import { Trend } from 'k6/metrics'
 
 import { discoverCatalog, loginAll, pickDistinct } from './lib/api.js'
 import { buyAndRelease, classify } from './lib/checkout.js'
-import { BASE_URL, checkoutThresholds, num, summaryTrendStats } from './lib/config.js'
+import { BASE_URL, durationSeconds, num, steadyStateCheckoutThresholds, summaryTrendStats } from './lib/config.js'
 import { benchSummary } from './lib/summary.js'
 
 const readDuration = new Trend('read_duration', true)
 const readRate = num(__ENV.READ_RATE, 100)
 const orderRate = num(__ENV.RATE, 10)
 const vus = num(__ENV.VUS, 100)
+const warmup = __ENV.WARMUP || '20s'
 const hold = __ENV.HOLD || '2m'
+const holdStart = `${durationSeconds(warmup, 20)}s`
 
 export const options = {
   setupTimeout: '10m',
   summaryTrendStats,
   scenarios: {
-    browse: { executor: 'constant-arrival-rate', rate: readRate, timeUnit: '1s', duration: hold, preAllocatedVUs: 50, maxVUs: 200, exec: 'browse' },
-    checkout: { executor: 'constant-arrival-rate', rate: orderRate, timeUnit: '1s', duration: hold, preAllocatedVUs: vus, maxVUs: vus, exec: 'checkout' },
+    browse_warmup: { executor: 'constant-arrival-rate', rate: readRate, timeUnit: '1s', duration: warmup, preAllocatedVUs: 50, maxVUs: 200, exec: 'browse', tags: { phase: 'warmup' } },
+    checkout_warmup: { executor: 'constant-arrival-rate', rate: orderRate, timeUnit: '1s', duration: warmup, preAllocatedVUs: vus, maxVUs: vus, exec: 'checkout', tags: { phase: 'warmup' } },
+    browse: { executor: 'constant-arrival-rate', rate: readRate, timeUnit: '1s', duration: hold, startTime: holdStart, preAllocatedVUs: 50, maxVUs: 200, exec: 'browse', tags: { phase: 'hold' } },
+    checkout: { executor: 'constant-arrival-rate', rate: orderRate, timeUnit: '1s', duration: hold, startTime: holdStart, preAllocatedVUs: vus, maxVUs: vus, exec: 'checkout', tags: { phase: 'hold' } },
   },
   thresholds: {
-    ...checkoutThresholds,
-    'read_duration{page:list}': ['p(95)<500'],
-    'read_duration{page:detail}': ['p(95)<500'],
-    'read_duration{page:flash}': ['p(95)<500'],
+    ...steadyStateCheckoutThresholds(),
+    'read_duration{phase:hold,page:list}': ['p(95)<500'],
+    'read_duration{phase:hold,page:detail}': ['p(95)<500'],
+    'read_duration{phase:hold,page:flash}': ['p(95)<500'],
   },
 }
 
