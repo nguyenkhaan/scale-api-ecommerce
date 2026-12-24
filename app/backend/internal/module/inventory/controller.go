@@ -5,6 +5,8 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"cloudian/cloudian-scale/internal/httpserver/problem"
 	"cloudian/cloudian-scale/internal/module/auth"
@@ -60,10 +62,17 @@ func (controller *Controller) List(context *gin.Context) {
 }
 
 func decodeInventoryListQuery(context *gin.Context) (ListInventoriesQuery, []problem.Violation) {
-	query := ListInventoriesQuery{Cursor: context.Query("cursor"), Limit: 20}
+	query := ListInventoriesQuery{
+		Cursor: context.Query("cursor"),
+		Limit:  20,
+		Query:  strings.TrimSpace(context.Query("query")),
+	}
 	var violations []problem.Violation
 	if len(query.Cursor) > 500 {
 		violations = append(violations, problem.Violation{Field: "cursor", Reason: "must be at most 500 characters"})
+	}
+	if utf8.RuneCountInString(query.Query) > 100 {
+		violations = append(violations, problem.Violation{Field: "query", Reason: "must be at most 100 characters"})
 	}
 	if rawLimit, exists := context.GetQuery("limit"); exists {
 		limit, err := strconv.Atoi(rawLimit)

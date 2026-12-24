@@ -39,6 +39,7 @@ type InventoryPageResponse struct {
 type ListInventoriesQuery struct {
 	Cursor string
 	Limit  int
+	Query  string
 }
 
 type InventoryAdjustmentResponse struct {

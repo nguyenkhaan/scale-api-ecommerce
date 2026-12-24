@@ -18,7 +18,10 @@ function StoreForm({ initial }: { initial: Store }) {
   const [form, setForm] = useState(initial)
   const client = useQueryClient()
   const mutation = useMutation({ mutationFn: adminP1.saveStore, onSuccess: (store) => { client.setQueryData(['store'], store) } })
-  const change = (key: keyof Store, value: string) => setForm((current) => ({ ...current, [key]: value }))
+  const change = (key: keyof Store, value: string) => {
+    if (mutation.isSuccess || mutation.isError) mutation.reset()
+    setForm((current) => ({ ...current, [key]: value }))
+  }
   const submit = (event: FormEvent) => { event.preventDefault(); mutation.mutate(form) }
   return <form className="panel p1-form" onSubmit={submit}>
     <div className="panel-head"><div><h2 className="panel-title">Nhận diện cửa hàng</h2><p className="p1-hint">Một cấu hình dùng chung cho cửa hàng.</p></div></div>

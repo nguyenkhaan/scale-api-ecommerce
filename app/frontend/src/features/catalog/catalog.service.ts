@@ -66,7 +66,7 @@ export async function listAdminProducts(params: AdminProductListParams): Promise
   return request(privateClient.get<ProductPage>('/admin/products', { params }))
 }
 
-export async function listInventories(params: { limit?: number; cursor?: string } = {}): Promise<InventoryPage> {
+export async function listInventories(params: { limit?: number; cursor?: string; query?: string } = {}): Promise<InventoryPage> {
   return request(privateClient.get<InventoryPage>('/admin/inventories', { params }))
 }
 

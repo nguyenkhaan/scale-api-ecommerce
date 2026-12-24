@@ -18,17 +18,17 @@ export function InventoryPage() {
   const [tab, setTab] = useState<Tab>('all')
   const [selection, setSelection] = useState<{ inventory: Inventory; mode: 'adjust' | 'history' } | null>(null)
   const [notice, setNotice] = useState('')
+  const trimmedQuery = query.trim()
   const inventories = useInfiniteQuery({
-    queryKey: ['catalog', 'inventory-pages'],
+    queryKey: ['catalog', 'inventory-pages', trimmedQuery],
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => listInventories({ limit: 20, cursor: pageParam }),
+    queryFn: ({ pageParam }) => listInventories({ limit: 20, cursor: pageParam, query: trimmedQuery || undefined }),
     getNextPageParam: (page) => page.next_cursor ?? undefined,
     retry: false,
   })
-  // shortcut: filters and totals cover loaded pages, use server filters/aggregates when inventory grows.
   const rows = inventories.data?.pages.flatMap((page) => page.items) ?? []
   const inTab = (row: Inventory, value: Tab) => value === 'all' || (value === 'held' ? row.reserved > 0 : row.available === 0)
-  const shown = rows.filter((row) => inTab(row, tab) && (row.sku_code ?? row.sku_id).toLowerCase().includes(query.trim().toLowerCase()))
+  const shown = rows.filter((row) => inTab(row, tab))
   const total = (field: 'on_hand' | 'reserved' | 'available') => rows.reduce((sum, row) => sum + row[field], 0)
   const selected = selection && (rows.find((row) => row.sku_id === selection.inventory.sku_id) ?? selection.inventory)
   const mutation = useMutation({
@@ -59,7 +59,7 @@ export function InventoryPage() {
     </section>}
     <section className="panel" aria-label="Tồn kho theo SKU">
       <div className="tabs" role="group" aria-label="Lọc trạng thái tồn kho">{tabs.map((item) => <button key={item.id} className="tab" type="button" aria-pressed={tab === item.id} onClick={() => setTab(item.id)}>{item.label}<span className="count">{rows.filter((row) => inTab(row, item.id)).length}</span></button>)}</div>
-      <div className="filters"><label className="sr-only" htmlFor="inventory-search">Tìm SKU</label><input className="input" id="inventory-search" type="search" placeholder="Tìm mã SKU trong dữ liệu đã tải" value={query} onChange={(event) => setQuery(event.target.value)} /><span className="result" role="status">Hiển thị {shown.length} / {rows.length} SKU đã tải</span><button className="btn" type="button" disabled={inventories.isFetching} onClick={() => void inventories.refetch()}>Làm mới</button></div>
+      <div className="filters"><label className="sr-only" htmlFor="inventory-search">Tìm SKU</label><input className="input" id="inventory-search" type="search" placeholder="Tìm mã SKU trên toàn kho" value={query} onChange={(event) => setQuery(event.target.value)} /><span className="result" role="status">Hiển thị {shown.length} / {rows.length} SKU đã tải</span><button className="btn" type="button" disabled={inventories.isFetching} onClick={() => void inventories.refetch()}>Làm mới</button></div>
       {inventories.isPending && <p className="p1-pad" role="status">Đang tải tồn kho…</p>}
       {inventories.isError && <InventoryError error={inventories.error} onRetry={() => void inventories.refetch()} />}
       {!inventories.isPending && !inventories.isError && shown.length === 0 && <p className="p1-pad" role="status">Không có SKU phù hợp. Thử đổi bộ lọc hoặc tải thêm dữ liệu.</p>}

@@ -131,6 +131,10 @@ func (service *Service) ListInventories(
 		Table("inventories").
 		Select("inventories.sku_id, skus.code AS sku_code, inventories.on_hand, inventories.reserved, inventories.version").
 		Joins("JOIN skus ON skus.id = inventories.sku_id")
+	if query.Query != "" {
+		escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(query.Query)
+		database = database.Where(`skus.code ILIKE ? ESCAPE '\'`, "%"+escaped+"%")
+	}
 	if query.Cursor != "" {
 		database = database.Where("(skus.code, inventories.sku_id) > (?, ?)", cursor.SKUCode, cursor.SKUID)
 	}
