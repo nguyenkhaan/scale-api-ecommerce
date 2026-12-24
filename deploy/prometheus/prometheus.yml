@@ -1,0 +1,32 @@
+# Internal Prometheus scrape configuration for SaleScale lab/demo Compose runs.
+# All targets are scraped over the private Compose network; /metrics is never exposed through NGINX.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: salescale-api
+    static_configs:
+      - targets:
+          - api1:9464
+          - api2:9464
+
+  - job_name: salescale-expiry-worker
+    static_configs:
+      - targets:
+          - bench-worker:9467
+
+  - job_name: salescale-outbox-publisher
+    static_configs:
+      - targets:
+          - outbox-publisher:9465
+
+  - job_name: salescale-notification-worker
+    static_configs:
+      - targets:
+          - notification-worker:9466
+
+  - job_name: salescale-rabbitmq
+    static_configs:
+      - targets:
+          - bench-rabbitmq:15692
