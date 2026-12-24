@@ -20,6 +20,13 @@ export function loginAll(count) {
   return sessions
 }
 
+export function loginAdmin() {
+  const email = __ENV.ADMIN_EMAIL || 'bench-admin@bench.local'
+  const res = http.post(`${BASE_URL}/api/auth/login`, JSON.stringify({ email, password: PASSWORD }), { headers: json, tags: { name: 'login_admin' } })
+  if (res.status !== 200) throw new Error(`admin login failed (${email}): ${res.status} ${res.body}`)
+  return { session: res.cookies.salescale_session[0].value, csrf: res.json('csrf_token') }
+}
+
 export function authHeaders(auth, extra = {}) {
   return { ...json, Cookie: `salescale_session=${auth.session}; salescale_csrf=${auth.csrf}`, 'X-CSRF-Token': auth.csrf, ...extra }
 }
