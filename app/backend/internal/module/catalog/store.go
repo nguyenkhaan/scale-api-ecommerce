@@ -55,9 +55,11 @@ func RegisterStoreRoutes(api *gin.RouterGroup, service *Service, session, admin 
 			return
 		}
 		if settings.LogoURL != "" {
-			parsed, err := url.Parse(settings.LogoURL)
-			if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || len(settings.LogoURL) > 2048 {
-				problem.AbortValidation(c, []problem.Violation{{Field: "logo_url", Reason: "must be an HTTP or HTTPS URL"}})
+			parsed, err := url.ParseRequestURI(settings.LogoURL)
+			httpURL := err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
+			rootRelative := err == nil && parsed.Scheme == "" && strings.HasPrefix(settings.LogoURL, "/") && !strings.HasPrefix(settings.LogoURL, "//") && parsed.Host == ""
+			if (!httpURL && !rootRelative) || len(settings.LogoURL) > 2048 {
+				problem.AbortValidation(c, []problem.Violation{{Field: "logo_url", Reason: "must be an HTTP/HTTPS URL or a root-relative path"}})
 				return
 			}
 		}

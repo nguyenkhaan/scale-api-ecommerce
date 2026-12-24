@@ -10,6 +10,7 @@ import (
 	"cloudian/cloudian-scale/internal/module/flashsale"
 	"cloudian/cloudian-scale/internal/module/health"
 	"cloudian/cloudian-scale/internal/module/inventory"
+	"cloudian/cloudian-scale/internal/module/media"
 	notificationmodule "cloudian/cloudian-scale/internal/module/notification"
 	"cloudian/cloudian-scale/internal/module/order"
 	"cloudian/cloudian-scale/internal/module/payment"
@@ -29,6 +30,8 @@ type Dependencies struct {
 	CheckoutService     *order.CheckoutService
 	PaymentService      *payment.Service
 	NotificationService *notificationmodule.Service
+	MediaStore          media.ObjectStore
+	MediaPublicBaseURL  string
 	SecureCookies       bool
 	// Optional (Phase 07): nil disables. The limiter runs before any handler so a rejection holds nothing;
 	// the cache only serves the public catalog routes it knows.
@@ -101,6 +104,7 @@ func NewRouter(dependencies Dependencies) *gin.Engine {
 	if dependencies.NotificationService != nil {
 		notificationmodule.RegisterRoutes(api, notificationmodule.NewController(dependencies.NotificationService), requireSession)
 	}
+	media.RegisterRoutes(api, media.NewController(dependencies.MediaStore, dependencies.MediaPublicBaseURL), requireSession, requireAdmin)
 	//Thuc hien RegisterRoute o day
 	return router
 }

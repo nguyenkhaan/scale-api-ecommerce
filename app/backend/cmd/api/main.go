@@ -10,6 +10,7 @@ import (
 	"cloudian/cloudian-scale/internal/module/catalog"
 	"cloudian/cloudian-scale/internal/module/flashsale"
 	"cloudian/cloudian-scale/internal/module/inventory"
+	"cloudian/cloudian-scale/internal/module/media"
 	notificationmodule "cloudian/cloudian-scale/internal/module/notification"
 	"cloudian/cloudian-scale/internal/module/order"
 	"cloudian/cloudian-scale/internal/module/payment"
@@ -105,6 +106,8 @@ func run() error {
 			}
 		}()
 	}
+	mediaCfg := media.LoadS3ConfigFromEnv()
+	mediaStore := media.NewS3Store(mediaCfg)
 	//Khoi tao dependencies
 	router := httpserver.NewRouter(httpserver.Dependencies{
 		Database:            postgresDatabase,
@@ -117,6 +120,8 @@ func run() error {
 		CheckoutService:     checkoutService,
 		PaymentService:      paymentService,
 		NotificationService: notificationService,
+		MediaStore:          mediaStore,
+		MediaPublicBaseURL:  mediaCfg.PublicBaseURL,
 		SecureCookies:       !config.IsLocalEnvironment(applicationConfig.Env),
 		RateLimiter:         rateLimiter,
 		CatalogCache:        catalogCache,
