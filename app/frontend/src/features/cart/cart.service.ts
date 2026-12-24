@@ -46,8 +46,8 @@ export function isCartApiError(error: unknown): error is CartApiError {
   return error instanceof CartApiError
 }
 
-export async function getCart(): Promise<Cart> {
-  return request(privateClient.get<Cart>('/cart'))
+export async function getCart(signal?: AbortSignal): Promise<Cart> {
+  return request(privateClient.get<Cart>('/cart', { signal }))
 }
 
 export async function upsertCartItem(skuId: string, data: UpsertCartItemRequest): Promise<Cart> {

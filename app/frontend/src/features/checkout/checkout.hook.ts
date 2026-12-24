@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 
+import { orderQueryKeys } from '@/features/bill/bill.hook'
 import { cartQueryKeys } from '@/features/cart/cart.hook'
 import type { CheckoutPreview } from '@/features/cart/cart.type'
 import type { LineError } from '@/lib/api-error'
@@ -60,8 +61,8 @@ export function usePlaceOrder({ preview, acknowledged, onPriceChanged, onCartCha
       setRetryCountdown(next.kind === 'overload' ? next.retryAfterSeconds : null)
       if (next.kind === 'created') {
         clearIntent(storage())
-        await queryClient.invalidateQueries({ queryKey: cartQueryKeys.current })
-        await queryClient.invalidateQueries({ queryKey: ['orders'] })
+        await queryClient.invalidateQueries({ queryKey: cartQueryKeys.all })
+        await queryClient.invalidateQueries({ queryKey: orderQueryKeys.all })
         navigate(`/orders/${next.order.id}`)
       } else if (next.kind === 'rejected') {
         clearIntent(storage())

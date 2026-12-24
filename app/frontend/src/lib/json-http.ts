@@ -14,6 +14,7 @@ export type RequestSpec = {
   body?: unknown
   headers?: Record<string, string>
   timeoutMs?: number
+  signal?: AbortSignal
 }
 
 /** Cookie-session JSON transport: CSRF header on every non-GET, ApiError on non-2xx. */
@@ -28,6 +29,12 @@ export function createJsonHttp(options: JsonHttpOptions) {
     if (spec.method !== 'GET') headers['X-CSRF-Token'] = readCookie(csrfCookieName) ?? ''
     const controller = spec.timeoutMs === undefined ? undefined : new AbortController()
     const timeout = controller === undefined ? undefined : setTimeout(() => controller.abort(), spec.timeoutMs)
+    const onExternalAbort = () => controller?.abort()
+    if (controller !== undefined && spec.signal !== undefined) {
+      if (spec.signal.aborted) controller.abort()
+      else spec.signal.addEventListener('abort', onExternalAbort, { once: true })
+    }
+    const signal = controller?.signal ?? spec.signal
     let response: Response
     try {
       response = await fetcher(`${baseURL}${path}`, {
@@ -35,12 +42,13 @@ export function createJsonHttp(options: JsonHttpOptions) {
         credentials: 'include',
         headers,
         body: spec.body === undefined ? undefined : JSON.stringify(spec.body),
-        signal: controller?.signal,
+        signal,
       })
     } catch {
       throw networkError()
     } finally {
       if (timeout !== undefined) clearTimeout(timeout)
+      spec.signal?.removeEventListener('abort', onExternalAbort)
     }
     if (!response.ok) throw await errorFromResponse(response)
     return response

@@ -19,7 +19,7 @@ export function createBillClient(options: JsonHttpOptions) {
 
   return {
     listOrders: (params?: OrderListParams) => http.json<OrderPage>(`/orders${buildOrderListQuery(params)}`, { method: 'GET' }),
-    getOrder: (orderId: string) => http.json<Order>(orderPath(orderId), { method: 'GET' }),
+    getOrder: (orderId: string, signal?: AbortSignal) => http.json<Order>(orderPath(orderId), { method: 'GET', signal }),
     /** Repeated cancel returns 200 with the order; 409 STATE_TRANSITION_CONFLICT means the order already left pending_payment. */
     cancelOrder: (orderId: string) => http.json<Order>(`${orderPath(orderId)}/cancel`, { method: 'POST' }),
   }

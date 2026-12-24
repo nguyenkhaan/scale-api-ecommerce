@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { describeLoadError } from './load-error'
 
 type Page<T> = { items: T[]; next_cursor: string | null }
@@ -13,19 +13,36 @@ export function usePagedList<T>(fetchPage: (cursor?: string) => Promise<Page<T>>
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const requestIdRef = useRef(0)
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      requestIdRef.current += 1
+    }
+  }, [])
 
   const fetchInto = useCallback(
-    (cursor?: string) =>
-      fetchPage(cursor)
+    (cursor?: string) => {
+      const requestId = ++requestIdRef.current
+      return fetchPage(cursor)
         .then((page) => {
+          if (!mountedRef.current || requestId !== requestIdRef.current) return
           setItems((prev) => (cursor === undefined ? page.items : [...prev, ...page.items]))
           setNextCursor(page.next_cursor ?? null)
         })
-        .catch((err: unknown) => setError(describeLoadError(err, what)))
+        .catch((err: unknown) => {
+          if (!mountedRef.current || requestId !== requestIdRef.current) return
+          setError(describeLoadError(err, what))
+        })
         .finally(() => {
+          if (!mountedRef.current || requestId !== requestIdRef.current) return
           setLoading(false)
           setLoadingMore(false)
-        }),
+        })
+    },
     [fetchPage, what],
   )
 

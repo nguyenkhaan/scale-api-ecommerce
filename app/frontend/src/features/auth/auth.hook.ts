@@ -45,6 +45,15 @@ export function useAuth(): AuthContextValue {
   return value
 }
 
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext)
+}
+
+export function useOptionalUserId(): string | null {
+  const auth = useContext(AuthContext)
+  return auth?.state.status === 'authenticated' ? auth.state.user.id : null
+}
+
 export const roleLabels: Record<Role, string> = {
   customer: 'Khách hàng',
   admin: 'Quản trị viên',

@@ -1,20 +1,27 @@
 import { useCallback, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useOptionalAuth, useOptionalUserId } from '@/features/auth/auth.hook'
+import { isCurrentUser } from '@/lib/private-query-cache'
+
 import { addToCart, describeAddResult, describeCartFailure, detectPreviewChanges, lineErrorMessage, selectionSignature, type AddToCartInput, type PreviewChange } from './cart.logic'
 import { getCart, previewCheckout, removeCartItem, upsertCartItem } from './cart.service'
 import type { Cart, CartItem, CheckoutPreview, LineError, UpsertCartItemRequest } from './cart.type'
 
 export const cartQueryKeys = {
-  current: ['cart'] as const,
+  all: ['cart'] as const,
+  current: (userId?: string | null) => (userId ? (['cart', userId] as const) : (['cart'] as const)),
 }
 
 export function useCartQuery(enabled = true) {
+  const auth = useOptionalAuth()
+  const userId = auth?.state.status === 'authenticated' ? auth.state.user.id : null
+  const canFetch = enabled && (auth === null || auth.state.status === 'authenticated')
   return useQuery({
-    queryKey: cartQueryKeys.current,
-    queryFn: getCart,
+    queryKey: cartQueryKeys.current(userId),
+    queryFn: ({ signal }) => getCart(signal),
     retry: false,
-    enabled,
+    enabled: canFetch,
   })
 }
 
@@ -47,6 +54,7 @@ export type CartActionNoticeState = {
 
 export function useAddToCart() {
   const queryClient = useQueryClient()
+  const userId = useOptionalUserId()
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [notice, setNotice] = useState<CartActionNoticeState | null>(null)
 
@@ -56,7 +64,9 @@ export function useAddToCart() {
       setNotice(null)
       try {
         const result = await addToCart({ getCart, upsertCartItem }, input)
-        queryClient.setQueryData(cartQueryKeys.current, result.cart)
+        if (isCurrentUser(queryClient, userId)) {
+          queryClient.setQueryData(cartQueryKeys.current(userId), result.cart)
+        }
         setNotice({ kind: 'success', text: describeAddResult(result, productName) })
         return true
       } catch (error) {
@@ -71,7 +81,7 @@ export function useAddToCart() {
         setBusyKey(null)
       }
     },
-    [queryClient],
+    [queryClient, userId],
   )
 
   return { busyKey, notice, add }
@@ -82,6 +92,7 @@ export type LineProblem = { message: string; code?: string }
 
 export function useCart() {
   const queryClient = useQueryClient()
+  const userId = useOptionalUserId()
   const cartQuery = useCartQuery()
   const upsertMutation = useUpsertCartItemMutation()
   const removeMutation = useRemoveCartItemMutation()
@@ -98,9 +109,11 @@ export function useCart() {
 
   const setCart = useCallback(
     (cart: Cart) => {
-      queryClient.setQueryData(cartQueryKeys.current, cart)
+      if (isCurrentUser(queryClient, userId)) {
+        queryClient.setQueryData(cartQueryKeys.current(userId), cart)
+      }
     },
-    [queryClient],
+    [queryClient, userId],
   )
 
   const fail = useCallback(
