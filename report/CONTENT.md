@@ -62,9 +62,8 @@ SaleScale · Đồ án 1 (SE121)
 │
 ├── Tài liệu tham khảo
 └── Phụ lục
-    ├── A. Phân công công việc
-    ├── B. Truy vết yêu cầu, bất biến và kiểm thử
-    └── C. Hướng dẫn cài đặt và giao diện demo
+    ├── A. Truy vết yêu cầu, bất biến và kiểm thử
+    └── B. Hướng dẫn cài đặt và giao diện demo
 ```
 
 ## Cách triển khai nội dung
