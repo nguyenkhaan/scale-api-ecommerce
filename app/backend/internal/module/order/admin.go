@@ -72,7 +72,7 @@ func (q *OrderQueries) listAdmin(c *gin.Context) {
 			query = query.Where("o.created_at "+f.op+" ?", t)
 		}
 	}
-	var rows []struct {
+	rows := []struct {
 		ID          string    `json:"id"`
 		OrderNumber string    `json:"order_number"`
 		Status      string    `json:"status"`
@@ -80,7 +80,7 @@ func (q *OrderQueries) listAdmin(c *gin.Context) {
 		Currency    string    `json:"currency"`
 		CreatedAt   time.Time `json:"created_at"`
 		ExpiresAt   time.Time `json:"expires_at"`
-	}
+	}{}
 	if err := query.Order("o.created_at DESC, o.id DESC").Limit(limit + 1).Offset(offset).Scan(&rows).Error; err != nil {
 		problem.AbortInternal(c, err)
 		return
@@ -152,7 +152,7 @@ func (q *OrderQueries) listReconciliations(c *gin.Context) {
 		}
 		query = query.Where("r.order_id = ?", id)
 	}
-	var rows []map[string]any
+	rows := make([]map[string]any, 0)
 	if err := query.Order("r.created_at DESC, r.id DESC").Limit(limit + 1).Offset(offset).Scan(&rows).Error; err != nil {
 		problem.AbortInternal(c, err)
 		return

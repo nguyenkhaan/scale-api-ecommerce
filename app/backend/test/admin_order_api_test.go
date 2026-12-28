@@ -35,8 +35,16 @@ func TestAdminOrdersAndReconciliationsRequireAdmin(t *testing.T) {
 	}
 	admin := newCatalogAdminClient(t, router, db)
 	for _, path := range []string{"/api/admin/orders", "/api/admin/payment-reconciliations"} {
-		if response := admin.send(t, http.MethodGet, path, nil); response.Code != http.StatusOK {
+		response := admin.send(t, http.MethodGet, path, nil)
+		if response.Code != http.StatusOK {
 			t.Fatalf("admin %s: %d %s", path, response.Code, response.Body.String())
+		}
+		page := decodeJSON[struct {
+			Items   []any `json:"items"`
+			HasMore bool  `json:"has_more"`
+		}](t, response)
+		if page.Items == nil || len(page.Items) != 0 || page.HasMore {
+			t.Errorf("empty admin page %s: %s, want items: [] and has_more: false", path, response.Body.String())
 		}
 	}
 	customer := cartNewCustomer(t, router, db, "order-admin-customer")
