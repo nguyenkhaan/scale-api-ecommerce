@@ -1,35 +1,264 @@
 \chapter{Hiện thực hệ thống}
 \label{chap:checkout}
 
+Chương này mô tả cách SaleScale hiện thực các cơ chế đã thiết kế ở Chương~\ref{chap:system-design}, tập trung vào luồng đặt đơn. Phần cuối chương trình bày cách kiểm thử và cách đóng gói hệ thống.
+
 \section{Từ giỏ hàng đến bước xem trước đơn}
 \label{sec:checkout-preview}
-\placeholder
+
+Khách thêm hàng vào giỏ, chọn các dòng muốn mua rồi bấm xem trước. Mỗi dòng giỏ có một số phiên bản, tăng lên mỗi khi dòng đó bị sửa. Yêu cầu xem trước gửi kèm mã dòng và số phiên bản mà giao diện đang hiển thị.
+
+Bước xem trước chạy trong một giao dịch chỉ đọc ở mức cô lập \textit{Repeatable Read}. Mọi dòng được tính trên cùng một ảnh dữ liệu và cùng một mốc giờ lấy từ cơ sở dữ liệu. Bước này không giữ hàng và không khóa dòng nào, nên không ảnh hưởng tới người mua khác.
+
+Máy chủ tính lại giá của từng dòng, kiểm tra tồn khả dụng, chương trình flash sale, số suất và giới hạn mua. Nếu có dòng không đạt, yêu cầu bị từ chối kèm mã lỗi cho từng dòng, như ở Bảng~\ref{tab:checkout-line-errors}. Giao diện dùng các mã này để chỉ rõ dòng nào cần sửa.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các mã lỗi theo dòng khi xem trước và đặt đơn}
+  \label{tab:checkout-line-errors}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.36\linewidth}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã lỗi} & \textbf{Ý nghĩa} \\
+    \hline
+    \texttt{ITEM\_UNAVAILABLE} & SKU hoặc sản phẩm đã ngừng bán \\
+    \hline
+    \texttt{INSUFFICIENT\_STOCK} & Tồn khả dụng không đủ \\
+    \hline
+    \texttt{SALE\_NOT\_ACTIVE} & Chương trình flash sale chưa bắt đầu hoặc đã kết thúc \\
+    \hline
+    \texttt{SALE\_QUOTA\_EXCEEDED} & Hết suất ưu đãi \\
+    \hline
+    \texttt{PURCHASE\_LIMIT\_EXCEEDED} & Vượt giới hạn mua của khách \\
+    \hline
+    \texttt{PRICE\_CHANGED} & Giá đã thay đổi so với lúc khách xem \\
+    \hline
+    \texttt{CART\_ITEM\_CHANGED} & Dòng giỏ đã bị sửa sau lần xem trước \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Kết quả xem trước gồm giá từng dòng và tổng tiền. Khi đặt đơn, giao diện gửi lại đúng các con số này. Máy chủ so chúng với giá tính lại trong giao dịch đặt đơn, và từ chối với mã \texttt{PRICE\_CHANGED} nếu có khác biệt. Nhờ vậy, khách không bao giờ bị tính một mức giá mà họ chưa nhìn thấy.
 
 \section{Đặt đơn nhiều SKU trong một giao dịch}
 \label{sec:checkout-transaction}
-\placeholder
+
+Yêu cầu đặt đơn được xử lý trong một giao dịch duy nhất ở mức \textit{Read Committed}. Hình~\ref{fig:checkout-transaction} tóm tắt các bước trong giao dịch.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, align=center, font=\small, text width=100mm, minimum height=8mm},
+      side/.style={draw, align=center, font=\small, text width=30mm, minimum height=8mm},
+      arrow/.style={-{Stealth[length=2mm]}},
+      lbl/.style={font=\scriptsize}
+    ]
+    \node[box] (s1) at (-2.3,0) {1. Ghi khóa đặt đơn (chờ tối đa 2 giây)};
+    \node[box] (s2) at (-2.3,-1.3) {2. Đặt điểm lưu (savepoint)};
+    \node[box] (s3) at (-2.3,-2.6) {3. Khóa dữ liệu theo thứ tự cố định (chờ tối đa 3 giây)};
+    \node[box] (s4) at (-2.3,-3.9) {4. Tính lại giá, kiểm tra tồn, suất và giới hạn mua};
+    \node[box] (s5) at (-2.3,-5.2) {5. Tạo đơn, dòng đơn, lượt giữ hàng và sự kiện outbox};
+    \node[box] (s6) at (-2.3,-6.5) {6. Lưu phản hồi 201 vào bản ghi khóa, xác nhận giao dịch};
+    \node[side] (rej) at (6.0,-3.9) {Quay về điểm lưu,\\lưu phản hồi 409,\\xác nhận giao dịch};
+    \draw[arrow] (s1) -- (s2);
+    \draw[arrow] (s2) -- (s3);
+    \draw[arrow] (s3) -- (s4);
+    \draw[arrow] (s4) -- node[lbl, right] {đủ mọi dòng} (s5);
+    \draw[arrow] (s5) -- (s6);
+    \draw[arrow] (s4) -- node[lbl, above] {có dòng lỗi} (rej);
+  \end{tikzpicture}
+  \caption{Các bước trong giao dịch đặt đơn}
+  \label{fig:checkout-transaction}
+\end{figure}
+
+Bước khóa là phần quan trọng nhất. Giao dịch khóa các dòng dữ liệu dùng chung theo đúng một thứ tự cho mọi đơn:
+\begin{enumerate}
+  \item các dòng giỏ được chọn, theo mã dòng tăng dần;
+  \item tồn kho của các SKU, theo mã SKU tăng dần;
+  \item suất ưu đãi của các SKU flash sale, theo mã tăng dần;
+  \item bộ đếm lượt mua của khách với từng SKU flash sale, theo mã tăng dần.
+\end{enumerate}
+Các đường kết thúc đơn ở Mục~\ref{sec:checkout-payment} cũng khóa theo cùng thứ tự này. Vì vậy, hai giao dịch không thể giữ tài nguyên mà bên kia đang chờ. Với ví dụ áo và giày ở Chương~\ref{chap:overview}, cả hai khách đều khóa tồn kho của SKU có mã nhỏ hơn trước. Khách đến sau chỉ phải chờ, rồi nhận kết quả hết hàng khi khách đầu tiên giữ xong.
+
+Sau khi có khóa, máy chủ tính lại toàn bộ đơn. Nếu mọi dòng hợp lệ, giao dịch tạo đơn ở trạng thái chờ thanh toán với hạn 5 phút. Mỗi dòng đơn lưu bản chụp tên, thuộc tính và đơn giá của SKU, kèm một lượt giữ hàng. Ba bộ đếm tồn đang giữ, suất đang giữ và lượt mua của khách được cộng thêm. Một sự kiện thông báo được ghi vào bảng outbox trong cùng giao dịch.
+
+Nếu có dù chỉ một dòng lỗi, giao dịch quay về điểm lưu đặt ở bước 2. Mọi khóa và thay đổi sau điểm lưu bị hủy, nên không còn phần hàng nào bị giữ dở. Phản hồi 409 kèm lỗi từng dòng vẫn được lưu vào bản ghi khóa đặt đơn rồi mới xác nhận giao dịch. Cách này giúp yêu cầu gửi lại nhận đúng kết quả từ chối cũ, như trình bày ở Mục~\ref{sec:checkout-retry}.
+
+Giao dịch có hai giới hạn thời gian. Chờ khóa tối đa 3 giây, và mỗi câu lệnh chạy tối đa 5 giây. Khi vượt giới hạn, toàn bộ giao dịch bị hủy và máy khách nhận mã 503 để thử lại sau. Nhờ vậy, khi nhiều người tranh cùng một SKU, yêu cầu không chiếm kết nối cơ sở dữ liệu quá lâu.
 
 \section{Chống tạo đơn trùng}
 \label{sec:checkout-retry}
-\placeholder
+
+Mỗi lần bấm đặt hàng, giao diện sinh một khóa đặt đơn và gửi trong header \texttt{Idempotency-Key}. Khóa dài từ 8 đến 255 ký tự. Nếu mất phản hồi, giao diện gửi lại đúng khóa đó cùng nội dung cũ.
+
+Bảng \texttt{idempotency\_records} có ràng buộc duy nhất theo tài khoản và khóa. Ngoài khóa, bảng lưu mã băm của nội dung yêu cầu và phản hồi đã trả. Bản ghi khóa được ghi ở bước đầu tiên của giao dịch đặt đơn. Vì vậy, nếu giao dịch thất bại do lỗi hạ tầng, bản ghi khóa cũng bị hủy theo và khách có thể gửi lại. Bảng~\ref{tab:checkout-idempotency} tóm tắt cách máy chủ xử lý từng tình huống.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Cách xử lý yêu cầu đặt đơn theo khóa đặt đơn}
+  \label{tab:checkout-idempotency}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.34\linewidth}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{0.2\linewidth}|}
+    \hline
+    \textbf{Tình huống} & \textbf{Cách xử lý} & \textbf{Mã HTTP} \\
+    \hline
+    Khóa mới & Xử lý bình thường, lưu phản hồi & 201 hoặc 409 \\
+    \hline
+    Khóa đã có, cùng nội dung & Trả lại phản hồi đã lưu, kèm header \texttt{Idempotency-Replayed: true} & Như lần đầu \\
+    \hline
+    Khóa đã có, khác nội dung & Từ chối, mã \texttt{IDEMPOTENCY\_CONFLICT} & 409 \\
+    \hline
+    Yêu cầu đầu chưa xong sau 2 giây chờ & Báo đang xử lý, mã \texttt{IDEMPOTENCY\_IN\_PROGRESS} & 409 \\
+    \hline
+    Lần đầu thất bại do lỗi hạ tầng & Không lưu khóa, khách được gửi lại & 503 hoặc 500 \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Một lần từ chối cũng được lưu như một kết quả. Ví dụ, nếu lần đầu bị từ chối vì hết hàng, lần gửi lại vẫn nhận đúng kết quả đó dù kho vừa có hàng trở lại. Muốn mua lại, khách phải tạo một ý định đặt hàng mới với khóa mới.
+
+Khi mất phản hồi mà không còn nội dung yêu cầu cũ, giao diện có thể tra kết quả qua \texttt{GET /api/idempotency/orders/\{key\}}. Endpoint này chỉ trả kết quả cho đúng chủ tài khoản đã tạo khóa.
 
 \section{Thanh toán mô phỏng, hủy đơn và hết hạn}
 \label{sec:checkout-payment}
-\placeholder
+
+Đơn chờ thanh toán có thể kết thúc theo bốn đường: thanh toán thành công, thanh toán thất bại, khách hủy hoặc hết hạn. Cả bốn đường gọi chung một hàm kết thúc đơn và chạy trong giao dịch của bên gọi. Hàm này thực hiện các bước sau:
+\begin{enumerate}
+  \item Khóa dòng đơn. Nếu đơn không còn chờ thanh toán thì trả về trạng thái hiện tại và không làm gì thêm.
+  \item Khóa tồn kho, suất ưu đãi và lượt mua của khách theo cùng thứ tự với giao dịch đặt đơn.
+  \item Kiểm tra lại hạn thanh toán theo giờ cơ sở dữ liệu, sau khi đã có đủ khóa. Đơn đã quá hạn chỉ có thể chuyển sang hết hạn, dù yêu cầu là xác nhận hay hủy.
+  \item Kết thúc các lượt giữ hàng, cập nhật trạng thái đơn và ghi sự kiện outbox trong cùng giao dịch.
+\end{enumerate}
+
+Thanh toán dùng một bộ mô phỏng thay cho cổng thanh toán thật. Khách mở phiên thanh toán cho đơn. Bộ mô phỏng gửi kết quả về \texttt{/api/payment-callbacks/simulator}, ký bằng HMAC-SHA256 trên nội dung gốc của yêu cầu. Máy chủ kiểm tra chữ ký trước mọi thao tác khác và từ chối nếu thời điểm ký lệch quá 300 giây.
+
+Mỗi sự kiện thanh toán có một mã riêng. Sự kiện gửi lặp với cùng nội dung được bỏ qua. Sự kiện trùng mã nhưng khác nội dung bị coi là mâu thuẫn và tạo một ca đối soát. Bảng~\ref{tab:checkout-races} tóm tắt cách hệ thống xử lý các tình huống tranh chấp.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Xử lý các tình huống tranh chấp khi kết thúc đơn}
+  \label{tab:checkout-races}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.38\linewidth}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Tình huống} & \textbf{Kết quả} \\
+    \hline
+    Thanh toán thành công và khách hủy cùng lúc & Đường nào khóa được đơn trước thì thắng. Đường còn lại thấy đơn đã kết thúc. \\
+    \hline
+    Thanh toán thành công đến khi đơn vừa quá hạn & Đơn chuyển sang hết hạn, hàng không được bán. \\
+    \hline
+    Thanh toán thành công đến sau khi đơn đã hủy hoặc hết hạn & Đơn không sống lại. Hệ thống tạo một ca đối soát để quản trị viên xem xét. \\
+    \hline
+    Thanh toán thất bại đến sau khi đơn đã xác nhận & Đơn giữ nguyên trạng thái đã xác nhận. \\
+    \hline
+    Sự kiện thanh toán bị gửi lặp & Bỏ qua, không thay đổi đơn. \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Đơn quá hạn được xử lý bởi tiến trình hết hạn đơn. Mặc định, tiến trình quét mỗi 2 giây và xử lý tối đa 100 đơn mỗi lượt. Môi trường đo dùng chu kỳ 5 giây. Mỗi đơn được khóa bằng \texttt{FOR UPDATE SKIP LOCKED} và xử lý trong một giao dịch riêng. Nhờ vậy, nhiều tiến trình có thể chạy song song, và một đơn lỗi không chặn các đơn phía sau.
 
 \section{Gửi thông báo qua outbox và RabbitMQ}
 \label{sec:checkout-notifications}
-\placeholder
+
+Mỗi khi đơn được tạo hoặc đổi trạng thái, giao dịch tương ứng ghi thêm một sự kiện vào bảng \texttt{outbox\_events}. Việc gửi thông báo sau đó do hai tiến trình nền đảm nhận, theo mẫu đã trình bày ở Mục~\ref{sec:foundations-outbox}.
+
+Tiến trình gửi sự kiện nhận tối đa 50 sự kiện mỗi lần bằng \texttt{FOR UPDATE SKIP LOCKED}, và giữ quyền xử lý chúng trong 2 phút. Sự kiện được đẩy lên RabbitMQ ở chế độ xác nhận của publisher. Chỉ khi RabbitMQ xác nhận đã nhận, sự kiện mới được đánh dấu đã gửi. Nếu gửi lỗi, sự kiện được hẹn gửi lại với thời gian chờ tăng dần, tối đa 60 giây.
+
+Tiến trình thông báo nhận sự kiện từ hàng đợi và ghi vào hộp thông báo của khách. Bảng \texttt{notifications} có ràng buộc duy nhất theo mã sự kiện, nên sự kiện nhận lặp không tạo thông báo trùng. Khi ghi lỗi, sự kiện được chuyển qua các hàng đợi thử lại sau 1, 5 và 30 giây. Sau 3 lần thử lại vẫn lỗi, sự kiện đi vào hàng đợi lỗi để xem xét riêng.
+
+Nhóm đã kiểm tra cơ chế này trên bản triển khai đầy đủ bằng Docker Compose. Trong lúc RabbitMQ bị dừng, khách vẫn đặt đơn thành công và sự kiện nằm lại trong bảng outbox. Sau khi RabbitMQ chạy lại, mọi sự kiện được gửi bù, mỗi sự kiện tạo đúng một thông báo, và các bất biến dữ liệu đều đạt.
 
 \section{Cân bằng tải, bộ nhớ đệm và giới hạn tần suất}
 \label{sec:checkout-optimizations}
-\placeholder
+
+Trong môi trường đo, NGINX chia yêu cầu vòng tròn giữa các tiến trình API và giữ sẵn tối đa 64 kết nối tới phía sau. Tiến trình API không giữ trạng thái riêng, nên một khách có thể đi vào bất kỳ tiến trình nào. Số kết nối cơ sở dữ liệu của mỗi tiến trình là một tham số cấu hình, mặc định là 10. Tham số này được dùng để so sánh các cấu hình ở Chương~\ref{chap:performance}.
+
+Bộ nhớ đệm và giới hạn tần suất đều dùng Redis và có thể bật hoặc tắt bằng cấu hình. Bảng~\ref{tab:checkout-cache-limit} tóm tắt cách hiện thực hai cơ chế này.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Cách hiện thực bộ nhớ đệm và giới hạn tần suất}
+  \label{tab:checkout-cache-limit}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.24\linewidth}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Khía cạnh} & \textbf{Bộ nhớ đệm} & \textbf{Giới hạn tần suất} \\
+    \hline
+    Phạm vi & Chỉ 5 endpoint đọc công khai: danh sách và chi tiết sản phẩm, danh mục, danh sách và chi tiết flash sale & 5 nhóm API: đăng nhập, đặt đơn, giỏ hàng, xem danh mục, thanh toán \\
+    \hline
+    Cách tính & Khóa đệm chỉ gồm các tham số mà endpoint thực sự đọc. Thời hạn 30 giây cho danh mục, 5 giây cho flash sale, và không vượt quá lúc chương trình bắt đầu hoặc kết thúc kế tiếp & Thuật toán GCRA trên Redis, bộ đếm dùng chung giữa mọi tiến trình. Đếm theo từng người dùng (phiên hoặc địa chỉ IP) và theo tổng của cả nhóm \\
+    \hline
+    Khi dữ liệu thay đổi & Mỗi thao tác ghi của quản trị viên làm toàn bộ mục đệm cũ hết hiệu lực trên mọi tiến trình & Không áp dụng \\
+    \hline
+    Khi Redis lỗi & Bỏ qua Redis trong 1 giây. Mỗi tiến trình chỉ cho tối đa 8 lượt đọc đồng thời đi thẳng xuống cơ sở dữ liệu, vượt mức thì trả 503 & Hạn mức tổng chuyển sang bộ đếm trong từng tiến trình, chia đều theo số tiến trình \\
+    \hline
+    Không tham gia & Giỏ hàng, đặt đơn, đơn hàng, thanh toán & Callback thanh toán đã ký, vì bên gửi không thử lại khi nhận 429 \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Yêu cầu bị giới hạn tần suất nhận mã 429 trước khi tới phần xử lý. Vì vậy, yêu cầu đó không giữ hàng nào, và khách có thể gửi lại với cùng khóa đặt đơn một cách an toàn. Hiệu quả thực tế của hai cơ chế này được đo ở Chương~\ref{chap:performance}.
 
 \section{Kiểm thử và kiểm chứng dữ liệu}
 \label{sec:checkout-testing}
-\placeholder
+
+Hệ thống được kiểm thử ở nhiều tầng, tóm tắt ở Bảng~\ref{tab:checkout-tests}. Kiểm thử tích hợp chạy trên PostgreSQL và RabbitMQ thật, kèm bộ phát hiện tranh chấp dữ liệu của Go (\texttt{-race}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các tầng kiểm thử}
+  \label{tab:checkout-tests}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.24\linewidth}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{0.2\linewidth}|}
+    \hline
+    \textbf{Tầng} & \textbf{Nội dung} & \textbf{Kết quả} \\
+    \hline
+    Backend & 288 hàm kiểm thử Go, gồm kiểm thử đơn vị và kiểm thử tích hợp với cơ sở dữ liệu, chạy với \texttt{-race} & Đạt \\
+    \hline
+    Frontend & 282 bài kiểm thử đơn vị cho logic và giao diện, cùng kiểm tra kiểu, lint và build & Đạt \\
+    \hline
+    Trình duyệt & 10 hành trình Playwright: mua hàng và hủy đơn, thanh toán thành công và thất bại, quản lý kho, thông báo, các màn hình quản trị & 10/10, hai lượt liên tiếp \\
+    \hline
+    Bất biến dữ liệu & 12 truy vấn kiểm tra INV-01 đến INV-12, chạy trước và sau mỗi lần đo tải & Đạt ở mọi lần đo hợp lệ \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Một số kiểm thử tích hợp tái hiện trực tiếp các tình huống tranh chấp. Bài kiểm thử hai giỏ ngược thứ tự tái hiện ví dụ áo và giày, và xác nhận không có đơn nào được giữ dở. Các bài khác cho nhiều khách cùng tranh những đơn vị hàng cuối, gửi lặp cùng khóa đặt đơn, hoặc cho thanh toán thành công chạy đua với hủy đơn và hết hạn. Mỗi bài kết thúc bằng bước kiểm tra toàn bộ bất biến dữ liệu.
+
+Các truy vấn kiểm tra bất biến cũng được đóng gói thành một lệnh riêng. Lệnh này chạy trước và sau mỗi lần đo tải ở Chương~\ref{chap:performance}. Lần đo nào vi phạm bất biến đều bị loại khỏi phần so sánh hiệu năng.
 
 \section{Đóng gói và triển khai}
 \label{sec:checkout-deployment}
-\placeholder
 
+Backend được đóng gói thành một image Docker duy nhất, build qua hai giai đoạn và chạy bằng người dùng không có quyền quản trị. Image này chứa API, ba tiến trình nền và các lệnh phụ trợ: chạy migration, kiểm tra phiên bản lược đồ, nạp dữ liệu mẫu và kiểm tra bất biến. Frontend được build bằng Bun và phục vụ bằng NGINX.
+
+Môi trường chạy trên một máy được dựng bằng Docker Compose. Các dịch vụ được chia theo profile để chỉ bật những gì cần cho từng mục đích, như ở Bảng~\ref{tab:checkout-compose}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các profile Docker Compose}
+  \label{tab:checkout-compose}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.2\linewidth}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{0.27\linewidth}|}
+    \hline
+    \textbf{Profile} & \textbf{Dịch vụ} & \textbf{Mục đích} \\
+    \hline
+    Mặc định & PostgreSQL, RabbitMQ, lưu trữ ảnh & Phát triển và kiểm thử tích hợp \\
+    \hline
+    \texttt{bench} & PostgreSQL riêng cho đo tải, Redis, RabbitMQ, API, ba tiến trình nền, NGINX, Prometheus & Môi trường đo hiệu năng \\
+    \hline
+    \texttt{demo} & Toàn bộ hệ thống, thêm frontend và cổng truy cập cho trình duyệt & Bản demo đầy đủ \\
+    \hline
+    \texttt{bench-tools} & k6 & Tạo tải \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Trong môi trường đo, tài nguyên của mỗi thành phần được giới hạn cố định: PostgreSQL 2 CPU và 1~GB bộ nhớ, mỗi tiến trình API 1 CPU và 512~MB, Redis 0,5 CPU. Nhờ vậy, các lần đo có cùng điều kiện tài nguyên.
+
+Khi khởi động, migration chạy trước rồi mới tới các tiến trình ứng dụng. Mỗi tiến trình API chỉ báo sẵn sàng nhận tải khi cơ sở dữ liệu có đúng phiên bản lược đồ mà mã nguồn cần. Khi nhận tín hiệu dừng, tiến trình API ngừng nhận yêu cầu mới và chờ tối đa 15 giây cho các yêu cầu đang xử lý.
+
+% Phần triển khai lên AKS: viết sau khi có kết quả triển khai thực tế.
+\placeholder

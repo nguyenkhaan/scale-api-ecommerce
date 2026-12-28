@@ -57,32 +57,33 @@ Khóa lại mở ra nguy cơ \textit{deadlock}, tức các giao dịch chờ nha
 \begin{figure}[htbp]
   \centering
   \begin{tikzpicture}[
-      res/.style={draw, minimum width=18mm, minimum height=9mm, font=\small},
-      txn/.style={draw, circle, minimum size=11mm, font=\small},
-      hold/.style={-{Stealth[length=2.2mm]}, thick},
-      wait/.style={-{Stealth[length=2.2mm]}, thick, dashed, red!70!black}
+      txn/.style={draw, align=center, font=\small, minimum width=10mm, minimum height=24mm},
+      res/.style={draw, align=center, font=\small, minimum width=18mm, minimum height=8mm},
+      hold/.style={-{Stealth[length=2mm]}},
+      wait/.style={-{Stealth[length=2mm]}, dashed},
+      lbl/.style={font=\scriptsize, above}
     ]
-    % (a) circular wait
+    % (a) lock order differs: circular wait
     \node[txn] (a1) at (0,0) {A};
-    \node[txn] (b1) at (4,0) {B};
-    \node[res] (ao1) at (2,1.3) {Áo};
-    \node[res] (giay1) at (2,-1.3) {Giày};
-    \draw[hold] (ao1) -- node[above left, font=\scriptsize] {giữ} (a1);
-    \draw[wait] (a1) -- node[below left, font=\scriptsize] {chờ} (giay1);
-    \draw[hold] (giay1) -- node[below right, font=\scriptsize] {giữ} (b1);
-    \draw[wait] (b1) -- node[above right, font=\scriptsize] {chờ} (ao1);
-    \node[font=\small] at (2,-2.4) {(a) Khóa theo thứ tự tùy ý: vòng chờ};
-    % (b) ordered locking
-    \node[txn] (a2) at (7.5,0) {A};
-    \node[txn] (b2) at (11.5,0) {B};
-    \node[res] (ao2) at (9.5,1.3) {Áo};
-    \node[res] (giay2) at (9.5,-1.3) {Giày};
-    \draw[hold] (ao2) -- node[above left, font=\scriptsize] {giữ} (a2);
-    \draw[hold] (giay2) -- node[below left, font=\scriptsize] {giữ} (a2);
-    \draw[wait] (b2) -- node[above right, font=\scriptsize] {chờ} (ao2);
-    \node[font=\small] at (9.5,-2.4) {(b) Cùng thứ tự áo trước, giày sau};
+    \node[res] (ao1) at (2.6,0.65) {Áo};
+    \node[res] (giay1) at (2.6,-0.65) {Giày};
+    \node[txn] (b1) at (5.2,0) {B};
+    \draw[hold] (ao1.west) -- node[lbl] {giữ} (ao1.west -| a1.east);
+    \draw[wait] (giay1.west -| a1.east) -- node[lbl] {chờ} (giay1.west);
+    \draw[hold] (giay1.east) -- node[lbl] {giữ} (giay1.east -| b1.west);
+    \draw[wait] (ao1.east -| b1.west) -- node[lbl] {chờ} (ao1.east);
+    \node[font=\small] at (2.6,-1.9) {(a) Khóa theo thứ tự tùy ý: vòng chờ};
+    % (b) same lock order: no cycle
+    \node[txn] (a2) at (8,0) {A};
+    \node[res] (ao2) at (10.6,0.65) {Áo};
+    \node[res] (giay2) at (10.6,-0.65) {Giày};
+    \node[txn] (b2) at (13.2,0) {B};
+    \draw[hold] (ao2.west) -- node[lbl] {giữ} (ao2.west -| a2.east);
+    \draw[hold] (giay2.west) -- node[lbl] {giữ} (giay2.west -| a2.east);
+    \draw[wait] (ao2.east -| b2.west) -- node[lbl] {chờ} (ao2.east);
+    \node[font=\small] at (10.6,-1.9) {(b) Cùng thứ tự: áo trước, giày sau};
   \end{tikzpicture}
-  \caption{Vòng chờ giữa hai giao dịch và cách phá vòng chờ bằng thứ tự khóa cố định}
+  \caption{Vòng chờ giữa hai giao dịch (a) và cách phá vòng chờ bằng thứ tự khóa cố định (b). Nét liền: đang giữ, nét đứt: đang chờ}
   \label{fig:foundations-deadlock}
 \end{figure}
 
