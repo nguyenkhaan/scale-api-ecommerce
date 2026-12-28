@@ -225,6 +225,16 @@ Hệ thống được kiểm thử ở nhiều tầng, tóm tắt ở Bảng~\re
   \end{tabularx}
 \end{table}
 
+Hình~\ref{fig:checkout-test-output} trích kết quả của một lần chạy kiểm thử backend và một lần chạy kiểm thử trình duyệt. Mọi gói kiểm thử Go đều đạt và nhật ký không có dòng \texttt{FAIL} nào. Cả 10 hành trình Playwright đều qua.
+
+\begin{figure}[htbp]
+  \centering
+  \subfloat[Kiểm thử backend với \texttt{go test -race}]{\includegraphics[width=0.85\linewidth]{04-checkout/go-test.png}}\\[2mm]
+  \subfloat[Kiểm thử trình duyệt với Playwright]{\includegraphics[width=\linewidth]{04-checkout/playwright.png}}
+  \caption{Kết quả kiểm thử backend và kiểm thử trình duyệt}
+  \label{fig:checkout-test-output}
+\end{figure}
+
 Một số kiểm thử tích hợp tái hiện trực tiếp các tình huống tranh chấp. Bài kiểm thử hai giỏ ngược thứ tự tái hiện ví dụ áo và giày, và xác nhận không có đơn nào được giữ dở. Các bài khác cho nhiều khách cùng tranh những đơn vị hàng cuối, gửi lặp cùng khóa đặt đơn, hoặc cho thanh toán thành công chạy đua với hủy đơn và hết hạn. Mỗi bài kết thúc bằng bước kiểm tra toàn bộ bất biến dữ liệu.
 
 Các truy vấn kiểm tra bất biến cũng được đóng gói thành một lệnh riêng. Lệnh này chạy trước và sau mỗi lần đo tải ở Chương~\ref{chap:performance}. Lần đo nào vi phạm bất biến đều bị loại khỏi phần so sánh hiệu năng.

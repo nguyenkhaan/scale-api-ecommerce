@@ -31,7 +31,7 @@ tlmgr install latexmk memoir vntex babel-vietnamese babel-english hyphen-vietnam
 
 - `sections/front/` chứa trang bìa, lời cảm ơn, danh sách từ viết tắt và tóm tắt.
 - `sections/chapters/` chứa sáu chương theo thứ tự trong mục lục. Viết nội dung vào vị trí `\placeholder`. Mặc định lệnh này không in chữ ra PDF.
-- `sections/appendices/` chứa các phụ lục A–D. LaTeX tự đánh số chương, mục và phụ lục.
+- `sections/appendices/` chứa các phụ lục A–C. LaTeX tự đánh số chương, mục và phụ lục.
 - `figures/` chứa hình theo chương. Ví dụ, đặt `erd.pdf` vào `figures/03-system-design/` và chèn bằng `\includegraphics[width=\linewidth]{03-system-design/erd.pdf}`.
 - `references.bib` chứa nguồn tham khảo. Sau khi thêm nguồn và dùng `\cite{key}`, bỏ dấu `%` trước `\printbibliography[heading=none]` ở cuối `main.tex`. Giữ `\printbibheading` để tiêu đề vẫn có trong mục lục.
 
