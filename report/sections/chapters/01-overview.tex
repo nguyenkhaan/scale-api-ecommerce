@@ -1,18 +1,148 @@
 \chapter{Tổng quan đề tài}
 \label{chap:overview}
 
-\section{Bối cảnh flash sale và bài toán tranh mua hàng có hạn}
+\section{Bối cảnh và lý do chọn đề tài}
 \label{sec:overview-context}
-\placeholder
+
+Flash sale là hình thức bán một lượng hàng có hạn với giá ưu đãi trong một khoảng thời gian ngắn. Vì giá tốt và số lượng ít, người mua thường truy cập dồn vào đúng thời điểm chương trình mở bán. Trong vài phút đầu, nhiều khách cùng xem một nhóm sản phẩm, cùng thêm vào giỏ và cùng bấm đặt hàng cho những đơn vị hàng cuối cùng.
+
+Với hệ thống phía máy chủ, tình huống này đặt ra hai yêu cầu cùng lúc: chịu được lượng truy cập tăng đột ngột và giữ dữ liệu đúng. Hệ thống không được bán vượt tồn kho, và một đơn nhiều mặt hàng phải được giữ đủ mọi dòng hoặc bị từ chối toàn bộ. Khách gửi lại yêu cầu vì mất kết nối cũng không được tạo thêm đơn.
+
+Ví dụ, kho còn một chiếc áo và một đôi giày. Khách A chọn áo rồi giày, khách B chọn giày rồi áo, và cả hai đặt hàng cùng lúc. Nếu mỗi bên giữ trước món đầu tiên rồi chờ món còn lại, hai bên sẽ chờ nhau mãi. Hệ thống cần tạo đúng một đơn đủ hai món và báo rõ cho khách còn lại rằng hàng đã hết.
+
+Cách tăng tốc dễ nghĩ tới nhất là chạy thêm tiến trình API. Tuy nhiên, khi mọi tiến trình cùng hỏi một cơ sở dữ liệu, chỗ nghẽn có thể chỉ chuyển xuống tầng dữ liệu. Vì vậy, một giải pháp tối ưu chỉ có giá trị khi được đo trong điều kiện hệ thống vẫn giữ đúng dữ liệu.
+
+Đề tài \textit{Tối ưu hóa tầng API trong hệ thống phân tán (Scaling the API Layer)} được chọn để nghiên cứu bài toán này, với flash sale là bối cảnh ứng dụng. Nhóm xây dựng \textbf{SaleScale}, một hệ thống bán hàng có flash sale cho một cửa hàng, với tầng API viết bằng Go và framework Gin.
+
+Tính ``phân tán'' thể hiện ở việc nhiều tiến trình API cùng chạy sau một bộ cân bằng tải, dùng chung cơ sở dữ liệu và bộ nhớ đệm, kèm các tiến trình nền trao đổi qua hàng đợi thông điệp. Hệ thống không tách thành microservices, vì việc đó không giúp trả lời câu hỏi chính của đề tài.
 
 \section{Mục tiêu và câu hỏi nghiên cứu}
 \label{sec:overview-objectives}
-\placeholder
 
-\section{Phạm vi của SaleScale và các giả định}
+Đề tài tập trung trả lời hai câu hỏi:
+
+\begin{enumerate}
+  \item Khi nhiều khách cùng mua những mặt hàng có số lượng hạn chế, hệ thống giữ đủ hàng cho một đơn nhiều SKU, chống tạo đơn trùng và xử lý tranh chấp giữa thanh toán, hủy đơn và hết hạn bằng cách nào?
+  \item Khi vẫn giữ các quy tắc trên, việc thay đổi số tiến trình API, số kết nối tới cơ sở dữ liệu, bộ nhớ đệm và giới hạn tần suất ảnh hưởng thế nào tới thông lượng, độ trễ và khả năng phục hồi sau quá tải?
+\end{enumerate}
+
+Câu hỏi thứ nhất là điều kiện tiên quyết. Một cấu hình chỉ được xem là tốt hơn khi nó nhanh hơn mà vẫn giữ đúng dữ liệu. Để trả lời hai câu hỏi, nhóm đặt ra các mục tiêu trong Bảng~\ref{tab:overview-objectives}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Mục tiêu của đề tài và điều kiện xem là đạt}
+  \label{tab:overview-objectives}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}p{0.3\linewidth}|X|}
+    \hline
+    \textbf{STT} & \textbf{Mục tiêu} & \textbf{Điều kiện xem là đạt} \\
+    \hline
+    1 & Hoàn thành nghiệp vụ bán hàng & Quản trị viên tạo được hàng hóa và chương trình flash sale. Khách tạo giỏ nhiều mặt hàng, đặt đơn, thanh toán mô phỏng và xem kết quả. \\
+    \hline
+    2 & Bảo đảm tính đúng khi đặt đơn đồng thời & Không phát hiện vi phạm bất biến dữ liệu nào trong các bài kiểm thử và các lần đo được công bố. \\
+    \hline
+    3 & Đánh giá các hướng tối ưu tầng API & Có kết quả đo ban đầu trên phiên bản đúng nghiệp vụ. Mỗi thay đổi được đo riêng và điểm nghẽn được xác định từ số liệu. \\
+    \hline
+    4 & Kiểm chứng việc mở rộng số tiến trình API & So sánh ít nhất cấu hình một và hai tiến trình API, có ghi rõ tài nguyên của từng cấu hình. \\
+    \hline
+    5 & Xử lý thông báo ngoài luồng đặt đơn & Khách xem được thông báo về trạng thái đơn. Khi hàng đợi thông điệp tạm ngừng, việc đặt đơn không bị chặn và thông báo không bị mất. \\
+    \hline
+    6 & Cung cấp bản triển khai hoàn chỉnh & Có thể dựng lại môi trường thử nghiệm và môi trường đám mây theo hướng dẫn, kèm bộ kiểm thử để kiểm tra lại. \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Về hiệu năng, nhóm đặt hai ngưỡng cụ thể để đánh giá ở tải tham chiếu. Tải tham chiếu là mức tải đại diện, được chọn từ lần đo ban đầu.
+\begin{itemize}
+  \item Với API đặt đơn, 95\% số yêu cầu thành công phải hoàn tất trong 500~ms (p95), 99\% phải hoàn tất trong 1\,000~ms (p99), và tỷ lệ lỗi hệ thống dưới 1\%.
+  \item Với cơ chế giữ hàng, 95\% lượt giữ hàng của các đơn quá hạn thanh toán phải được trả về kho trong vòng 30 giây sau khi hết hạn.
+\end{itemize}
+
+\section{Phạm vi và giả định}
 \label{sec:overview-scope}
-\placeholder
+
+SaleScale được xây dựng như một sản phẩm thử nghiệm để phục vụ nghiên cứu, không phải hệ thống thương mại hoàn chỉnh. Bảng~\ref{tab:overview-scope} tóm tắt những gì đề tài thực hiện và những gì được chủ động để ngoài phạm vi.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Phạm vi của đề tài}
+  \label{tab:overview-scope}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Trong phạm vi} & \textbf{Ngoài phạm vi} \\
+    \hline
+    Một cửa hàng với một kho hàng, nhiều danh mục hàng vật lý &
+    Nền tảng cho nhiều doanh nghiệp hoặc nhiều người bán, quản lý nhiều kho \\
+    \hline
+    Tài khoản, phân quyền khách hàng và quản trị viên &
+    Mã giảm giá, điểm thưởng, chương trình thành viên \\
+    \hline
+    Danh mục, sản phẩm, SKU, tồn kho và chương trình flash sale có số suất và giới hạn mua &
+    Giao hàng, vận chuyển, đổi trả, hóa đơn điện tử \\
+    \hline
+    Giỏ hàng nhiều mặt hàng, xem trước đơn, đặt đơn nguyên tử, chống tạo đơn trùng &
+    Tự động tách giỏ thành nhiều đơn hoặc tự động mua một phần giỏ \\
+    \hline
+    Thanh toán mô phỏng, hủy đơn, hết hạn giữ hàng và đối soát thanh toán đến muộn &
+    Thanh toán và hoàn tiền bằng tiền thật \\
+    \hline
+    Thông báo trạng thái đơn trong ứng dụng, xử lý qua hàng đợi thông điệp &
+    Gửi email, SMS hoặc thông báo đẩy \\
+    \hline
+    Nhiều tiến trình API, bộ nhớ đệm, giới hạn tần suất, đo tải và triển khai lên Kubernetes &
+    Tự động co giãn, tách microservices, phân mảnh dữ liệu, cơ sở dữ liệu có độ sẵn sàng cao \\
+    \hline
+    Giao diện web đủ để minh họa và kiểm thử các luồng chính &
+    Giao diện thương mại hoàn chỉnh, ứng dụng di động \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Đề tài dựa trên các giả định sau:
+\begin{itemize}
+  \item Cơ sở dữ liệu quan hệ là nơi duy nhất quyết định giá, tồn kho, số suất ưu đãi và trạng thái đơn. Bộ nhớ đệm chỉ phục vụ dữ liệu đọc công khai và không tham gia quyết định đặt đơn.
+  \item Thời hạn thanh toán của một đơn là 5 phút. Hệ thống không rút ngắn thời hạn này để bài đo chạy nhanh hơn.
+  \item Môi trường đo là một máy tính cá nhân chạy Docker Compose, với tài nguyên của từng thành phần được giới hạn cố định. Công cụ tạo tải chạy trên cùng máy với hệ thống được đo.
+  \item Kết quả đo chỉ đúng trong cấu hình đã mô tả. Báo cáo không dùng các con số này để cam kết năng lực của hệ thống trên môi trường khác.
+\end{itemize}
 
 \section{Phương pháp thực hiện và bố cục báo cáo}
 \label{sec:overview-method}
-\placeholder
+
+Nhóm thực hiện đề tài theo hướng đặc tả trước: quy tắc nghiệp vụ, bất biến dữ liệu và tiêu chí chấp nhận được viết ra trước khi lập trình. Nhóm dùng công cụ lập trình có hỗ trợ trí tuệ nhân tạo (AI coding agent) để viết mã và kiểm thử, và mọi thay đổi đều được thành viên còn lại xem xét trước khi hợp nhất.
+
+Để đánh giá tối ưu, nhóm áp dụng vòng lặp đo ở Hình~\ref{fig:overview-method}. Sau khi đo cấu hình cơ sở, mỗi lần nhóm chỉ thay đổi một yếu tố, chẳng hạn số tiến trình API hoặc bộ nhớ đệm, rồi đo lại ít nhất ba lần. Lần đo nào vi phạm bất biến dữ liệu sẽ không được dùng để so sánh.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      node distance=7mm and 9mm,
+      box/.style={draw, rounded corners=2pt, align=center, minimum height=12mm, text width=27mm, font=\small},
+      arrow/.style={-{Stealth[length=2.5mm]}, thick}
+    ]
+    \node[box, fill=blue!8] (base) {Đo cấu hình\\cơ sở};
+    \node[box, right=of base] (bottleneck) {Xác định\\điểm nghẽn};
+    \node[box, right=of bottleneck] (change) {Thay đổi\\một yếu tố};
+    \node[box, below=of change] (measure) {Đo lại\\(ít nhất 3 lần)};
+    \node[box, left=of measure] (verify) {Kiểm tra\\bất biến dữ liệu};
+    \node[box, left=of verify, fill=green!8] (compare) {So sánh và\\kết luận};
+    \draw[arrow] (base) -- (bottleneck);
+    \draw[arrow] (bottleneck) -- (change);
+    \draw[arrow] (change) -- (measure);
+    \draw[arrow] (measure) -- (verify);
+    \draw[arrow] (verify) -- (compare);
+    \draw[arrow, dashed] (compare.north) -- ($(compare.north)!0.5!(base.south)$) -| (bottleneck.south);
+  \end{tikzpicture}
+  \caption{Vòng lặp đo và tối ưu được áp dụng trong đề tài}
+  \label{fig:overview-method}
+\end{figure}
+
+Phần còn lại của báo cáo được tổ chức như sau:
+\begin{itemize}
+  \item \textbf{Chương~\ref{chap:foundations}} trình bày cơ sở lý thuyết: giao dịch và khóa dữ liệu, các kỹ thuật mở rộng và kiểm soát tải, mẫu transactional outbox và các chỉ số đánh giá.
+  \item \textbf{Chương~\ref{chap:system-design}} phân tích yêu cầu và trình bày thiết kế của SaleScale: tác nhân, quy tắc nghiệp vụ, bất biến dữ liệu, kiến trúc, mô hình dữ liệu và API.
+  \item \textbf{Chương~\ref{chap:checkout}} mô tả cách hiện thực luồng đặt đơn và các cơ chế liên quan, cách kiểm thử và cách triển khai hệ thống.
+  \item \textbf{Chương~\ref{chap:performance}} trình bày môi trường đo, các phép so sánh hiệu năng, các bài kiểm tra tính đúng và khả năng phục hồi, cùng giới hạn của kết quả.
+  \item \textbf{Chương~\ref{chap:conclusion}} tổng kết kết quả đạt được, nêu hạn chế và hướng phát triển.
+\end{itemize}

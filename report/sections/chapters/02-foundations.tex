@@ -1,22 +1,185 @@
-\chapter{Cơ sở lý thuyết và tiêu chí đánh giá}
+\chapter{Cơ sở lý thuyết}
 \label{chap:foundations}
 
-\section{Tồn kho khả dụng, suất ưu đãi và giới hạn mua theo khách}
-\label{sec:foundations-inventory}
-\placeholder
+Chương này trình bày các khái niệm được dùng khi thiết kế và đánh giá SaleScale. Mỗi khái niệm được gắn với một rủi ro cụ thể của bài toán flash sale.
 
-\section{Giao dịch nguyên tử, khóa dòng và tranh chấp tài nguyên}
+\section{Giao dịch và khóa dữ liệu khi có tranh chấp}
 \label{sec:foundations-transactions}
-\placeholder
 
-\section{Tính lũy đẳng khi gửi lại yêu cầu đặt đơn}
-\label{sec:foundations-idempotency}
-\placeholder
+Giao dịch (transaction) là một nhóm thao tác trên cơ sở dữ liệu được thực hiện như một khối thống nhất~\cite{gray1992transaction}. Với bài toán đặt đơn, tính chất quan trọng nhất là tính nguyên tử: nếu một đơn có ba mặt hàng mà mặt hàng thứ ba hết, mọi thay đổi cho hai mặt hàng đầu cũng phải được hủy bỏ.
 
-\section{Mở rộng ngang, quản lý kết nối, bộ nhớ đệm và giới hạn tải}
+PostgreSQL mặc định dùng mức cô lập \textit{Read Committed}, trong đó mỗi câu lệnh chỉ thấy dữ liệu đã được xác nhận trước khi câu lệnh bắt đầu~\cite{pgdocs-isolation}. Mức này không tự ngăn được lỗi \textit{mất cập nhật}: hai giao dịch cùng đọc một giá trị rồi cùng ghi đè, như minh họa ở Bảng~\ref{tab:foundations-lost-update}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Hai giao dịch đọc rồi ghi xen kẽ dẫn tới bán vượt}
+  \label{tab:foundations-lost-update}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|c|}
+    \hline
+    \textbf{Bước} & \textbf{Giao dịch của khách A} & \textbf{Giao dịch của khách B} & \textbf{Tồn kho} \\
+    \hline
+    1 & Đọc tồn kho, thấy còn 1 & & 1 \\
+    \hline
+    2 & & Đọc tồn kho, thấy còn 1 & 1 \\
+    \hline
+    3 & Ghi tồn kho bằng 0, tạo đơn & & 0 \\
+    \hline
+    4 & & Ghi tồn kho bằng 0, tạo đơn & 0 \\
+    \hline
+    \multicolumn{3}{|l|}{\textbf{Kết quả:} hai đơn được tạo cho một đơn vị hàng} & \textbf{Sai} \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Có ba cách phổ biến để tránh lỗi này, được so sánh ở Bảng~\ref{tab:foundations-locking}. Khóa bi quan dùng câu lệnh \texttt{SELECT ... FOR UPDATE} để khóa dòng ngay khi đọc~\cite{pgdocs-select}. Khóa lạc quan không khóa khi đọc mà kiểm tra lại số phiên bản lúc ghi. Cập nhật có điều kiện gộp bước kiểm tra vào câu lệnh ghi, ví dụ chỉ trừ tồn kho khi còn đủ hàng.
+
+\begin{table}[htbp]
+  \centering
+  \caption{So sánh ba cách ngăn mất cập nhật}
+  \label{tab:foundations-locking}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.2\linewidth}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Tiêu chí} & \textbf{Khóa bi quan} & \textbf{Khóa lạc quan} & \textbf{Cập nhật có điều kiện} \\
+    \hline
+    Cách hoạt động & Khóa dòng khi đọc, kiểm tra rồi ghi & Đọc không khóa, ghi kèm kiểm tra phiên bản & Kiểm tra và ghi trong một câu lệnh \\
+    \hline
+    Khi nhiều người tranh cùng một dòng & Các giao dịch xếp hàng lần lượt & Nhiều giao dịch thất bại và phải thử lại & Các câu lệnh xếp hàng lần lượt \\
+    \hline
+    Phù hợp khi & Cần kiểm tra nhiều điều kiện trước khi ghi & Ít tranh chấp & Chỉ cần cộng, trừ một bộ đếm \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Khóa lại mở ra nguy cơ \textit{deadlock}, tức các giao dịch chờ nhau vô hạn. Deadlock chỉ xảy ra khi các giao dịch tạo thành một vòng chờ~\cite{coffman1971deadlocks}. Ví dụ áo và giày ở Chương~\ref{chap:overview} là một vòng chờ như vậy, minh họa ở phần (a) của Hình~\ref{fig:foundations-deadlock}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      res/.style={draw, rounded corners=2pt, minimum width=18mm, minimum height=9mm, font=\small, fill=gray!8},
+      txn/.style={draw, circle, minimum size=11mm, font=\small, fill=blue!8},
+      hold/.style={-{Stealth[length=2.2mm]}, thick},
+      wait/.style={-{Stealth[length=2.2mm]}, thick, dashed, red!70!black}
+    ]
+    % (a) circular wait
+    \node[txn] (a1) at (0,0) {A};
+    \node[txn] (b1) at (4,0) {B};
+    \node[res] (ao1) at (2,1.3) {Áo};
+    \node[res] (giay1) at (2,-1.3) {Giày};
+    \draw[hold] (ao1) -- node[above left, font=\scriptsize] {giữ} (a1);
+    \draw[wait] (a1) -- node[below left, font=\scriptsize] {chờ} (giay1);
+    \draw[hold] (giay1) -- node[below right, font=\scriptsize] {giữ} (b1);
+    \draw[wait] (b1) -- node[above right, font=\scriptsize] {chờ} (ao1);
+    \node[font=\small] at (2,-2.4) {(a) Khóa theo thứ tự tùy ý: vòng chờ};
+    % (b) ordered locking
+    \node[txn] (a2) at (7.5,0) {A};
+    \node[txn] (b2) at (11.5,0) {B};
+    \node[res] (ao2) at (9.5,1.3) {Áo};
+    \node[res] (giay2) at (9.5,-1.3) {Giày};
+    \draw[hold] (ao2) -- node[above left, font=\scriptsize] {giữ} (a2);
+    \draw[hold] (giay2) -- node[below left, font=\scriptsize] {giữ} (a2);
+    \draw[wait] (b2) -- node[above right, font=\scriptsize] {chờ} (ao2);
+    \node[font=\small] at (9.5,-2.4) {(b) Cùng thứ tự áo trước, giày sau};
+  \end{tikzpicture}
+  \caption{Vòng chờ giữa hai giao dịch và cách phá vòng chờ bằng thứ tự khóa cố định}
+  \label{fig:foundations-deadlock}
+\end{figure}
+
+Cách phòng tránh hiệu quả nhất là cho mọi giao dịch khóa tài nguyên theo cùng một thứ tự, ví dụ theo mã SKU tăng dần. Khi đó giao dịch đến sau chỉ chờ ở tài nguyên đầu tiên, như phần (b) của Hình~\ref{fig:foundations-deadlock}. PostgreSQL cũng cho phép giới hạn thời gian chờ khóa và thời gian chạy câu lệnh, để yêu cầu thất bại sớm thay vì chiếm kết nối quá lâu~\cite{pgdocs-client}.
+
+Ngoài ra, mệnh đề \texttt{SKIP LOCKED} cho phép câu lệnh bỏ qua các dòng đang bị khóa thay vì chờ~\cite{pgdocs-select}. Nhờ đó, nhiều tiến trình nền có thể cùng quét danh sách đơn quá hạn mà không xử lý trùng một đơn.
+
+\section{Mở rộng ngang và kiểm soát tải}
 \label{sec:foundations-scaling}
-\placeholder
 
-\section{Thông lượng, độ trễ p95/p99 và tiêu chí đúng nghiệp vụ}
+Mở rộng theo chiều ngang là chạy thêm tiến trình API và đặt một bộ cân bằng tải phía trước để chia yêu cầu. Cách này chỉ đúng khi tiến trình API không giữ trạng thái riêng. Phiên đăng nhập, giỏ hàng và đơn hàng phải nằm ở nơi dùng chung để yêu cầu có thể đi vào bất kỳ tiến trình nào~\cite{kleppmann2017ddia}.
+
+Thêm tiến trình không có nghĩa là thông lượng tăng tương ứng. Khi cơ sở dữ liệu là nơi chậm nhất, mỗi tiến trình mới lại mở thêm kết nối và gửi thêm truy vấn vào cùng một chỗ. Các truy vấn tranh nhau tài nguyên nên mỗi yêu cầu phải chờ lâu hơn, còn số yêu cầu xử lý được mỗi giây gần như không đổi~\cite{little1961proof}. Vì vậy, số kết nối cơ sở dữ liệu phải được tính trên toàn hệ thống, bằng số tiến trình nhân với số kết nối của mỗi tiến trình.
+
+Hai kỹ thuật thường đi kèm là bộ nhớ đệm và giới hạn tần suất. Bộ nhớ đệm giữ lại dữ liệu đọc nhiều để không phải hỏi cơ sở dữ liệu mỗi lần, đổi lại dữ liệu có thể cũ trong một khoảng thời gian~\cite{kleppmann2017ddia}. Giới hạn tần suất chủ động từ chối bớt yêu cầu khi tải vượt ngân sách, trả mã HTTP 429~\cite{rfc6585}. Bảng~\ref{tab:foundations-scaling} tóm tắt các kỹ thuật này cùng cái giá của mỗi kỹ thuật.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các kỹ thuật mở rộng và kiểm soát tải}
+  \label{tab:foundations-scaling}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.2\linewidth}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Kỹ thuật} & \textbf{Vấn đề giải quyết} & \textbf{Cái giá phải trả} \\
+    \hline
+    Thêm tiến trình API & Tầng API thiếu CPU để xử lý yêu cầu & Không giúp được khi cơ sở dữ liệu là nơi chậm nhất. Tổng số kết nối tăng theo số tiến trình. \\
+    \hline
+    Giới hạn connection pool & Cơ sở dữ liệu bị quá nhiều truy vấn đồng thời & Yêu cầu phải chờ lấy kết nối ở phía ứng dụng. \\
+    \hline
+    Bộ nhớ đệm & Lượt đọc lặp lại chiếm tài nguyên cơ sở dữ liệu & Dữ liệu có thể cũ, nên không dùng cho quyết định còn hàng hay không. \\
+    \hline
+    Giới hạn tần suất & Hệ thống quá tải và phản hồi chậm cho mọi người & Một phần người dùng bị từ chối, số đơn được nhận có thể giảm. \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\section{Transactional outbox và hàng đợi thông điệp}
+\label{sec:foundations-outbox}
+
+Khi trạng thái đơn thay đổi, hệ thống cần báo cho khách qua hàng đợi thông điệp như RabbitMQ. Nếu ghi đơn vào cơ sở dữ liệu rồi mới gửi thông điệp, hai thao tác này không nằm trong cùng một giao dịch. Khi hàng đợi gián đoạn hoặc tiến trình dừng giữa chừng, đơn đã được lưu nhưng thông báo bị mất.
+
+Mẫu \textit{transactional outbox} giải quyết vấn đề này bằng cách chỉ ghi vào một nơi~\cite{richardson2018microservices}. Cùng với thay đổi của đơn, giao dịch ghi thêm một bản ghi sự kiện vào bảng outbox trong chính cơ sở dữ liệu đó. Một tiến trình riêng đọc các sự kiện chưa gửi và đẩy chúng lên hàng đợi, như minh họa ở Hình~\ref{fig:foundations-outbox}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      node distance=7mm and 9mm,
+      box/.style={draw, rounded corners=2pt, align=center, minimum height=11mm, text width=20mm, font=\small},
+      arrow/.style={-{Stealth[length=2.2mm]}, thick}
+    ]
+    \node[box, fill=blue!8] (api) {API đặt đơn};
+    \node[box, right=of api, text width=36mm, minimum height=16mm, fill=gray!8] (db) {Cơ sở dữ liệu\\\scriptsize bảng đơn hàng + bảng outbox\\\scriptsize ghi trong một giao dịch};
+    \node[box, right=of db] (pub) {Tiến trình\\gửi sự kiện};
+    \node[box, right=of pub, fill=orange!12] (mq) {Hàng đợi\\thông điệp};
+    \node[box, below=of mq] (worker) {Tiến trình\\xử lý thông báo};
+    \node[box, left=of worker, text width=30mm] (inbox) {Hộp thông báo\\của khách};
+    \draw[arrow] (api) -- (db);
+    \draw[arrow] (db) -- node[above, font=\scriptsize] {đọc} (pub);
+    \draw[arrow] (pub) -- node[above, font=\scriptsize] {đẩy} (mq);
+    \draw[arrow] (mq) -- (worker);
+    \draw[arrow] (worker) -- node[above, font=\scriptsize] {ghi} (inbox);
+  \end{tikzpicture}
+  \caption{Luồng gửi thông báo theo mẫu transactional outbox}
+  \label{fig:foundations-outbox}
+\end{figure}
+
+Mẫu này bảo đảm mỗi sự kiện được gửi ít nhất một lần, nên phía nhận phải bỏ qua các sự kiện đã xử lý. Đổi lại, API đặt đơn không còn phụ thuộc vào hàng đợi: khi hàng đợi gián đoạn, sự kiện nằm lại trong bảng outbox và được gửi bù sau.
+
+\section{Chỉ số đánh giá hiệu năng và tính đúng}
 \label{sec:foundations-metrics}
-\placeholder
+
+Hiệu năng được mô tả bằng thông lượng và độ trễ. Với SaleScale, cần phân biệt số yêu cầu HTTP mỗi giây với số đơn được tạo mỗi giây, vì một lượt mua gồm nhiều yêu cầu: thêm vào giỏ, xem trước đơn và đặt đơn.
+
+Độ trễ được mô tả bằng phân vị thay vì trung bình. Phân vị p95 là mức thời gian mà 95\% yêu cầu không vượt quá, p99 tương tự với 99\% yêu cầu. Trung bình có thể trông tốt trong khi một phần nhỏ người dùng phải chờ rất lâu~\cite{dean2013tail}.
+
+Tải được tạo theo \textit{mô hình mở}: yêu cầu được gửi theo một tốc độ cố định, bất kể hệ thống đang nhanh hay chậm~\cite{k6-open-closed}. Mô hình này gần với flash sale hơn, vì người mua không chờ nhau. Khi công cụ tạo tải không giữ được tốc độ đó, các lượt bị bỏ qua phải được ghi lại.
+
+Kết quả của một yêu cầu đặt đơn được phân loại như ở Bảng~\ref{tab:foundations-outcomes}. Cách phân loại này giúp không nhầm việc từ chối đúng nghiệp vụ, chẳng hạn hết hàng, với lỗi của hệ thống.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Phân loại kết quả của một yêu cầu đặt đơn}
+  \label{tab:foundations-outcomes}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.24\linewidth}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{0.24\linewidth}|}
+    \hline
+    \textbf{Loại kết quả} & \textbf{Ý nghĩa} & \textbf{Cách xem xét} \\
+    \hline
+    Thành công & Đơn được tạo và hàng được giữ đủ & Dùng để tính độ trễ đặt đơn \\
+    \hline
+    Từ chối nghiệp vụ & Hết hàng, hết suất ưu đãi hoặc vượt giới hạn mua & Hành vi đúng, không phải lỗi \\
+    \hline
+    Bị giới hạn tần suất & Hệ thống chủ động từ chối sớm (HTTP 429) & Đánh đổi có chủ đích, báo cáo riêng \\
+    \hline
+    Lỗi hệ thống & Lỗi máy chủ hoặc quá thời gian chờ & Tính vào tỷ lệ lỗi hệ thống \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Một cấu hình chỉ được xem là tốt hơn khi vẫn giữ đúng dữ liệu. Tính đúng được kiểm tra bằng các \textit{bất biến dữ liệu}, tức những điều kiện phải luôn đúng, như tồn kho không âm. Mỗi bất biến được viết thành một truy vấn kiểm tra và chạy sau mỗi lần đo. Mỗi cấu hình chính được đo ít nhất ba lần và báo cáo bằng giá trị trung vị.

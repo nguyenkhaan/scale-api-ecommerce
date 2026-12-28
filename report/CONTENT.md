@@ -2,7 +2,7 @@
 
 **Tên đề tài theo [PRD](../docs/product/prd.md)**
 
-Tối ưu hóa tầng API trong hệ thống Flash Sale phân tán sử dụng Go và Gin
+Tối ưu hóa tầng API trong hệ thống phân tán (Scaling the API Layer)
 
 **Câu hỏi chính**
 
@@ -13,71 +13,59 @@ Khi nhiều khách cùng mua những mặt hàng cuối cùng, SaleScale giữ �
 ```text
 SaleScale · Đồ án 1 (SE121)
 ├── Phần đầu
-│   ├── Trang bìa, lời cảm ơn và tóm tắt đồ án
-│   └── Mục lục, danh mục hình, bảng và từ viết tắt
+│   ├── Trang bìa, lời cảm ơn và tóm tắt
+│   └── Mục lục, danh sách hình, bảng và từ viết tắt
 │
 ├── Chương 1. Tổng quan đề tài
-│   ├── 1.1 Bối cảnh flash sale và bài toán tranh mua hàng có hạn
+│   ├── 1.1 Bối cảnh và lý do chọn đề tài
 │   ├── 1.2 Mục tiêu và câu hỏi nghiên cứu
-│   ├── 1.3 Phạm vi của SaleScale và các giả định
+│   ├── 1.3 Phạm vi và giả định
 │   └── 1.4 Phương pháp thực hiện và bố cục báo cáo
 │
-├── Chương 2. Cơ sở lý thuyết và tiêu chí đánh giá
-│   ├── 2.1 Tồn kho khả dụng, suất ưu đãi và giới hạn mua theo khách
-│   ├── 2.2 Giao dịch nguyên tử, khóa dòng và tranh chấp tài nguyên
-│   ├── 2.3 Tính lũy đẳng khi gửi lại yêu cầu đặt đơn
-│   ├── 2.4 Mở rộng ngang, quản lý kết nối, bộ nhớ đệm và giới hạn tải
-│   └── 2.5 Thông lượng, độ trễ p95/p99 và tiêu chí đúng nghiệp vụ
+├── Chương 2. Cơ sở lý thuyết
+│   ├── 2.1 Giao dịch và khóa dữ liệu khi có tranh chấp
+│   ├── 2.2 Mở rộng ngang và kiểm soát tải
+│   ├── 2.3 Transactional outbox và hàng đợi thông điệp
+│   └── 2.4 Chỉ số đánh giá hiệu năng và tính đúng
 │
-├── Chương 3. Phân tích yêu cầu và thiết kế hệ thống SaleScale
-│   ├── 3.1 Tác nhân và ca sử dụng chính
-│   │   ├── 3.1.1 Khách hàng xem sản phẩm, đặt hàng và theo dõi đơn
-│   │   └── 3.1.2 Quản trị viên quản lý kho, chiến dịch và đối soát
-│   ├── 3.2 Quy tắc nghiệp vụ và 12 bất biến dữ liệu
+├── Chương 3. Phân tích và thiết kế hệ thống
+│   ├── 3.1 Tác nhân và chức năng chính
+│   ├── 3.2 Quy tắc nghiệp vụ và bất biến dữ liệu
 │   ├── 3.3 Kiến trúc tổng thể
-│   │   ├── 3.3.1 Giao diện React/Vite, API Go/Gin và các tiến trình nền
-│   │   └── 3.3.2 Vai trò của PostgreSQL, Redis và RabbitMQ
-│   ├── 3.4 Mô hình dữ liệu và vòng đời đơn hàng
-│   │   ├── 3.4.1 Quan hệ giữa SKU, tồn kho, suất ưu đãi và lượt giữ hàng
-│   │   └── 3.4.2 Trạng thái đơn, thanh toán và giải phóng hàng
-│   └── 3.5 Thiết kế API, phiên đăng nhập và phân quyền
+│   ├── 3.4 Mô hình dữ liệu
+│   ├── 3.5 Vòng đời đơn hàng
+│   └── 3.6 Thiết kế API và phân quyền
 │
-├── Chương 4. Hiện thực và kiểm chứng luồng đặt đơn
-│   ├── 4.1 Từ giỏ hàng đến bước xem trước và xác nhận giá
-│   ├── 4.2 Đặt đơn nhiều SKU trong một giao dịch PostgreSQL
-│   │   ├── 4.2.1 Khóa dữ liệu theo thứ tự và kiểm tra lại từng dòng
-│   │   └── 4.2.2 Giữ đủ các dòng đã chọn hoặc từ chối toàn bộ
-│   ├── 4.3 Ngăn tạo đơn trùng khi mất phản hồi và gửi lại yêu cầu
-│   ├── 4.4 Xử lý thanh toán mô phỏng, hủy đơn và hết hạn sau 5 phút
-│   │   ├── 4.4.1 Tranh chấp giữa xác nhận thanh toán, hủy đơn và hết hạn
-│   │   └── 4.4.2 Đối soát khi kết quả thanh toán thành công đến muộn
-│   ├── 4.5 Gửi thông báo đơn hàng qua transactional outbox và RabbitMQ
-│   ├── 4.6 Các biện pháp tối ưu và kiểm soát tải
-│   │   ├── 4.6.1 Cân bằng tải qua NGINX và phân bổ kết nối PostgreSQL
-│   │   └── 4.6.2 Lưu đệm dữ liệu công khai và giới hạn tần suất theo nhóm API
-│   └── 4.7 Kiểm thử đồng thời, kiểm thử trình duyệt và đối chiếu dữ liệu
+├── Chương 4. Hiện thực hệ thống
+│   ├── 4.1 Từ giỏ hàng đến bước xem trước đơn
+│   ├── 4.2 Đặt đơn nhiều SKU trong một giao dịch
+│   ├── 4.3 Chống tạo đơn trùng
+│   ├── 4.4 Thanh toán mô phỏng, hủy đơn và hết hạn
+│   ├── 4.5 Gửi thông báo qua outbox và RabbitMQ
+│   ├── 4.6 Cân bằng tải, bộ nhớ đệm và giới hạn tần suất
+│   ├── 4.7 Kiểm thử và kiểm chứng dữ liệu
+│   └── 4.8 Đóng gói và triển khai
 │
-├── Chương 5. Thực nghiệm và đánh giá hiệu năng API
-│   ├── 5.1 Môi trường Docker Compose, dữ liệu thử và quy trình đo bằng k6
-│   ├── 5.2 Tải tham chiếu và điểm bão hòa của một tiến trình API (E0)
-│   ├── 5.3 Hai tiến trình API sau NGINX và ảnh hưởng của số kết nối PostgreSQL (E2)
-│   │   ├── 5.3.1 Tải phân tán và tải dồn vào cùng SKU
-│   │   └── 5.3.2 Tranh mua suất cuối và gửi lại yêu cầu khi mất phản hồi
-│   ├── 5.4 Ảnh hưởng của Redis khi vừa xem sản phẩm vừa đặt đơn (E3)
-│   ├── 5.5 Giới hạn tần suất và khả năng phục hồi sau quá tải (E4)
-│   └── 5.6 Điểm nghẽn, đánh đổi và giới hạn của kết quả thực nghiệm
+├── Chương 5. Thực nghiệm và đánh giá
+│   ├── 5.1 Môi trường và quy trình đo
+│   ├── 5.2 Tải tham chiếu và điểm bão hòa
+│   ├── 5.3 Số tiến trình API và số kết nối cơ sở dữ liệu
+│   ├── 5.4 Ảnh hưởng của bộ nhớ đệm
+│   ├── 5.5 Giới hạn tần suất khi quá tải
+│   ├── 5.6 Tính đúng và khả năng phục hồi
+│   └── 5.7 Thảo luận và giới hạn của kết quả
 │
 ├── Chương 6. Kết luận và hướng phát triển
-│   ├── 6.1 Kết quả đối chiếu với từng mục tiêu ban đầu
-│   ├── 6.2 Khuyến nghị cấu hình theo đặc điểm tải
-│   └── 6.3 Hạn chế và các phép đo cần bổ sung
+│   ├── 6.1 Kết quả đạt được
+│   ├── 6.2 Hạn chế
+│   └── 6.3 Hướng phát triển
 │
 ├── Tài liệu tham khảo
 └── Phụ lục
-    ├── A. Phân công công việc và tiến độ thực hiện
-    ├── B. Ma trận yêu cầu, bất biến và ca kiểm thử
-    ├── C. Cấu hình, lệnh tái lập và số liệu từng lần đo
-    └── D. Hướng dẫn chạy thử và hình ảnh giao diện
+    ├── A. Phân công công việc
+    ├── B. Truy vết yêu cầu, bất biến và kiểm thử
+    ├── C. Cấu hình và số liệu chi tiết các lần đo
+    └── D. Hướng dẫn cài đặt và giao diện demo
 ```
 
 ## Cách triển khai nội dung

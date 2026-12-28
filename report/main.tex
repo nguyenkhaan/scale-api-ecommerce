@@ -23,12 +23,18 @@
 \usepackage{fancyhdr}
 \usepackage{makecell}
 \usepackage{csquotes}
+% csquotes chưa có kiểu cho tiếng Việt; dùng dấu nháy kép có trong bảng mã T5
+\DeclareQuoteStyle{vietnamese}{``}{''}{`}{'}
 % Dùng backend bibtex; chuỗi tiếng Việt trong vietnamese.lbx
 \usepackage[backend=bibtex, sorting=nyt]{biblatex}
 \usepackage{hyperref}
 
 % Thư mục hình ảnh: figures/<chuong>/<ten-hinh>
 \graphicspath{{figures/}}
+
+% Sơ đồ vẽ bằng TikZ và bảng có đủ đường kẻ
+\usetikzlibrary{arrows.meta,positioning,calc}
+\newcommand{\fulltablestretch}{\renewcommand{\arraystretch}{1.35}}
 
 % Ghi chú mục chưa viết: \placeholder in dòng xám dưới các mục trống.
 % Đặt \showplaceholderfalse khi nộp bản cuối (khi đó mọi mục phải đã có nội dung).
@@ -67,8 +73,8 @@
 \stumajor{KỸ THUẬT PHẦN MỀM}
 % Chỉnh thông tin bìa tại đây. Hai dòng tên đề tài theo đúng khung bìa mẫu.
 \newcommand{\courseinfo}{SE121 -- Đồ án 1}
-\newcommand{\saletitlefirst}{Tối ưu hóa tầng API trong hệ thống Flash Sale}
-\newcommand{\saletitlesecond}{phân tán sử dụng Go và Gin}
+\newcommand{\saletitlefirst}{Tối ưu hóa tầng API trong hệ thống phân tán}
+\newcommand{\saletitlesecond}{(Scaling the API Layer)}
 \newcommand{\advisorname}{ThS. Nguyễn Công Hoan}
 \newcommand{\groupnumber}{[Số nhóm]}
 \newcommand{\firststudent}{Nguyễn Khả An -- 24520059}
@@ -78,7 +84,7 @@
 
 \reporttype{BÁO CÁO ĐỒ ÁN MÔN HỌC\\\courseinfo}
 \title{SALESCALE\\\saletitlefirst\\\saletitlesecond}
-\titleen{SaleScale: Optimizing the API Layer of a Distributed Flash Sale System Using Go and Gin}
+\titleen{SaleScale: Scaling the API Layer in a Distributed System}
 \supervisor{GIẢNG VIÊN HƯỚNG DẪN}
 \supervisorname{\advisorname}
 \stunamewithid{\firststudent\\\secondstudent}
@@ -135,7 +141,7 @@
 % Giữ tiêu đề trong mục lục ngay cả khi chưa thêm trích dẫn.
 \printbibheading[heading=bibintoc, title={Tài liệu tham khảo}]
 % Khi đã dùng \cite{...} trong các chương, bỏ dấu % ở dòng tiếp theo.
-% \printbibliography[heading=none]
+\printbibliography[heading=none]
 
 % ---------------------------------------------------------------- Phụ lục ---
 \appendix
