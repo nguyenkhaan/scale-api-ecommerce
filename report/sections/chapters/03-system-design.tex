@@ -33,9 +33,7 @@ Hệ thống có năm tác nhân. Ba tác nhân là người dùng: khách chưa
 \section{Quy tắc nghiệp vụ và bất biến dữ liệu}
 \label{sec:system-design-invariants}
 
-Trước khi trình bày quy tắc, cần thống nhất một số khái niệm. Mỗi \textit{SKU} là một biến thể bán được của sản phẩm, ví dụ một màu và một cỡ. Tồn kho của SKU gồm \textit{tồn thực tế} (\texttt{on\_hand}) và \textit{tồn đang giữ} (\texttt{reserved}) cho các đơn chờ thanh toán. Tồn khả dụng bằng tồn thực tế trừ tồn đang giữ. Trong flash sale, mỗi SKU có thêm \textit{số suất ưu đãi} (quota) và \textit{giới hạn mua} cho mỗi khách. Khi đặt đơn, mỗi dòng đơn tạo một \textit{lượt giữ hàng} (reservation).
-
-Bảng~\ref{tab:design-rules} tóm tắt các quy tắc nghiệp vụ chính cùng thông số đang dùng trong hệ thống.
+Trước khi trình bày quy tắc, cần thống nhất một số khái niệm. Mỗi \textit{SKU} là một biến thể bán được của sản phẩm, ví dụ một màu và một cỡ. Tồn kho của SKU gồm \textit{tồn thực tế} (\texttt{on\_hand}) và \textit{tồn đang giữ} (\texttt{reserved}) cho các đơn chờ thanh toán. Tồn khả dụng bằng tồn thực tế trừ tồn đang giữ. Trong flash sale, mỗi SKU có thêm \textit{số suất ưu đãi} (quota) và \textit{giới hạn mua} cho mỗi khách. Khi đặt đơn, mỗi dòng đơn tạo một \textit{lượt giữ hàng} (reservation). Bảng~\ref{tab:design-rules} tóm tắt các quy tắc nghiệp vụ chính cùng thông số đang dùng trong hệ thống.
 
 \begin{table}[htbp]
   \centering
@@ -108,7 +106,7 @@ Từ các quy tắc trên, nhóm rút ra 12 \textit{bất biến dữ liệu}, t
 \section{Kiến trúc tổng thể}
 \label{sec:system-design-architecture}
 
-SaleScale là một hệ thống nguyên khối chia module, chạy thành nhiều tiến trình API phía sau một bộ cân bằng tải. Các tiến trình nền dùng chung mã nguồn với API nhưng chạy riêng. Hình~\ref{fig:design-architecture} thể hiện các thành phần và cách chúng kết nối.
+SaleScale là một hệ thống nguyên khối được chia thành các module (modular monolith), chạy thành nhiều tiến trình API phía sau một bộ cân bằng tải. Các tiến trình nền dùng chung mã nguồn với API nhưng chạy thành tiến trình riêng. Hình~\ref{fig:design-architecture} thể hiện các thành phần và cách chúng kết nối.
 
 \begin{figure}[htbp]
   \centering
@@ -136,7 +134,7 @@ SaleScale là một hệ thống nguyên khối chia module, chạy thành nhi�
   \label{fig:design-architecture}
 \end{figure}
 
-Bảng~\ref{tab:design-components} mô tả vai trò của từng thành phần cùng các thông số chính.
+Bảng~\ref{tab:design-components} mô tả vai trò và thông số chính của từng thành phần.
 
 \begin{table}[htbp]
   \centering
@@ -171,7 +169,7 @@ Lựa chọn quan trọng nhất của kiến trúc là đặt toàn bộ quyề
 \section{Mô hình dữ liệu}
 \label{sec:system-design-data-model}
 
-Cơ sở dữ liệu gồm 24 bảng. Hình~\ref{fig:design-erd} chỉ giữ các bảng tham gia luồng đặt đơn, với tên bảng đúng như trong lược đồ. Trong đó, \texttt{inventories} lưu tồn thực tế và tồn đang giữ của từng SKU, \texttt{flash\_sale\_items} lưu giá ưu đãi, số suất và giới hạn mua, còn \texttt{orders} lưu trạng thái, tổng tiền và thời hạn thanh toán của đơn.
+Cơ sở dữ liệu gồm 24 bảng. Hình~\ref{fig:design-erd} chỉ giữ các bảng tham gia luồng đặt đơn, với tên bảng đúng như trong lược đồ. Trong đó, \texttt{inventories} lưu tồn thực tế và tồn đang giữ của từng SKU, \texttt{flash\_sale\_items} lưu giá ưu đãi, số suất và giới hạn mua, còn \texttt{orders} lưu trạng thái, tổng tiền và thời hạn thanh toán của đơn. Hai nhóm bảng không có trong hình là bảng \texttt{outbox\_events} chứa sự kiện chờ gửi, và các bảng \texttt{payment\_sessions}, \texttt{payment\_events}, \texttt{payment\_reconciliations} lưu phiên thanh toán, sự kiện thanh toán và ca đối soát.
 
 \begin{figure}[htbp]
   \centering
@@ -200,8 +198,6 @@ Cơ sở dữ liệu gồm 24 bảng. Hình~\ref{fig:design-erd} chỉ giữ cá
   \label{fig:design-erd}
 \end{figure}
 
-Hai nhóm bảng còn lại không có trong hình: bảng \texttt{outbox\_events} chứa sự kiện chờ gửi, và các bảng \texttt{payment\_sessions}, \texttt{payment\_events}, \texttt{payment\_reconciliations} lưu phiên thanh toán, sự kiện thanh toán và ca đối soát.
-
 Có ba bộ đếm phải luôn khớp với các lượt giữ hàng: \texttt{reserved} của tồn kho, \texttt{quota\_reserved} của suất ưu đãi và \texttt{reserved\_quantity} của từng khách. Cả ba được cập nhật trong cùng giao dịch với việc tạo hoặc kết thúc lượt giữ hàng. Các bất biến INV-02, INV-09 và INV-10 dùng để kiểm tra điều này.
 
 Dòng đơn lưu lại tên, thuộc tính và đơn giá của SKU tại thời điểm đặt. Nhờ vậy, đơn không bị ảnh hưởng khi quản trị viên sửa sản phẩm sau đó. Bảng \texttt{idempotency\_records} lưu khóa đặt đơn cùng phản hồi đã trả, để yêu cầu gửi lại nhận đúng kết quả cũ.
@@ -209,7 +205,7 @@ Dòng đơn lưu lại tên, thuộc tính và đơn giá của SKU tại thời
 \section{Vòng đời đơn hàng}
 \label{sec:system-design-lifecycle}
 
-Một đơn mới luôn ở trạng thái chờ thanh toán (\texttt{pending\_payment}) và kết thúc theo một trong bốn cách, như ở Hình~\ref{fig:design-lifecycle}. Trạng thái cuối không đổi được nữa.
+Một đơn mới luôn ở trạng thái chờ thanh toán (\texttt{pending\_payment}) và kết thúc theo một trong bốn cách, như ở Hình~\ref{fig:design-lifecycle}. Khi đã ở trạng thái cuối, đơn không thể đổi trạng thái nữa.
 
 \begin{figure}[htbp]
   \centering

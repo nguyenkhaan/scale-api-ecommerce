@@ -52,7 +52,7 @@ Có ba cách phổ biến để tránh lỗi này, được so sánh ở Bảng~
   \end{tabularx}
 \end{table}
 
-Khóa lại mở ra nguy cơ \textit{deadlock}, tức các giao dịch chờ nhau vô hạn. Deadlock chỉ xảy ra khi các giao dịch tạo thành một vòng chờ~\cite{coffman1971deadlocks}. Ví dụ áo và giày ở Chương~\ref{chap:overview} là một vòng chờ như vậy, minh họa ở phần (a) của Hình~\ref{fig:foundations-deadlock}.
+Tuy nhiên, việc khóa lại kéo theo nguy cơ \textit{deadlock}, tức các giao dịch chờ nhau mãi không dứt. Deadlock chỉ xảy ra khi các giao dịch tạo thành một vòng chờ~\cite{coffman1971deadlocks}. Ví dụ áo và giày ở Chương~\ref{chap:overview} là một vòng chờ như vậy, minh họa ở phần (a) của Hình~\ref{fig:foundations-deadlock}.
 
 \begin{figure}[htbp]
   \centering
@@ -87,14 +87,12 @@ Khóa lại mở ra nguy cơ \textit{deadlock}, tức các giao dịch chờ nha
   \label{fig:foundations-deadlock}
 \end{figure}
 
-Cách phòng tránh hiệu quả nhất là cho mọi giao dịch khóa tài nguyên theo cùng một thứ tự, ví dụ theo mã SKU tăng dần. Khi đó giao dịch đến sau chỉ chờ ở tài nguyên đầu tiên, như phần (b) của Hình~\ref{fig:foundations-deadlock}. PostgreSQL cũng cho phép giới hạn thời gian chờ khóa và thời gian chạy câu lệnh, để yêu cầu thất bại sớm thay vì chiếm kết nối quá lâu~\cite{pgdocs-client}.
-
-Ngoài ra, mệnh đề \texttt{SKIP LOCKED} cho phép câu lệnh bỏ qua các dòng đang bị khóa thay vì chờ~\cite{pgdocs-select}. Nhờ đó, nhiều tiến trình nền có thể cùng quét danh sách đơn quá hạn mà không xử lý trùng một đơn.
+Cách phòng tránh hiệu quả nhất là cho mọi giao dịch khóa tài nguyên theo cùng một thứ tự, ví dụ theo mã SKU tăng dần. Khi đó giao dịch đến sau chỉ chờ ở tài nguyên đầu tiên, như phần (b) của Hình~\ref{fig:foundations-deadlock}. PostgreSQL cũng cho phép giới hạn thời gian chờ khóa và thời gian chạy câu lệnh, để yêu cầu thất bại sớm thay vì chiếm kết nối quá lâu~\cite{pgdocs-client}. Ngoài ra, mệnh đề \texttt{SKIP LOCKED} cho phép câu lệnh bỏ qua các dòng đang bị khóa thay vì chờ~\cite{pgdocs-select}. Nhờ đó, nhiều tiến trình nền có thể cùng quét danh sách đơn quá hạn mà không xử lý trùng một đơn.
 
 \section{Mở rộng ngang và kiểm soát tải}
 \label{sec:foundations-scaling}
 
-Mở rộng theo chiều ngang là chạy thêm tiến trình API và đặt một bộ cân bằng tải phía trước để chia yêu cầu. Cách này chỉ đúng khi tiến trình API không giữ trạng thái riêng. Phiên đăng nhập, giỏ hàng và đơn hàng phải nằm ở nơi dùng chung để yêu cầu có thể đi vào bất kỳ tiến trình nào~\cite{kleppmann2017ddia}.
+Mở rộng theo chiều ngang là chạy thêm tiến trình API và đặt một bộ cân bằng tải phía trước để chia yêu cầu. Cách này chỉ dùng được khi tiến trình API không giữ trạng thái riêng. Phiên đăng nhập, giỏ hàng và đơn hàng phải nằm ở nơi dùng chung để yêu cầu có thể đi vào bất kỳ tiến trình nào~\cite{kleppmann2017ddia}.
 
 Thêm tiến trình không có nghĩa là thông lượng tăng tương ứng. Khi cơ sở dữ liệu là nơi chậm nhất, mỗi tiến trình mới lại mở thêm kết nối và gửi thêm truy vấn vào cùng một chỗ. Các truy vấn tranh nhau tài nguyên nên mỗi yêu cầu phải chờ lâu hơn, còn số yêu cầu xử lý được mỗi giây gần như không đổi~\cite{little1961proof}. Vì vậy, số kết nối cơ sở dữ liệu phải được tính trên toàn hệ thống, bằng số tiến trình nhân với số kết nối của mỗi tiến trình.
 
@@ -155,9 +153,7 @@ Mẫu này bảo đảm mỗi sự kiện được gửi ít nhất một lần,
 \section{Chỉ số đánh giá hiệu năng và tính đúng}
 \label{sec:foundations-metrics}
 
-Hiệu năng được mô tả bằng thông lượng và độ trễ. Với SaleScale, cần phân biệt số yêu cầu HTTP mỗi giây với số đơn được tạo mỗi giây, vì một lượt mua gồm nhiều yêu cầu: thêm vào giỏ, xem trước đơn và đặt đơn.
-
-Độ trễ được mô tả bằng phân vị thay vì trung bình. Phân vị p95 là mức thời gian mà 95\% yêu cầu không vượt quá, p99 tương tự với 99\% yêu cầu. Trung bình có thể trông tốt trong khi một phần nhỏ người dùng phải chờ rất lâu~\cite{dean2013tail}.
+Hiệu năng được mô tả bằng thông lượng và độ trễ. Với SaleScale, cần phân biệt số yêu cầu HTTP mỗi giây với số đơn được tạo mỗi giây, vì một lượt mua gồm nhiều yêu cầu: thêm vào giỏ, xem trước đơn và đặt đơn. Độ trễ được mô tả bằng phân vị thay vì trung bình. Phân vị p95 là mức thời gian mà 95\% yêu cầu không vượt quá, p99 tương tự với 99\% yêu cầu. Trung bình có thể trông tốt trong khi một phần nhỏ người dùng phải chờ rất lâu~\cite{dean2013tail}.
 
 Các bài đo hiệu năng tạo tải theo \textit{mô hình mở}: yêu cầu được gửi theo một tốc độ cố định, bất kể hệ thống đang nhanh hay chậm~\cite{k6-open-closed}. Mô hình này gần với flash sale hơn, vì người mua không chờ nhau. Khi công cụ tạo tải không giữ được tốc độ đó, các lượt bị bỏ qua phải được ghi lại.
 

@@ -34,11 +34,9 @@ Mọi phép đo trong chương này chạy trên một máy tính xách tay, v�
   \end{tabularx}
 \end{table}
 
-Phiên bản được đo là bản đầy đủ: luồng đặt đơn có ghi sự kiện outbox, và cả ba tiến trình nền đều chạy. Trước mỗi chuỗi đo, mọi image ứng dụng được build lại. Thông tin phiên bản, cấu hình và máy của từng lần chạy được lưu kèm kết quả để đối chiếu.
+Phiên bản được đo là bản đầy đủ: luồng đặt đơn có ghi sự kiện outbox, và cả ba tiến trình nền đều chạy. Trước mỗi chuỗi đo, mọi image ứng dụng được build lại. Thông tin phiên bản, cấu hình và máy của từng lần chạy được lưu kèm kết quả để đối chiếu. Dữ liệu thử gồm 1\,000 tài khoản khách và 100 sản phẩm, mỗi sản phẩm 2 SKU với tồn kho 1\,000\,000 đơn vị. Ngoài ra có một chương trình flash sale gồm 5 SKU, mỗi SKU 50 suất. Tồn kho được chọn lớn có chủ đích, để kết quả đo hiệu năng không bị ảnh hưởng bởi tình trạng hết hàng.
 
-Dữ liệu thử gồm 1\,000 tài khoản khách và 100 sản phẩm, mỗi sản phẩm 2 SKU với tồn kho 1\,000\,000 đơn vị. Ngoài ra có một chương trình flash sale gồm 5 SKU, mỗi SKU 50 suất. Tồn kho lớn được chọn có chủ đích, để các bài đo hiệu năng không bị lẫn kết quả hết hàng.
-
-Bài tải chính là LOAD-01. Mỗi lượt mua chọn ngẫu nhiên 1 đến 3 SKU giá thường, mỗi SKU 1 đến 2 đơn vị. Lượt mua gồm thêm vào giỏ, xem giỏ, xem trước đơn, đặt đơn, rồi hủy đơn và xóa các dòng giỏ. Việc hủy giúp kho không cạn và kích thước dữ liệu ổn định suốt bài đo. Trung bình mỗi đơn tốn khoảng 8 yêu cầu HTTP.
+Bài tải chính là LOAD-01. Mỗi lượt mua chọn ngẫu nhiên 1 đến 3 SKU giá thường, mỗi SKU 1 đến 2 đơn vị. Lượt mua gồm thêm vào giỏ, xem giỏ, xem trước đơn, đặt đơn, rồi hủy đơn và xóa các dòng giỏ. Việc hủy giúp kho không cạn và kích thước dữ liệu ổn định suốt bài đo. Trung bình mỗi đơn cần khoảng 8 yêu cầu HTTP.
 
 Các bài đo hiệu năng tạo tải theo mô hình mở. Đầu tiên là pha khởi động, tốc độ tăng dần trong 20 đến 30 giây. Sau đó là pha giữ tải, tốc độ cố định trong 1 đến 2 phút. Trừ khi ghi khác, các chỉ số độ trễ trong chương chỉ tính trên pha giữ tải và chỉ tính các yêu cầu đặt đơn thành công.
 
@@ -129,7 +127,7 @@ Mục đích của phần này là tìm mức tải mà cấu hình E0 bắt đ�
 
 Từ 10 đến 25 đơn/giây, độ trễ gần như không đổi, p95 nằm trong khoảng 12,5 đến 13,3~ms. Hệ thống phục vụ đủ số đơn được gửi tới. Ở 30 đơn/giây, lần đo thứ nhất cho p95 là 187~ms, gấp khoảng 14 lần mức 25 đơn/giây. Hai lần đo lặp ở cùng mức tải cho 791 và 492~ms, tức một lần vượt ngưỡng 500~ms. Ở 35 đơn/giây, p95 vượt 1 giây. Ở 40 đơn/giây, công cụ tạo tải phải bỏ 247 lượt vì không còn người dùng ảo rảnh, nghĩa là tải thực tế đã thấp hơn mức dự định.
 
-Điểm nghẽn là PostgreSQL. CPU trung bình của PostgreSQL tăng đều theo tải, từ 33\% ở 10 đơn/giây lên 75\% ở 25 đơn/giây, trên mức tối đa 200\%. Từ 30 đơn/giây, mức dùng lên khoảng 136\% đến 156\%, với các đỉnh chạm trần 2 CPU. Trong khi đó, tiến trình API chỉ dùng khoảng một phần ba CPU được cấp. Ở mọi mức tải, hệ thống không có lỗi hệ thống nào và mọi bất biến dữ liệu đều đạt. Khi quá tải, yêu cầu chỉ phải xếp hàng lâu hơn chứ không bị lỗi.
+Điểm nghẽn là PostgreSQL. CPU trung bình của PostgreSQL tăng đều theo tải, từ 33\% ở 10 đơn/giây lên 75\% ở 25 đơn/giây (mức tối đa là 200\%). Từ 30 đơn/giây, mức dùng lên khoảng 136\% đến 156\%, với các đỉnh chạm trần 2 CPU. Trong khi đó, tiến trình API chỉ dùng khoảng một phần ba CPU được cấp. Ở mọi mức tải, hệ thống không có lỗi hệ thống nào và mọi bất biến dữ liệu đều đạt. Khi quá tải, yêu cầu chỉ phải xếp hàng lâu hơn chứ không bị lỗi.
 
 Vì vậy, nhóm không xem 30 đơn/giây là mức mà E0 phục vụ ổn định. Mức cao nhất E0 phục vụ ổn định là \textbf{25 đơn/giây}, với p95 khoảng 13~ms. Mức 30 đơn/giây là vùng gãy: cùng một mức tải có lần đạt và có lần vượt ngưỡng p95 không quá 500~ms đã đặt ở Mục~\ref{sec:overview-objectives}. Tải tham chiếu được chọn là \textbf{22 đơn/giây}, thấp hơn mức ổn định 25 đơn/giây, để chừa dư địa cho dao động giữa các lần đo.
 
@@ -157,9 +155,7 @@ Vì vậy, nhóm không xem 30 đơn/giây là mức mà E0 phục vụ ổn đ�
   {\small Số đơn tính trong 120 giây giữ tải, đúng bằng 22 đơn/giây. CPU là mức dùng trung bình trên tối đa 200\%.}
 \end{table}
 
-Ba lần đo cho kết quả rất sát nhau, p95 chênh nhau dưới 1,1~ms. Ở tải tham chiếu, E0 đạt ngưỡng hiệu năng với khoảng cách lớn: p95 trung vị 14,1~ms so với ngưỡng 500~ms, p99 trung vị 16,3~ms so với ngưỡng 1\,000~ms, và không có lỗi hệ thống. PostgreSQL dùng trung bình khoảng 73\% trên 200\%, nên vẫn còn dư địa. Kết quả này là mốc để so sánh các cấu hình ở những mục tiếp theo.
-
-Sau mỗi lần đo, 12 truy vấn kiểm tra bất biến được chạy lại trên dữ liệu cuối cùng. Hình~\ref{fig:perf-oracle} là kết quả sau lần đo thứ nhất ở tải tham chiếu: cả 12 bất biến đều đạt và không có vi phạm nào. Dòng cuối là tổng số đơn được tạo trong lần đo, tính cả pha khởi động.
+Ba lần đo cho kết quả rất sát nhau, p95 chênh nhau dưới 1,1~ms. Ở tải tham chiếu, E0 đạt ngưỡng hiệu năng với khoảng cách lớn: p95 trung vị 14,1~ms so với ngưỡng 500~ms, p99 trung vị 16,3~ms so với ngưỡng 1\,000~ms, và không có lỗi hệ thống. PostgreSQL dùng trung bình khoảng 73\% trên 200\%, nên vẫn còn dư địa. Kết quả này là mốc để so sánh các cấu hình ở những mục tiếp theo. Sau mỗi lần đo, 12 truy vấn kiểm tra bất biến được chạy lại trên dữ liệu cuối cùng. Hình~\ref{fig:perf-oracle} là kết quả sau lần đo thứ nhất ở tải tham chiếu: cả 12 bất biến đều đạt và không có vi phạm nào. Dòng cuối là tổng số đơn được tạo trong lần đo, tính cả pha khởi động.
 
 \begin{figure}[htbp]
   \centering
@@ -171,9 +167,7 @@ Sau mỗi lần đo, 12 truy vấn kiểm tra bất biến được chạy lại
 \section{Số tiến trình API và số kết nối cơ sở dữ liệu}
 \label{sec:performance-replicas}
 
-Phần này xét hai yếu tố: số tiến trình API và số kết nối cơ sở dữ liệu của mỗi tiến trình. Ba cấu hình được so sánh là E0 với một tiến trình 10 kết nối, E2 với hai tiến trình 10 kết nối (tổng 20) và E2 với hai tiến trình 5 kết nối (tổng 10, bằng E0). Hai cấu hình này được viết gọn là 2$\times$10 và 2$\times$5.
-
-Ngoài LOAD-01, nhóm dùng thêm bài tải LOAD-02 để tạo tranh chấp khóa. Trong LOAD-02, mỗi giỏ có từ 2 đến 5 dòng, gồm 1 hoặc 2 trong 3 SKU mà mọi khách cùng mua, xếp theo thứ tự ngẫu nhiên. Nhờ vậy, nhiều giao dịch phải khóa cùng một dòng tồn kho trong cùng thời điểm.
+Phần này xét hai yếu tố: số tiến trình API và số kết nối cơ sở dữ liệu của mỗi tiến trình. Ba cấu hình được so sánh là E0 với một tiến trình 10 kết nối, E2 với hai tiến trình 10 kết nối (tổng 20) và E2 với hai tiến trình 5 kết nối (tổng 10, bằng E0). Hai cấu hình E2 được viết gọn là 2$\times$10 và 2$\times$5. Ngoài LOAD-01, nhóm dùng thêm bài tải LOAD-02 để tạo tranh chấp khóa. Trong LOAD-02, mỗi giỏ có từ 2 đến 5 dòng, gồm 1 hoặc 2 trong 3 SKU mà mọi khách cùng mua, xếp theo thứ tự ngẫu nhiên. Nhờ vậy, nhiều giao dịch phải khóa cùng một dòng tồn kho trong cùng thời điểm.
 
 Ở tải tham chiếu 22 đơn/giây, mỗi cấu hình được chạy ba lần với mỗi bài tải. Cả 18 lần đều hợp lệ, không có lỗi hệ thống và mọi bất biến đều đạt. Bảng~\ref{tab:perf-replicas-ref} ghi giá trị trung vị.
 
@@ -295,20 +289,16 @@ Hình~\ref{fig:perf-cache-output} là ảnh chụp terminal khi đọc tệp k�
   \label{fig:perf-cache-output}
 \end{figure}
 
-Thay đổi rõ nhất nằm ở mức dùng CPU. CPU trung bình của PostgreSQL giảm từ 62\% xuống 36\%, còn CPU của mỗi tiến trình API giảm từ 18\% xuống 10\%. Mục đệm lưu sẵn toàn bộ nội dung phản hồi, nên khi trúng đệm, tiến trình API không phải truy vấn cơ sở dữ liệu và không phải dựng lại dữ liệu trả về. Phần CPU được giải phóng ở PostgreSQL có ý nghĩa nhất, vì đây là thành phần đã được xác định là điểm nghẽn ở Mục~\ref{sec:performance-baseline}.
+Thay đổi rõ nhất nằm ở mức dùng CPU. CPU trung bình của PostgreSQL giảm từ 62\% xuống 36\%, còn CPU của mỗi tiến trình API giảm từ 18\% xuống 10\%. Mục đệm lưu sẵn toàn bộ nội dung phản hồi, nên khi trúng đệm, tiến trình API không phải truy vấn cơ sở dữ liệu và không phải dựng lại dữ liệu trả về. Mức giảm ở PostgreSQL có ý nghĩa nhất, vì đây chính là điểm nghẽn đã xác định ở Mục~\ref{sec:performance-baseline}.
 
-Độ trễ đặt đơn gần như không đổi, p95 là 13,1~ms so với 12,5~ms. Kết quả này đúng với thiết kế, vì luồng đặt đơn không đi qua bộ nhớ đệm và luôn đọc giá, tồn kho từ PostgreSQL. Bộ nhớ đệm chỉ giảm phần tải do lượt xem gây ra, không giảm chi phí của chính lượt đặt đơn.
-
-Đổi lại, khách có thể thấy dữ liệu cũ tối đa 30 giây với danh mục và 5 giây với flash sale. Độ cũ này không ảnh hưởng tính đúng, vì khi đặt đơn, giá và số lượng luôn được kiểm tra lại trong cơ sở dữ liệu. Phép đo chỉ dùng một mức tải đọc là 150 lượt/giây và không ghi lại tỷ lệ trúng đệm.
+Độ trễ đặt đơn gần như không đổi, p95 là 13,1~ms so với 12,5~ms. Kết quả này đúng với thiết kế, vì luồng đặt đơn không đi qua bộ nhớ đệm và luôn đọc giá, tồn kho từ PostgreSQL. Bộ nhớ đệm chỉ giảm phần tải do lượt xem gây ra, không giảm chi phí của chính lượt đặt đơn. Đổi lại, khách có thể thấy dữ liệu cũ tối đa 30 giây với danh mục và 5 giây với flash sale. Độ cũ này không ảnh hưởng tính đúng, vì khi đặt đơn, giá và số lượng luôn được kiểm tra lại trong cơ sở dữ liệu. Phép đo chỉ dùng một mức tải đọc là 150 lượt/giây và không ghi lại tỷ lệ trúng đệm.
 
 \section{Giới hạn tần suất khi quá tải}
 \label{sec:performance-overload}
 
-Phần này xét hành vi của hệ thống khi tải vượt xa công suất. Bài tải LOAD-09 gồm ba pha, mỗi pha 1 phút: 22 đơn/giây, rồi 88 đơn/giây (gấp 4 lần), rồi trở lại 22 đơn/giây. Mỗi lượt mua đi qua đủ các bước như LOAD-01, và k6 được phép dùng tối đa 400 người dùng ảo.
+Phần này xét hành vi của hệ thống khi tải vượt xa công suất. Bài tải LOAD-09 gồm ba pha, mỗi pha 1 phút: 22 đơn/giây, rồi 88 đơn/giây (gấp 4 lần), rồi trở lại 22 đơn/giây. Mỗi lượt mua đi qua đủ các bước như LOAD-01, và k6 được phép dùng tối đa 400 người dùng ảo. Hai cấu hình được so sánh là E2 và E4, cùng 2 tiến trình API với 5 kết nối mỗi tiến trình. E4 bật thêm bộ nhớ đệm và giới hạn tần suất. Vì bộ nhớ đệm không tham gia luồng đặt đơn (Mục~\ref{sec:performance-cache}), khác biệt ở luồng này đến từ giới hạn tần suất.
 
-Hai cấu hình được so sánh là E2 và E4, cùng 2 tiến trình API với 5 kết nối mỗi tiến trình. E4 bật thêm bộ nhớ đệm và giới hạn tần suất. Vì bộ nhớ đệm không tham gia luồng đặt đơn (Mục~\ref{sec:performance-cache}), khác biệt ở luồng này đến từ giới hạn tần suất.
-
-Ngân sách của E4 là 30 lượt đặt đơn/giây và 165 yêu cầu giỏ hàng/giây cho toàn hệ thống. Mức 30 đơn/giây là nơi hệ thống bắt đầu gãy ở các mục trước. Mỗi lượt mua dùng khoảng 5,5 yêu cầu giỏ hàng, nên ngân sách giỏ hàng được đặt bằng 5,5 lần ngân sách đặt đơn. Lớp giới hạn theo từng người dùng được tắt, vì mọi yêu cầu của k6 đều đến từ một địa chỉ IP và sẽ bị xem là một người dùng.
+Ngân sách của E4 là 30 lượt đặt đơn/giây và 165 yêu cầu giỏ hàng/giây cho toàn hệ thống. Mức 30 đơn/giây được chọn vì đó là vùng gãy đã xác định ở các mục trước. Mỗi lượt mua dùng khoảng 5,5 yêu cầu giỏ hàng, nên ngân sách giỏ hàng được đặt bằng 5,5 lần ngân sách đặt đơn. Lớp giới hạn theo từng người dùng được tắt, vì mọi yêu cầu của k6 đều đến từ một địa chỉ IP và sẽ bị xem là một người dùng.
 
 Mỗi cấu hình được chạy ba lần. Không lần nào có lỗi hệ thống và mọi bất biến dữ liệu đều đạt. Bảng~\ref{tab:perf-overload} ghi giá trị trung vị theo từng pha.
 
@@ -342,9 +332,7 @@ Mỗi cấu hình được chạy ba lần. Không lần nào có lỗi hệ th�
 
 Khi không có giới hạn, E2 nhận mọi yêu cầu và để chúng xếp hàng. Trong pha quá tải, độ trễ trung vị của lượt đặt đơn lên khoảng 1 giây và p95 lên 3,5 giây. Cả 400 người dùng ảo đều bận chờ, nên k6 phải bỏ khoảng 3\,000 lượt. Hàng đợi chưa tan ngay khi tải giảm: trong pha sau, p95 vẫn là 873~ms, gấp khoảng 70 lần trước khi quá tải.
 
-Với E4, phần yêu cầu vượt ngân sách bị trả mã 429 ở bước thêm vào giỏ hoặc xem trước đơn, tức trước khi giữ hàng. Các lượt được nhận có độ trễ trung vị 11~ms, gần như lúc bình thường. p95 trong pha quá tải là 300~ms, vẫn dưới ngưỡng 500~ms. Ngay khi tải trở lại 22 đơn/giây, p95 về 12,6~ms, bằng mức trước khi quá tải.
-
-Hình~\ref{fig:perf-overload-output} trích kết quả k6 của lần đo thứ nhất ở mỗi cấu hình. Mỗi cấu hình có ba dòng, ứng với ba pha \texttt{before}, \texttt{overload} và \texttt{after}.
+Với E4, phần yêu cầu vượt ngân sách bị trả mã 429 ở bước thêm vào giỏ hoặc xem trước đơn, tức trước khi giữ hàng. Các lượt được nhận có độ trễ trung vị 11~ms, gần như lúc bình thường. p95 trong pha quá tải là 300~ms, vẫn dưới ngưỡng 500~ms. Ngay khi tải trở lại 22 đơn/giây, p95 về 12,6~ms, bằng mức trước khi quá tải. Hình~\ref{fig:perf-overload-output} trích kết quả k6 của lần đo thứ nhất ở mỗi cấu hình. Mỗi cấu hình có ba dòng, ứng với ba pha \texttt{before}, \texttt{overload} và \texttt{after}.
 
 \begin{figure}[htbp]
   \centering
@@ -359,7 +347,7 @@ Kết quả của E4 có một điểm cần lưu ý. Trong mỗi lần đo, t�
 
 Theo tiêu chí ở Mục~\ref{sec:performance-setup}, các lần đo có mã phản hồi ngoài dự kiến phải bị loại. Nhóm vẫn dùng ba lần đo này vì mã 422 đến từ kịch bản đo chứ không phải lỗi của hệ thống. Các lượt này dừng trước bước đặt đơn, nên không có trong số liệu độ trễ đặt đơn, nhưng chúng làm giảm phần nào lượng tải đi tới các bước sau. Nhóm đã thử cho kịch bản gửi lại lệnh xóa, nhưng các lệnh gửi lại dùng chung ngân sách giỏ hàng và làm thay đổi dạng tải, nên kết quả đó không được dùng để so sánh.
 
-Tóm lại, giới hạn tần suất đổi số đơn lấy độ trễ ổn định và khả năng hồi phục. Không có giới hạn, hệ thống nhận nhiều đơn hơn nhưng mọi khách đều phải chờ lâu, và hàng đợi còn kéo dài sau khi tải đã giảm. Với giới hạn, khách bị từ chối sớm và có thể gửi lại, còn các đơn được nhận vẫn nhanh. Nhóm mới đo một bộ ngân sách, nên mức ngân sách phù hợp cho môi trường thật vẫn cần được điều chỉnh thêm.
+Tóm lại, giới hạn tần suất chấp nhận nhận ít đơn hơn để đổi lấy độ trễ ổn định và khả năng hồi phục nhanh. Không có giới hạn, hệ thống nhận nhiều đơn hơn nhưng mọi khách đều phải chờ lâu, và hàng đợi còn kéo dài sau khi tải đã giảm. Với giới hạn, khách bị từ chối sớm và có thể gửi lại, còn các đơn được nhận vẫn nhanh. Nhóm mới đo một bộ ngân sách, nên mức ngân sách phù hợp cho môi trường thật vẫn cần được điều chỉnh thêm.
 
 \section{Tính đúng và khả năng phục hồi}
 \label{sec:performance-correctness}
@@ -390,23 +378,17 @@ Các mục trước tập trung vào độ trễ. Phần này kiểm chứng câ
 
 Trong LOAD-05, mỗi lượt đặt đơn được gửi với thời gian chờ 1~ms, nên phản hồi đầu tiên luôn bị bỏ. Khách không biết đơn đã được tạo hay chưa, và gửi lại với đúng khóa đặt đơn đó. Sau khi thành công, khách gửi thêm một lần nữa để kiểm tra việc phát lại.
 
-Trong 1 phút, có 1\,846 khóa đặt đơn được dùng. Lần gửi lại của mọi khóa đều thành công, và cơ sở dữ liệu có đúng 1\,846 đơn. Cả 1\,846 lần phát lại đều trả về cùng mã đơn và có header \texttt{Idempotency-Replayed: true}. Khóa đặt đơn được lưu trong PostgreSQL mà cả hai tiến trình API cùng dùng, nên lần gửi lại đi vào tiến trình nào cũng cho cùng kết quả.
-
-Độ trễ p95 của lần gửi lại thành công là 379~ms, cao hơn nhiều so với một lượt đặt đơn thông thường. Lý do có thể là lần gửi lại phải chờ yêu cầu đầu tiên cùng khóa xử lý xong, theo cơ chế ở Mục~\ref{sec:checkout-retry}. Mức này vẫn dưới ngưỡng 500~ms.
+Trong 1 phút, có 1\,846 khóa đặt đơn được dùng. Lần gửi lại của mọi khóa đều thành công, và cơ sở dữ liệu có đúng 1\,846 đơn. Cả 1\,846 lần phát lại đều trả về cùng mã đơn và có header \texttt{Idempotency-Replayed: true}. Khóa đặt đơn được lưu trong PostgreSQL mà cả hai tiến trình API cùng dùng, nên lần gửi lại đi vào tiến trình nào cũng cho cùng kết quả. Độ trễ p95 của lần gửi lại thành công là 379~ms, cao hơn nhiều so với một lượt đặt đơn thông thường. Lý do có thể là lần gửi lại phải chờ yêu cầu đầu tiên cùng khóa xử lý xong, theo cơ chế ở Mục~\ref{sec:checkout-retry}. Mức này vẫn dưới ngưỡng 500~ms.
 
 \subsection*{Tranh suất flash sale cuối cùng}
 
 LOAD-03 dùng một chương trình flash sale gồm 5 SKU, mỗi SKU 50 suất, tồn kho bằng đúng số suất, và mỗi khách được mua tối đa 2 đơn vị. Có 200 khách gửi yêu cầu liên tục, không nghỉ giữa các lượt. Đơn không bị hủy, nên số suất thực sự cạn.
 
-Kết quả có đúng 250 đơn, bằng tổng số suất. Có 47 lượt bị từ chối ở bước đặt đơn vì hết suất, và khoảng 5\,900 lượt khác bị từ chối sớm hơn ở bước giỏ hàng hoặc xem trước đơn. Không có lỗi hệ thống hay mã phản hồi ngoài dự kiến nào. Các bất biến về tồn kho, suất và giới hạn mua (INV-01, INV-09, INV-10) đều đạt.
-
-Lần đo này vượt ngưỡng độ trễ: p95 của lượt đặt đơn thành công là 1\,486~ms. Bài tải dùng 200 khách gửi liên tục, tạo khoảng 400 yêu cầu mỗi giây vào cùng 5 SKU. Mục đích của bài là kiểm tra việc không bán vượt khi tranh chấp cao, không phải đo độ trễ.
+Kết quả có đúng 250 đơn, bằng tổng số suất. Có 47 lượt bị từ chối ở bước đặt đơn vì hết suất, và khoảng 5\,900 lượt khác bị từ chối sớm hơn ở bước giỏ hàng hoặc xem trước đơn. Không có lỗi hệ thống hay mã phản hồi ngoài dự kiến nào. Các bất biến về tồn kho, suất và giới hạn mua (INV-01, INV-09, INV-10) đều đạt. Lần đo này vượt ngưỡng độ trễ: p95 của lượt đặt đơn thành công là 1\,486~ms. Bài tải dùng 200 khách gửi liên tục, tạo khoảng 400 yêu cầu mỗi giây vào cùng 5 SKU. Mục đích của bài là kiểm tra việc không bán vượt khi tranh chấp cao, không phải đo độ trễ.
 
 \subsection*{Trả hàng khi đơn quá hạn thanh toán}
 
-DEC-15 kiểm chứng ngưỡng thứ hai ở Mục~\ref{sec:overview-objectives}. Bài tải tạo 15 lượt mua mỗi giây trong 1 phút và không thanh toán đơn nào. Sau khi thời hạn 5 phút trôi qua, nhóm đo khoảng cách giữa lúc đơn hết hạn và lúc từng lượt giữ hàng được trả về kho.
-
-Hình~\ref{fig:perf-dec15} là kết quả của hai lần chạy. Cả 1\,060 và 1\,067 lượt giữ hàng đều được trả về trong 30 giây, không lượt nào bị kẹt. Độ trễ p95 khoảng 4,8 giây và tối đa khoảng 5 giây, khớp với chu kỳ quét 5 giây của tiến trình hết hạn đơn trong môi trường đo. Ngưỡng 95\% trong 30 giây vì vậy đạt với khoảng cách lớn.
+DEC-15 kiểm chứng ngưỡng thứ hai ở Mục~\ref{sec:overview-objectives}. Bài tải tạo 15 lượt mua mỗi giây trong 1 phút và không thanh toán đơn nào. Sau khi thời hạn 5 phút trôi qua, nhóm đo khoảng cách giữa lúc đơn hết hạn và lúc từng lượt giữ hàng được trả về kho. Hình~\ref{fig:perf-dec15} là kết quả của hai lần chạy. Cả 1\,060 và 1\,067 lượt giữ hàng đều được trả về trong 30 giây, không lượt nào bị kẹt. Độ trễ p95 khoảng 4,8 giây và tối đa khoảng 5 giây, khớp với chu kỳ quét 5 giây của tiến trình hết hạn đơn trong môi trường đo. Ngưỡng 95\% trong 30 giây vì vậy đạt với khoảng cách lớn.
 
 \begin{figure}[htbp]
   \centering
@@ -417,9 +399,7 @@ Hình~\ref{fig:perf-dec15} là kết quả của hai lần chạy. Cả 1\,060 v
 
 \subsection*{Hàng đợi thông điệp ngừng hoạt động}
 
-LOAD-10 gồm ba pha, mỗi pha 45 giây, với 15 lượt mua mỗi giây. Ở pha giữa, RabbitMQ bị dừng hẳn, rồi được bật lại ở pha cuối. Sau đó, nhóm chờ thêm 30 giây cho các sự kiện tồn đọng được gửi đi.
-
-Trong 45 giây RabbitMQ ngừng, hệ thống vẫn tạo được 648 đơn với p95 là 13~ms, bằng mức bình thường. Sự kiện của các đơn này nằm chờ trong bảng outbox. Hình~\ref{fig:perf-load10} cho thấy sau khi RabbitMQ hoạt động lại, cả 4\,780 sự kiện đều đã được gửi, không còn sự kiện nào chờ. Số thông báo cũng là 4\,780 và mỗi sự kiện chỉ ứng với một thông báo, tức không mất và không trùng.
+LOAD-10 gồm ba pha, mỗi pha 45 giây, với 15 lượt mua mỗi giây. Ở pha giữa, RabbitMQ bị dừng hẳn, rồi được bật lại ở pha cuối. Sau đó, nhóm chờ thêm 30 giây cho các sự kiện tồn đọng được gửi đi. Trong 45 giây RabbitMQ ngừng, hệ thống vẫn tạo được 648 đơn với p95 là 13~ms, bằng mức bình thường. Sự kiện của các đơn này nằm chờ trong bảng outbox. Hình~\ref{fig:perf-load10} cho thấy sau khi RabbitMQ hoạt động lại, cả 4\,780 sự kiện đều đã được gửi, không còn sự kiện nào chờ. Số thông báo cũng là 4\,780 và mỗi sự kiện chỉ ứng với một thông báo, tức không mất và không trùng.
 
 \begin{figure}[htbp]
   \centering
@@ -437,9 +417,9 @@ DEC-15 và LOAD-10 có một điểm giống E4 ở Mục~\ref{sec:performance-o
 \section{Thảo luận và giới hạn của kết quả}
 \label{sec:performance-limitations}
 
-Các kết quả trong chương cho cùng một bức tranh: điểm nghẽn của hệ thống là PostgreSQL. Ở tải tham chiếu, mọi cấu hình đều nhanh như nhau vì cơ sở dữ liệu còn dư CPU. Gần điểm bão hòa, PostgreSQL dùng hết 2 CPU được cấp trong khi các tiến trình API chỉ dùng từ một phần tư đến một nửa CPU của mình. Vì vậy, thêm tiến trình API không nâng được công suất đặt đơn.
+Các kết quả trong chương cùng dẫn tới một nhận định: điểm nghẽn của hệ thống là PostgreSQL. Ở tải tham chiếu, mọi cấu hình đều nhanh như nhau vì cơ sở dữ liệu còn dư CPU. Gần điểm bão hòa, PostgreSQL dùng hết 2 CPU được cấp trong khi các tiến trình API chỉ dùng từ một phần tư đến một nửa CPU của mình. Vì vậy, thêm tiến trình API không nâng được công suất đặt đơn.
 
-Hai cơ chế còn lại có tác dụng theo những cách khác nhau. Bộ nhớ đệm không làm lượt đặt đơn nhanh hơn, nhưng lấy bớt phần lớn tải đọc khỏi PostgreSQL. Giới hạn tần suất không tăng số đơn, nhưng giữ độ trễ của các đơn được nhận ở mức chấp nhận được và giúp hệ thống hồi phục ngay sau quá tải. Trong mọi lần đo được công bố, kể cả khi quá tải, không có bất biến dữ liệu nào bị vi phạm.
+Hai cơ chế còn lại có tác dụng theo những cách khác nhau. Bộ nhớ đệm không làm lượt đặt đơn nhanh hơn, nhưng gánh phần lớn tải đọc thay cho PostgreSQL. Giới hạn tần suất không tăng số đơn, nhưng giữ độ trễ của các đơn được nhận ở mức chấp nhận được và giúp hệ thống hồi phục ngay sau quá tải. Trong mọi lần đo được công bố, kể cả khi quá tải, không có bất biến dữ liệu nào bị vi phạm.
 
 Kết quả trên có các giới hạn sau:
 \begin{itemize}

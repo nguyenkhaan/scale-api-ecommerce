@@ -4,7 +4,7 @@
 \section{Kết quả đạt được}
 \label{sec:conclusion-results}
 
-Đề tài đã xây dựng SaleScale, một hệ thống bán hàng có flash sale với tầng API chạy được nhiều tiến trình, và dùng hệ thống này để đánh giá các hướng tối ưu tầng API. Bảng~\ref{tab:conclusion-objectives} đối chiếu kết quả với các mục tiêu ở Bảng~\ref{tab:overview-objectives}.
+Đề tài đã xây dựng SaleScale, một hệ thống bán hàng có flash sale với tầng API có thể chạy nhiều tiến trình, và dùng hệ thống này để đánh giá các hướng tối ưu tầng API. Bảng~\ref{tab:conclusion-objectives} đối chiếu kết quả với các mục tiêu ở Bảng~\ref{tab:overview-objectives}.
 
 \begin{table}[htbp]
   \centering
@@ -41,16 +41,14 @@ Về câu hỏi nghiên cứu thứ hai, kết quả cho thấy tối ưu tầng
 \section{Hạn chế}
 \label{sec:conclusion-limitations}
 
-Các giới hạn về phép đo đã được nêu ở Mục~\ref{sec:performance-limitations}. Tóm lại, kết quả đến từ một máy tính xách tay với dữ liệu tổng hợp, dao động lớn gần điểm bão hòa, và một số bài tải về thanh toán và lỗi phụ thuộc chưa được chạy dưới tải.
-
-Về hệ thống, thanh toán chỉ là mô phỏng và chưa nối với cổng thanh toán thật. PostgreSQL chạy một bản duy nhất, chưa có bản sao hay cơ chế chuyển đổi dự phòng. Giới hạn tần suất mới dùng ngân sách tổng cho toàn hệ thống trong các bài đo, nên khách mua bình thường cũng bị từ chối khi quá tải.
+Các giới hạn về phép đo đã được nêu ở Mục~\ref{sec:performance-limitations}. Tóm lại, kết quả đến từ một máy tính xách tay với dữ liệu tổng hợp, dao động lớn gần điểm bão hòa, và một số bài tải về thanh toán và lỗi phụ thuộc chưa được chạy dưới tải. Về hệ thống, thanh toán chỉ là mô phỏng và chưa nối với cổng thanh toán thật. PostgreSQL chạy một bản duy nhất, chưa có bản sao hay cơ chế chuyển đổi dự phòng. Giới hạn tần suất mới dùng ngân sách tổng cho toàn hệ thống trong các bài đo, nên khách mua bình thường cũng bị từ chối khi quá tải.
 
 % Hạn chế liên quan tới triển khai trên AKS (nếu có): bổ sung sau khi triển khai thực tế.
 
 \section{Hướng phát triển}
 \label{sec:conclusion-future}
 
-Vì điểm nghẽn nằm ở PostgreSQL, hướng cải thiện đầu tiên là giảm việc cơ sở dữ liệu phải làm cho mỗi lượt đặt đơn. Nhóm có thể đo thời gian của từng câu truy vấn trong giao dịch đặt đơn, gộp các truy vấn có thể gộp, và đo lại khi cấp thêm CPU cho PostgreSQL.
+Vì điểm nghẽn nằm ở PostgreSQL, hướng cải thiện đầu tiên là giảm khối lượng công việc mà cơ sở dữ liệu phải xử lý cho mỗi lượt đặt đơn. Nhóm có thể đo thời gian của từng câu truy vấn trong giao dịch đặt đơn, gộp các truy vấn có thể gộp, và đo lại khi cấp thêm CPU cho PostgreSQL.
 
 Các hướng tiếp theo gồm:
 \begin{itemize}

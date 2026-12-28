@@ -6,15 +6,11 @@
 
 Flash sale là hình thức bán một lượng hàng có hạn với giá ưu đãi trong một khoảng thời gian ngắn. Vì giá tốt và số lượng ít, người mua thường truy cập dồn vào đúng thời điểm chương trình mở bán. Trong vài phút đầu, nhiều khách cùng xem một nhóm sản phẩm, cùng thêm vào giỏ và cùng bấm đặt hàng cho những đơn vị hàng cuối cùng.
 
-Với hệ thống phía máy chủ, tình huống này đặt ra hai yêu cầu cùng lúc: chịu được lượng truy cập tăng đột ngột và giữ dữ liệu đúng. Hệ thống không được bán vượt tồn kho, và một đơn nhiều mặt hàng phải được giữ đủ mọi dòng hoặc bị từ chối toàn bộ. Khách gửi lại yêu cầu vì mất kết nối cũng không được tạo thêm đơn.
+Với hệ thống phía máy chủ, tình huống này đặt ra hai yêu cầu cùng lúc: chịu được lượng truy cập tăng đột ngột và giữ dữ liệu đúng. Hệ thống không được bán vượt tồn kho, và một đơn nhiều mặt hàng phải được giữ đủ mọi dòng hoặc bị từ chối toàn bộ. Khách gửi lại yêu cầu vì mất kết nối cũng không được tạo thêm đơn. Lấy ví dụ, kho còn một chiếc áo và một đôi giày. Khách A chọn áo rồi giày, khách B chọn giày rồi áo, và cả hai đặt hàng cùng lúc. Nếu mỗi bên giữ trước món đầu tiên rồi chờ món còn lại, hai bên sẽ chờ nhau mãi. Hệ thống cần tạo đúng một đơn đủ hai món và báo rõ cho khách còn lại rằng hàng đã hết.
 
-Ví dụ, kho còn một chiếc áo và một đôi giày. Khách A chọn áo rồi giày, khách B chọn giày rồi áo, và cả hai đặt hàng cùng lúc. Nếu mỗi bên giữ trước món đầu tiên rồi chờ món còn lại, hai bên sẽ chờ nhau mãi. Hệ thống cần tạo đúng một đơn đủ hai món và báo rõ cho khách còn lại rằng hàng đã hết.
+Cách tăng tốc dễ nghĩ tới nhất là chạy thêm tiến trình API. Tuy nhiên, khi mọi tiến trình cùng truy vấn một cơ sở dữ liệu, chỗ nghẽn có thể chỉ chuyển xuống tầng dữ liệu. Vì vậy, mỗi giải pháp tối ưu cần được đo thực tế, và chỉ có giá trị khi hệ thống vẫn giữ đúng dữ liệu.
 
-Cách tăng tốc dễ nghĩ tới nhất là chạy thêm tiến trình API. Tuy nhiên, khi mọi tiến trình cùng hỏi một cơ sở dữ liệu, chỗ nghẽn có thể chỉ chuyển xuống tầng dữ liệu. Vì vậy, một giải pháp tối ưu chỉ có giá trị khi được đo trong điều kiện hệ thống vẫn giữ đúng dữ liệu.
-
-Đề tài \textit{Tối ưu hóa tầng API trong hệ thống phân tán (Scaling the API Layer)} được chọn để nghiên cứu bài toán này, với flash sale là bối cảnh ứng dụng. Nhóm xây dựng \textbf{SaleScale}, một hệ thống bán hàng có flash sale cho một cửa hàng, với tầng API viết bằng Go và framework Gin.
-
-Tính ``phân tán'' thể hiện ở việc nhiều tiến trình API cùng chạy sau một bộ cân bằng tải, dùng chung cơ sở dữ liệu và bộ nhớ đệm, kèm các tiến trình nền trao đổi qua hàng đợi thông điệp. Hệ thống không tách thành microservices, vì việc đó không giúp trả lời câu hỏi chính của đề tài.
+Đề tài \textit{Tối ưu hóa tầng API trong hệ thống phân tán (Scaling the API Layer)} được chọn để nghiên cứu bài toán này, với flash sale làm bối cảnh ứng dụng. Nhóm xây dựng \textbf{SaleScale}, một hệ thống bán hàng có flash sale cho một cửa hàng, với tầng API viết bằng Go và framework Gin. Tính ``phân tán'' thể hiện ở chỗ nhiều tiến trình API chạy song song sau một bộ cân bằng tải, dùng chung cơ sở dữ liệu và bộ nhớ đệm, cùng với các tiến trình nền trao đổi qua hàng đợi thông điệp. Nhóm không tách hệ thống thành microservices, vì việc đó không giúp trả lời câu hỏi chính của đề tài.
 
 \section{Mục tiêu và câu hỏi nghiên cứu}
 \label{sec:overview-objectives}
@@ -26,7 +22,7 @@ Tính ``phân tán'' thể hiện ở việc nhiều tiến trình API cùng ch�
   \item Khi vẫn giữ các quy tắc trên, việc thay đổi số tiến trình API, số kết nối tới cơ sở dữ liệu, bộ nhớ đệm và giới hạn tần suất ảnh hưởng thế nào tới thông lượng, độ trễ và khả năng phục hồi sau quá tải?
 \end{enumerate}
 
-Câu hỏi thứ nhất là điều kiện tiên quyết. Một cấu hình chỉ được xem là tốt hơn khi nó nhanh hơn mà vẫn giữ đúng dữ liệu. Để trả lời hai câu hỏi, nhóm đặt ra các mục tiêu trong Bảng~\ref{tab:overview-objectives}.
+Câu hỏi thứ nhất là điều kiện tiên quyết cho câu hỏi thứ hai: một cấu hình chỉ được xem là tốt hơn khi nó vừa nhanh hơn vừa giữ đúng dữ liệu. Để trả lời hai câu hỏi, nhóm đặt ra các mục tiêu trong Bảng~\ref{tab:overview-objectives}.
 
 \begin{table}[htbp]
   \centering
@@ -52,7 +48,7 @@ Câu hỏi thứ nhất là điều kiện tiên quyết. Một cấu hình ch�
   \end{tabularx}
 \end{table}
 
-Về hiệu năng, nhóm đặt hai ngưỡng cụ thể để đánh giá ở tải tham chiếu. Tải tham chiếu là mức tải đại diện, được chọn từ lần đo ban đầu.
+Về hiệu năng, nhóm đặt hai ngưỡng cụ thể để đánh giá ở tải tham chiếu, tức mức tải đại diện được chọn từ lần đo ban đầu.
 \begin{itemize}
   \item Với API đặt đơn, 95\% số yêu cầu thành công phải hoàn tất trong 500~ms (p95), 99\% phải hoàn tất trong 1\,000~ms (p99), và tỷ lệ lỗi hệ thống dưới 1\%.
   \item Với cơ chế giữ hàng, 95\% lượt giữ hàng của các đơn quá hạn thanh toán phải được trả về kho trong vòng 30 giây sau khi hết hạn.
@@ -61,7 +57,7 @@ Về hiệu năng, nhóm đặt hai ngưỡng cụ thể để đánh giá ở t
 \section{Phạm vi và giả định}
 \label{sec:overview-scope}
 
-SaleScale được xây dựng như một sản phẩm thử nghiệm để phục vụ nghiên cứu, không phải hệ thống thương mại hoàn chỉnh. Bảng~\ref{tab:overview-scope} tóm tắt những gì đề tài thực hiện và những gì được chủ động để ngoài phạm vi.
+SaleScale được xây dựng như một sản phẩm thử nghiệm để phục vụ nghiên cứu, không phải hệ thống thương mại hoàn chỉnh. Bảng~\ref{tab:overview-scope} tóm tắt những gì đề tài thực hiện và những gì được cố ý để ngoài phạm vi.
 
 \begin{table}[htbp]
   \centering
@@ -110,9 +106,7 @@ SaleScale được xây dựng như một sản phẩm thử nghiệm để ph�
 \section{Phương pháp thực hiện và bố cục báo cáo}
 \label{sec:overview-method}
 
-Nhóm thực hiện đề tài theo hướng đặc tả trước: quy tắc nghiệp vụ, bất biến dữ liệu và tiêu chí chấp nhận được viết ra trước khi lập trình. Mọi thay đổi mã nguồn đều được thành viên còn lại xem xét trước khi hợp nhất.
-
-Để đánh giá tối ưu, nhóm áp dụng vòng lặp đo ở Hình~\ref{fig:overview-method}. Sau khi đo cấu hình cơ sở, mỗi lần nhóm chỉ thay đổi một yếu tố, chẳng hạn số tiến trình API hoặc bộ nhớ đệm, rồi đo lại ít nhất ba lần. Lần đo nào vi phạm bất biến dữ liệu sẽ không được dùng để so sánh.
+Nhóm thực hiện đề tài theo hướng đặc tả trước: quy tắc nghiệp vụ, bất biến dữ liệu và tiêu chí chấp nhận được viết ra trước khi lập trình. Mọi thay đổi mã nguồn đều được thành viên còn lại xem xét trước khi hợp nhất. Để đánh giá các hướng tối ưu, nhóm áp dụng vòng lặp đo ở Hình~\ref{fig:overview-method}. Sau khi đo cấu hình cơ sở, mỗi lần nhóm chỉ thay đổi một yếu tố, chẳng hạn số tiến trình API hoặc bộ nhớ đệm, rồi đo lại ít nhất ba lần. Lần đo nào vi phạm bất biến dữ liệu sẽ không được dùng để so sánh.
 
 \begin{figure}[htbp]
   \centering

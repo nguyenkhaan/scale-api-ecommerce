@@ -46,4 +46,5 @@ Sơ đồ phải đơn giản, có cấu trúc rõ ràng, nhưng vẫn giữ đ�
 - Bảng dùng đủ đường kẻ ngang và dọc (full border) với `tabularx`, gọi `\fulltablestretch` để giãn dòng. Hàng tiêu đề in đậm. Chú thích bảng đặt phía trên bảng.
 - Đưa thông số cụ thể vào bảng (thời hạn, giới hạn, ngưỡng…), không để người đọc phải đoán.
 - Không dùng công thức toán phức tạp. Khi cần, giải thích ý nghĩa bằng lời và trích nguồn.
-- Đoạn văn ngắn, khoảng 3–4 câu. Mỗi câu một ý chính. Bỏ hoặc gộp các ý phụ không cần thiết.
+- Đoạn văn khoảng 3–6 câu. Mỗi câu một ý chính. Hai đoạn ngắn liền nhau cùng nói về một ý thì gộp lại, tránh để nhiều đoạn chỉ một hai câu.
+- Diễn đạt như người viết báo cáo bình thường: tránh câu dịch máy hoặc câu ghép khiên cưỡng, ví dụ viết "khi chạy, container dùng một tài khoản thường thay vì tài khoản root" thay cho "chạy bằng người dùng không có quyền quản trị".
