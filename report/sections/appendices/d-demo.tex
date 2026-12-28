@@ -1,3 +1,212 @@
 \chapter{Hướng dẫn cài đặt và giao diện demo}
 \label{app:demo}
-\placeholder
+
+Phụ lục này hướng dẫn dựng bản demo đầy đủ của SaleScale bằng Docker Compose trên một máy cá nhân, chạy bộ kiểm thử, và giới thiệu các màn hình chính của hệ thống.
+
+\section{Yêu cầu}
+
+Máy cần cài Docker và Docker Compose. Để chạy bộ kiểm thử, máy cần thêm Go~1.27 cho backend và Bun cho frontend. Mã nguồn được lấy từ kho mã ghi ở trang bìa. Mọi lệnh dưới đây chạy tại thư mục gốc của kho mã.
+
+\section{Dựng bản demo}
+
+Bản demo gồm PostgreSQL, Redis, RabbitMQ, dịch vụ lưu ảnh, tiến trình API, ba tiến trình nền, giao diện web và cổng NGINX. Các bước dựng như sau.
+
+\begin{enumerate}
+  \item Build image cho backend và frontend:
+\begin{small}
+\begin{verbatim}
+docker compose --profile demo build
+\end{verbatim}
+\end{small}
+  \item Khởi động các dịch vụ dữ liệu:
+\begin{small}
+\begin{verbatim}
+docker compose --profile demo up -d --wait bench-postgres redis bench-rabbitmq
+\end{verbatim}
+\end{small}
+  \item Chạy migration, kiểm tra phiên bản lược đồ và nạp dữ liệu mẫu:
+\begin{small}
+\begin{verbatim}
+docker compose --profile demo run --rm --no-deps --entrypoint migrate api1 up
+docker compose --profile demo run --rm --no-deps --entrypoint schema-check api1
+docker compose --profile demo run --rm --no-deps -e ALLOW_SEED=true \
+  --entrypoint seed api1
+\end{verbatim}
+\end{small}
+  \item Khởi động dịch vụ lưu ảnh, rồi đến API, các tiến trình nền, giao diện và cổng:
+\begin{small}
+\begin{verbatim}
+docker compose --profile demo up -d --wait minio
+docker compose --profile demo up minio-init minio-policy
+docker compose --profile demo up -d api1 bench-worker outbox-publisher \
+  notification-worker frontend demo-gateway prometheus
+\end{verbatim}
+\end{small}
+\end{enumerate}
+
+Sau các bước trên, hệ thống chạy tại \texttt{http://127.0.0.1:8080}. Lệnh sau kiểm tra API đã sẵn sàng và phải trả về \verb|{"status":"service up"}|:
+\begin{small}
+\begin{verbatim}
+curl http://127.0.0.1:8080/api/health/ready
+\end{verbatim}
+\end{small}
+
+Dữ liệu mẫu có sẵn hai tài khoản, đều dùng mật khẩu \texttt{cloudian}: tài khoản quản trị viên \texttt{admin@gmail.com} và tài khoản khách \texttt{customer@gmail.com}.
+
+Để chạy hai tiến trình API sau cổng NGINX, dùng lệnh:
+\begin{small}
+\begin{verbatim}
+API_INSTANCES=2 DB_MAX_OPEN_CONNS=5 docker compose --profile demo \
+  --profile demo-scale up -d --force-recreate api1 api2 bench-worker \
+  outbox-publisher notification-worker frontend demo-gateway
+\end{verbatim}
+\end{small}
+
+Khi không dùng nữa, dừng toàn bộ hệ thống bằng lệnh dưới đây. Thêm tùy chọn \texttt{-v} nếu muốn xóa cả dữ liệu.
+\begin{small}
+\begin{verbatim}
+docker compose --profile demo --profile demo-scale down
+\end{verbatim}
+\end{small}
+
+\section{Chạy kiểm thử}
+
+Kiểm thử backend cần PostgreSQL và RabbitMQ dành riêng cho kiểm thử. Hai dịch vụ này được khởi động bằng lệnh đầu tiên, rồi bộ kiểm thử chạy trong thư mục backend:
+\begin{small}
+\begin{verbatim}
+docker compose up -d --wait postgres rabbitmq
+cd app/backend && go test -race -count=1 ./...
+\end{verbatim}
+\end{small}
+
+Kiểm thử frontend và kiểm thử trình duyệt chạy trong thư mục frontend. Kiểm thử trình duyệt dùng bản demo đang chạy ở cổng 8080:
+\begin{small}
+\begin{verbatim}
+cd app/frontend && bun install && bun run test
+E2E_API_PORT=8080 E2E_WEB_PORT=8080 bunx playwright test
+\end{verbatim}
+\end{small}
+
+Sau khi thao tác trên bản demo, có thể kiểm tra lại 12 bất biến dữ liệu bằng lệnh:
+\begin{small}
+\begin{verbatim}
+docker compose --profile demo run --rm --no-deps \
+  --entrypoint verify-invariants api1
+\end{verbatim}
+\end{small}
+
+\clearpage
+\section{Giao diện dành cho khách hàng}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/01-home.png}
+  \caption{Trang chủ}
+  \label{fig:demo-home}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/02-products.png}
+  \caption{Danh sách sản phẩm}
+  \label{fig:demo-products}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/03-product-detail.png}
+  \caption{Chi tiết sản phẩm}
+  \label{fig:demo-product-detail}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/04-flash-sales.png}
+  \caption{Danh sách chương trình flash sale}
+  \label{fig:demo-flash-sales}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/05-login.png}
+  \caption{Đăng nhập}
+  \label{fig:demo-login}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/06-cart.png}
+  \caption{Giỏ hàng}
+  \label{fig:demo-cart}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/07-checkout-preview.png}
+  \caption{Xem trước và đặt đơn}
+  \label{fig:demo-checkout-preview}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/08-order-detail.png}
+  \caption{Chi tiết đơn hàng}
+  \label{fig:demo-order-detail}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/09-payment.png}
+  \caption{Thanh toán mô phỏng}
+  \label{fig:demo-payment}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/10-orders.png}
+  \caption{Đơn hàng của khách}
+  \label{fig:demo-orders}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/11-notifications.png}
+  \caption{Thông báo}
+  \label{fig:demo-notifications}
+\end{figure}
+
+\clearpage
+\section{Giao diện dành cho quản trị viên}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/12-admin-dashboard.png}
+  \caption{Trang tổng quan của quản trị viên}
+  \label{fig:demo-admin-dashboard}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/13-admin-products.png}
+  \caption{Quản lý sản phẩm}
+  \label{fig:demo-admin-products}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/14-admin-inventory.png}
+  \caption{Quản lý tồn kho}
+  \label{fig:demo-admin-inventory}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/15-admin-flash-sales.png}
+  \caption{Quản lý flash sale}
+  \label{fig:demo-admin-flash-sales}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/16-admin-orders.png}
+  \caption{Quản lý đơn hàng}
+  \label{fig:demo-admin-orders}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/17-admin-reconciliations.png}
+  \caption{Đối soát thanh toán}
+  \label{fig:demo-admin-reconciliations}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{appendix-demo/18-admin-payment-simulator.png}
+  \caption{Mô phỏng cổng thanh toán}
+  \label{fig:demo-admin-payment-simulator}
+\end{figure}
