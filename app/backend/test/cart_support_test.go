@@ -1,6 +1,7 @@
 package backend_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"cloudian/cloudian-scale/internal/model"
 	"cloudian/cloudian-scale/internal/module/auth"
 	"cloudian/cloudian-scale/internal/module/cart"
+	"cloudian/cloudian-scale/internal/module/inventory"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -280,4 +282,15 @@ func cartRunParallel(n int, fn func(i int)) {
 	ready.Wait()
 	close(start)
 	done.Wait()
+}
+
+func cartAdjustStock(t *testing.T, database *gorm.DB, skuID string, delta int64) {
+	t.Helper()
+	service, err := inventory.NewService(database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Adjust(context.Background(), skuID, cartSeedActor(t, database), inventory.AdjustmentRequest{Delta: delta, Reason: "test stock adjustment"}); err != nil {
+		t.Fatal(err)
+	}
 }

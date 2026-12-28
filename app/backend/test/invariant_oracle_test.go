@@ -12,21 +12,6 @@ import (
 	"uuid"
 )
 
-// invariantRecordInitialStock writes the initial_stock ledger row the catalog service writes for real SKUs, so
-// INV-12 can hold for SKUs that cartSeedSKU created with stock but without a ledger.
-func invariantRecordInitialStock(t *testing.T, database *gorm.DB, actorID string, skuIDs ...string) {
-	t.Helper()
-	for _, skuID := range skuIDs {
-		if err := database.Exec(
-			`INSERT INTO inventory_adjustments (sku_id, actor_user_id, delta, on_hand_before, on_hand_after, reason)
-			 SELECT sku_id, ?, on_hand, 0, on_hand, 'initial_stock' FROM inventories WHERE sku_id = ?`,
-			actorID, skuID,
-		).Error; err != nil {
-			t.Fatalf("record initial stock: %v", err)
-		}
-	}
-}
-
 // invariantOffenders returns what one oracle reports, or nil when it holds.
 func invariantOffenders(t *testing.T, database *gorm.DB, id string) []string {
 	t.Helper()
@@ -50,14 +35,12 @@ func invariantExec(t *testing.T, database *gorm.DB, sql string, args ...any) {
 func TestInvariantOraclesHoldAfterPaymentAndCancellation(t *testing.T) {
 	env := newCheckoutPaymentEnv(t)
 	paid := env.newFixture(t, 300)
-	invariantRecordInitialStock(t, env.db, paid.customer.ID, paid.saleSKU, paid.regularSKU)
 	session := paid.createSession(t)
 	if code, receipt := paid.event(session, "succeeded", uuid.New().String()); code != http.StatusAccepted || receipt.Result != "applied" {
 		t.Fatalf("success callback = %d %+v, want 202 applied", code, receipt)
 	}
 
 	cancelled := env.newFixture(t, 300)
-	invariantRecordInitialStock(t, env.db, cancelled.customer.ID, cancelled.saleSKU, cancelled.regularSKU)
 	response := cancelled.customer.send(t, http.MethodPost, "/api/orders/"+cancelled.orderID+"/cancel", nil,
 		cancelled.customer.csrfHeader()...)
 	if response.Code != http.StatusOK {
@@ -73,7 +56,6 @@ func TestInvariantOraclesHoldAfterPaymentAndCancellation(t *testing.T) {
 func TestInvariantOraclesReportCorruptedState(t *testing.T) {
 	env := newPaymentEnv(t)
 	fixture := env.newFixture(t, 300)
-	invariantRecordInitialStock(t, env.db, fixture.customer.ID, fixture.saleSKU, fixture.regularSKU)
 	requireInvariants(t, env.db)
 
 	invariantExec(t, env.db, `UPDATE inventories SET reserved = reserved + 1 WHERE sku_id = ?`, fixture.regularSKU)

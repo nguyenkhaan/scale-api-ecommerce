@@ -167,7 +167,7 @@ func TestPlaceOrderRejectsWholeOrderWhenLaterSKUIsShort(t *testing.T) {
 	})
 	saleLine := cartFindItem(t, decodeJSON[cart.CartResponse](t, saleResponse), saleSKU)
 	request := checkoutRequestFromPreview(checkoutPreviewRequest(t, customer.testClient, regularLine, saleLine))
-	cartExec(t, database, `UPDATE inventories SET on_hand = 1 WHERE sku_id = ?`, saleSKU)
+	cartAdjustStock(t, database, saleSKU, -1)
 	beforeA := lifecycleReadCounters(t, database, regularSKU, "", customer.ID)
 	beforeB := lifecycleReadCounters(t, database, saleSKU, saleItem, customer.ID)
 

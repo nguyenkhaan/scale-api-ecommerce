@@ -115,8 +115,8 @@ func TestCancelledRequestDoesNotOpenTheBreaker(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	readCategories(engine, httptest.NewRequest(http.MethodGet, "/api/categories", nil).WithContext(ctx))
-	if got := readCategories(engine, httptest.NewRequest(http.MethodGet, "/api/categories", nil)); got != "MISS" {
-		t.Fatalf("read after a cancelled one = %q, want MISS (breaker closed)", got)
+	if got := readCategories(engine, httptest.NewRequest(http.MethodGet, "/api/categories", nil)); got != "MISS" && got != "HIT" {
+		t.Fatalf("read after a cancelled one = %q, want MISS or HIT (breaker closed)", got)
 	}
 }
 

@@ -118,7 +118,7 @@ func TestPlaceOrderHTTPRejectsInvalidInput(t *testing.T) {
 
 func TestPlaceOrderHTTPStoredRejectionUsesProblemContentType(t *testing.T) {
 	fixture := newCheckoutAPIFixture(t, 2, 2)
-	cartExec(t, fixture.db, `UPDATE inventories SET on_hand = 1 WHERE sku_id = ?`, fixture.skuID)
+	cartAdjustStock(t, fixture.db, fixture.skuID, -1)
 	response := checkoutPost(t, fixture.customer.testClient, "http-rejection-key-01", fixture.request)
 	if response.Code != http.StatusConflict || !strings.HasPrefix(response.Header().Get("Content-Type"), problem.ContentType) {
 		t.Fatalf("stored rejection status/content-type = %d/%q; body = %s", response.Code, response.Header().Get("Content-Type"), response.Body.String())
