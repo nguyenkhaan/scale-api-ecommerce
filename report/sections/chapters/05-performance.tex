@@ -181,13 +181,13 @@ Hai cấu hình được so sánh là E2 và E3, cùng 2 tiến trình API với
 
 Khi bật bộ nhớ đệm, p95 của cả ba loại lượt xem đều giảm. Mức giảm lớn nhất ở trang danh sách sản phẩm, từ 6,9 xuống 1,8~ms. Khi không có bộ nhớ đệm, đây là lượt xem chậm nhất, với p95 gấp khoảng hai lần trang chi tiết. Khi có bộ nhớ đệm, p95 của ba loại lượt xem chỉ còn từ 1,8 đến 2,4~ms.
 
-Hình~\ref{fig:perf-cache-output} trích kết quả k6 của lần đo thứ nhất ở mỗi cấu hình. Ở trang danh sách, độ trễ trung vị (p50) giảm từ 5,5 xuống 0,9~ms. Dòng cuối cho biết mọi ngưỡng của bài tải đều đạt ở cả hai cấu hình.
+Hình~\ref{fig:perf-cache-output} là ảnh chụp terminal khi đọc tệp kết quả JSON của k6 ở lần đo thứ nhất của mỗi cấu hình. Ảnh chỉ lấy các chỉ số độ trễ trong pha giữ tải, tính bằng mili giây. Ở trang danh sách, độ trễ trung vị (\texttt{med}) giảm từ 5,47 xuống 0,94~ms.
 
 \begin{figure}[htbp]
   \centering
-  \subfloat[E2, không có bộ nhớ đệm]{\includegraphics[width=\linewidth]{05-performance/load04-e2.png}}\\[2mm]
-  \subfloat[E3, có bộ nhớ đệm]{\includegraphics[width=\linewidth]{05-performance/load04-e3.png}}
-  \caption{Trích kết quả k6 của một lần đo LOAD-04}
+  \subfloat[E2, không có bộ nhớ đệm]{\includegraphics[width=0.8\linewidth]{05-performance/load04-e2.png}}\\[2mm]
+  \subfloat[E3, có bộ nhớ đệm]{\includegraphics[width=0.8\linewidth]{05-performance/load04-e3.png}}
+  \caption{Kết quả k6 của một lần đo LOAD-04}
   \label{fig:perf-cache-output}
 \end{figure}
 
