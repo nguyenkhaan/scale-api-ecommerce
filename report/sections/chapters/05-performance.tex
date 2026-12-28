@@ -51,7 +51,7 @@ Mỗi lần chạy đi qua cùng một quy trình:
   \item Chạy lại truy vấn kiểm tra bất biến sau khi tạo tải.
 \end{enumerate}
 
-Một lần chạy chỉ được xem là hợp lệ khi k6 hoàn tất, kết quả đầy đủ, mọi bất biến dữ liệu đạt và không có mã phản hồi ngoài dự kiến. Mỗi cấu hình dùng để so sánh được đo ít nhất ba lần và báo cáo bằng giá trị trung vị.
+Một lần chạy chỉ được xem là hợp lệ khi k6 hoàn tất, kết quả đầy đủ, mọi bất biến dữ liệu đạt và không có mã phản hồi ngoài dự kiến. Các lần đo ở tải tham chiếu còn phải đạt ngưỡng độ trễ đã đặt ở Mục~\ref{sec:overview-objectives}. Riêng các lần dò điểm bão hòa và các bài quá tải cố ý đẩy hệ thống vượt ngưỡng độ trễ, nên vẫn được báo cáo khi vượt ngưỡng. Chúng chỉ bị loại khi có lỗi hệ thống, có mã phản hồi ngoài dự kiến hoặc vi phạm bất biến. Mỗi cấu hình dùng để so sánh được đo ít nhất ba lần và báo cáo bằng giá trị trung vị.
 
 Các cấu hình được so sánh trong chương này được đặt tên như ở Bảng~\ref{tab:perf-configs}. Mỗi cấu hình sau chỉ khác cấu hình trước đúng một yếu tố. Tên E1 được dành cho phép so sánh giữa outbox và cách gửi thông báo trực tiếp, nhưng phép so sánh này không được thực hiện trong đề tài.
 
@@ -68,19 +68,21 @@ Các cấu hình được so sánh trong chương này được đặt tên như
     \hline
     E2 & 2 & 10 hoặc 5 mỗi tiến trình & Tắt & Tắt \\
     \hline
-    E3 & 2 & Như E2 & Bật & Tắt \\
+    E3 & 2 & 5 mỗi tiến trình & Bật & Tắt \\
     \hline
-    E4 & 2 & Như E2 & Bật & Bật \\
+    E4 & 2 & 5 mỗi tiến trình & Bật & Bật \\
     \hline
   \end{tabularx}
 \end{table}
+
+Với hai tiến trình, mức 5 kết nối mỗi tiến trình giữ tổng số kết nối tới cơ sở dữ liệu bằng E0, tức 10 kết nối. Vì vậy, các phép so sánh giữa E2, E3 và E4 đều dùng mức này. Mức 10 kết nối mỗi tiến trình chỉ được dùng khi xét riêng ảnh hưởng của số kết nối ở Mục~\ref{sec:performance-replicas}.
 
 Cần lưu ý rằng k6 chạy trên cùng máy với hệ thống được đo, nên CPU của công cụ tạo tải và của hệ thống có thể ảnh hưởng nhau. Kết quả trong chương chỉ đúng với môi trường đã mô tả và không dùng để suy ra năng lực trên môi trường khác.
 
 \section{Tải tham chiếu và điểm bão hòa}
 \label{sec:performance-baseline}
 
-Mục đích của phần này là tìm mức tải mà cấu hình E0 bắt đầu quá tải, rồi chọn từ đó một mức tải tham chiếu cho các phép so sánh sau. Nhóm chạy LOAD-01 ở bảy mức tải từ 10 đến 40 đơn/giây, mỗi mức một lần, với 20 giây khởi động và 1 phút giữ tải. Hình~\ref{fig:perf-e0-probe} cho thấy độ trễ p95 của lượt đặt đơn ở từng mức tải.
+Mục đích của phần này là tìm mức tải mà cấu hình E0 bắt đầu quá tải, rồi chọn từ đó một mức tải tham chiếu cho các phép so sánh sau. Nhóm chạy LOAD-01 ở bảy mức tải từ 10 đến 40 đơn/giây, mỗi mức một lần, với 20 giây khởi động và 1 phút giữ tải. Riêng mức 30 đơn/giây được đo thêm hai lần vì kết quả ở mức này dao động mạnh. Hình~\ref{fig:perf-e0-probe} cho thấy độ trễ p95 của lượt đặt đơn ở từng mức tải.
 
 \begin{figure}[htbp]
   \centering
@@ -105,7 +107,16 @@ Mục đích của phần này là tìm mức tải mà cấu hình E0 bắt đ�
                             30/1.273/187, 35/2.079/1\,199, 40/2.429/2\,686} {
       \fill (\x,\y) circle (2pt);
     }
+    \foreach \y in {1.898,1.692} {
+      \draw (30,\y) ++(-2.2pt,-0.044) rectangle ++(4.4pt,0.088);
+    }
     \node[above left] at (25,0.121) {\small 13};
+    \node[left] at (29.6,1.93) {\small 791};
+    \node[left] at (29.6,1.55) {\small 492};
+    \fill (11,2.85) circle (2pt);
+    \node[right] at (11.4,2.85) {\small Lần đo thứ nhất ở mỗi mức tải};
+    \draw (11,2.6) ++(-2.2pt,-0.044) rectangle ++(4.4pt,0.088);
+    \node[right] at (11.4,2.6) {\small Hai lần đo lặp ở 30 đơn/giây};
     \node[right] at (30,1.273) {\small 187};
     \node[left] at (35,2.079) {\small 1\,199};
     \node[left] at (40,2.429) {\small 2\,686};
@@ -116,11 +127,11 @@ Mục đích của phần này là tìm mức tải mà cấu hình E0 bắt đ�
   \label{fig:perf-e0-probe}
 \end{figure}
 
-Từ 10 đến 25 đơn/giây, độ trễ gần như không đổi, p95 nằm trong khoảng 12,5 đến 13,3~ms. Hệ thống phục vụ đủ số đơn được gửi tới. Từ 25 lên 30 đơn/giây, p95 tăng khoảng 14 lần, lên 187~ms. Ở 35 đơn/giây, p95 vượt 1 giây. Ở 40 đơn/giây, công cụ tạo tải phải bỏ 247 lượt vì không còn người dùng ảo rảnh, nghĩa là tải thực tế đã thấp hơn mức dự định.
+Từ 10 đến 25 đơn/giây, độ trễ gần như không đổi, p95 nằm trong khoảng 12,5 đến 13,3~ms. Hệ thống phục vụ đủ số đơn được gửi tới. Ở 30 đơn/giây, lần đo thứ nhất cho p95 là 187~ms, gấp khoảng 14 lần mức 25 đơn/giây. Hai lần đo lặp ở cùng mức tải cho 791 và 492~ms, tức một lần vượt ngưỡng 500~ms. Ở 35 đơn/giây, p95 vượt 1 giây. Ở 40 đơn/giây, công cụ tạo tải phải bỏ 247 lượt vì không còn người dùng ảo rảnh, nghĩa là tải thực tế đã thấp hơn mức dự định.
 
-Điểm nghẽn là PostgreSQL. CPU trung bình của PostgreSQL tăng đều theo tải, từ 33\% ở 10 đơn/giây lên 75\% ở 25 đơn/giây, trên mức tối đa 200\%. Từ 30 đơn/giây, mức dùng lên khoảng 142\% đến 156\%, với các đỉnh chạm trần 2 CPU. Trong khi đó, tiến trình API chỉ dùng khoảng một phần ba CPU được cấp. Ở mọi mức tải, hệ thống không có lỗi hệ thống nào và mọi bất biến dữ liệu đều đạt. Khi quá tải, yêu cầu chỉ phải xếp hàng lâu hơn chứ không bị lỗi.
+Điểm nghẽn là PostgreSQL. CPU trung bình của PostgreSQL tăng đều theo tải, từ 33\% ở 10 đơn/giây lên 75\% ở 25 đơn/giây, trên mức tối đa 200\%. Từ 30 đơn/giây, mức dùng lên khoảng 136\% đến 156\%, với các đỉnh chạm trần 2 CPU. Trong khi đó, tiến trình API chỉ dùng khoảng một phần ba CPU được cấp. Ở mọi mức tải, hệ thống không có lỗi hệ thống nào và mọi bất biến dữ liệu đều đạt. Khi quá tải, yêu cầu chỉ phải xếp hàng lâu hơn chứ không bị lỗi.
 
-Nhóm xác định công suất của E0 là \textbf{30 đơn/giây}, mức cao nhất vẫn đạt ngưỡng p95 không quá 500~ms đã đặt ở Mục~\ref{sec:overview-objectives}. Tải tham chiếu được chọn là \textbf{22 đơn/giây}, khoảng 75\% công suất. Mức này nằm trong vùng độ trễ ổn định và chừa dư địa cho dao động giữa các lần đo.
+Vì vậy, nhóm không xem 30 đơn/giây là mức mà E0 phục vụ ổn định. Mức cao nhất E0 phục vụ ổn định là \textbf{25 đơn/giây}, với p95 khoảng 13~ms. Mức 30 đơn/giây là vùng gãy: cùng một mức tải có lần đạt và có lần vượt ngưỡng p95 không quá 500~ms đã đặt ở Mục~\ref{sec:overview-objectives}. Tải tham chiếu được chọn là \textbf{22 đơn/giây}, thấp hơn mức ổn định 25 đơn/giây, để chừa dư địa cho dao động giữa các lần đo.
 
 Ở tải tham chiếu, nhóm chạy ba lần LOAD-01 với 30 giây khởi động và 2 phút giữ tải. Kết quả ở Bảng~\ref{tab:perf-e0-ref}.
 
