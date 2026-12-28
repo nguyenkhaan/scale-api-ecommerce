@@ -363,7 +363,76 @@ Tóm lại, giới hạn tần suất đổi số đơn lấy độ trễ ổn �
 
 \section{Tính đúng và khả năng phục hồi}
 \label{sec:performance-correctness}
-\placeholder
+
+Các mục trước tập trung vào độ trễ. Phần này kiểm chứng câu hỏi nghiên cứu thứ nhất dưới tải: hệ thống có giữ đúng các quy tắc khi nhiều yêu cầu chạy đồng thời hay không. Bốn bài tải được dùng, mỗi bài nhắm vào một quy tắc ở Bảng~\ref{tab:design-rules}. LOAD-05, LOAD-03 và DEC-15 chạy trên E2 với 2 tiến trình API và 5 kết nối mỗi tiến trình. LOAD-10 cũng dùng 2 tiến trình API nhưng có bật bộ nhớ đệm. Bảng~\ref{tab:perf-correctness} tóm tắt kết quả.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Kết quả các bài kiểm chứng tính đúng dưới tải}
+  \label{tab:perf-correctness}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}p{0.27\linewidth}|>{\raggedright\arraybackslash}X|c|}
+    \hline
+    \textbf{Bài} & \textbf{Cách tạo tải} & \textbf{Kết quả chính} & \textbf{Bất biến} \\
+    \hline
+    LOAD-05 & 50 khách gửi liên tục trong 1 phút. Phản hồi đầu tiên của mỗi lượt đặt đơn bị cố ý bỏ & 1\,846 khóa đặt đơn, mỗi khóa tạo đúng một đơn. 1\,846 lần gửi lại đều trả cùng mã đơn & Đạt \\
+    \hline
+    LOAD-03 & 200 khách gửi liên tục trong 1 phút, tranh 250 suất flash sale & Đúng 250 đơn được tạo, bằng số suất. Không bán vượt suất hay vượt tồn & Đạt \\
+    \hline
+    DEC-15 & 15 lượt mua/giây trong 1 phút, không thanh toán, chạy 2 lần & 100\% lượt giữ hàng được trả về kho trong 30 giây sau khi hết hạn, không lượt nào bị kẹt & Đạt \\
+    \hline
+    LOAD-10 & 15 lượt mua/giây trong 135 giây, RabbitMQ ngừng ở 45 giây giữa & Đặt đơn không bị chặn khi RabbitMQ ngừng. Mọi sự kiện đều được gửi, không mất và không trùng thông báo & Đạt \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\subsection*{Gửi lại yêu cầu khi mất phản hồi}
+
+Trong LOAD-05, mỗi lượt đặt đơn được gửi với thời gian chờ 1~ms, nên phản hồi đầu tiên luôn bị bỏ. Khách không biết đơn đã được tạo hay chưa, và gửi lại với đúng khóa đặt đơn đó. Sau khi thành công, khách gửi thêm một lần nữa để kiểm tra việc phát lại.
+
+Trong 1 phút, có 1\,846 khóa đặt đơn được dùng. Lần gửi lại của mọi khóa đều thành công, và cơ sở dữ liệu có đúng 1\,846 đơn. Cả 1\,846 lần phát lại đều trả về cùng mã đơn và có header \texttt{Idempotency-Replayed: true}. Khóa đặt đơn được lưu trong PostgreSQL mà cả hai tiến trình API cùng dùng, nên lần gửi lại đi vào tiến trình nào cũng cho cùng kết quả.
+
+Độ trễ p95 của lần gửi lại thành công là 379~ms, cao hơn nhiều so với một lượt đặt đơn thông thường. Lý do có thể là lần gửi lại phải chờ yêu cầu đầu tiên cùng khóa xử lý xong, theo cơ chế ở Mục~\ref{sec:checkout-retry}. Mức này vẫn dưới ngưỡng 500~ms.
+
+\subsection*{Tranh suất flash sale cuối cùng}
+
+LOAD-03 dùng một chương trình flash sale gồm 5 SKU, mỗi SKU 50 suất, tồn kho bằng đúng số suất, và mỗi khách được mua tối đa 2 đơn vị. Có 200 khách gửi yêu cầu liên tục, không nghỉ giữa các lượt. Đơn không bị hủy, nên số suất thực sự cạn.
+
+Kết quả có đúng 250 đơn, bằng tổng số suất. Có 47 lượt bị từ chối ở bước đặt đơn vì hết suất, và khoảng 5\,900 lượt khác bị từ chối sớm hơn ở bước giỏ hàng hoặc xem trước đơn. Không có lỗi hệ thống hay mã phản hồi ngoài dự kiến nào. Các bất biến về tồn kho, suất và giới hạn mua (INV-01, INV-09, INV-10) đều đạt.
+
+Lần đo này vượt ngưỡng độ trễ: p95 của lượt đặt đơn thành công là 1\,486~ms. Bài tải dùng 200 khách gửi liên tục, tạo khoảng 400 yêu cầu mỗi giây vào cùng 5 SKU. Mục đích của bài là kiểm tra việc không bán vượt khi tranh chấp cao, không phải đo độ trễ.
+
+\subsection*{Trả hàng khi đơn quá hạn thanh toán}
+
+DEC-15 kiểm chứng ngưỡng thứ hai ở Mục~\ref{sec:overview-objectives}. Bài tải tạo 15 lượt mua mỗi giây trong 1 phút và không thanh toán đơn nào. Sau khi thời hạn 5 phút trôi qua, nhóm đo khoảng cách giữa lúc đơn hết hạn và lúc từng lượt giữ hàng được trả về kho.
+
+Hình~\ref{fig:perf-dec15} là kết quả của hai lần chạy. Cả 1\,060 và 1\,067 lượt giữ hàng đều được trả về trong 30 giây, không lượt nào bị kẹt. Độ trễ p95 khoảng 4,8 giây và tối đa khoảng 5 giây, khớp với chu kỳ quét 5 giây của tiến trình hết hạn đơn trong môi trường đo. Ngưỡng 95\% trong 30 giây vì vậy đạt với khoảng cách lớn.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{05-performance/dec15.png}
+  \caption{Thời gian trả hàng sau khi đơn hết hạn trong hai lần chạy DEC-15}
+  \label{fig:perf-dec15}
+\end{figure}
+
+\subsection*{Hàng đợi thông điệp ngừng hoạt động}
+
+LOAD-10 gồm ba pha, mỗi pha 45 giây, với 15 lượt mua mỗi giây. Ở pha giữa, RabbitMQ bị dừng hẳn, rồi được bật lại ở pha cuối. Sau đó, nhóm chờ thêm 30 giây cho các sự kiện tồn đọng được gửi đi.
+
+Trong 45 giây RabbitMQ ngừng, hệ thống vẫn tạo được 648 đơn với p95 là 13~ms, bằng mức bình thường. Sự kiện của các đơn này nằm chờ trong bảng outbox. Hình~\ref{fig:perf-load10} cho thấy sau khi RabbitMQ hoạt động lại, cả 4\,780 sự kiện đều đã được gửi, không còn sự kiện nào chờ. Số thông báo cũng là 4\,780 và mỗi sự kiện chỉ ứng với một thông báo, tức không mất và không trùng.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{05-performance/load10.png}
+  \caption{Trạng thái outbox và độ trễ giao thông báo sau khi RabbitMQ hoạt động lại}
+  \label{fig:perf-load10}
+\end{figure}
+
+Độ trễ giao thông báo có trung vị 0,8 giây. p95 là 46 giây và tối đa 51 giây, xấp xỉ thời gian RabbitMQ ngừng, vì sự kiện phát sinh trong lúc đó phải chờ tới khi RabbitMQ hoạt động lại. Các con số này tính trên mọi sự kiện có trong cơ sở dữ liệu lúc kiểm tra, gồm cả sự kiện của lần chạy DEC-15 ngay trước đó.
+
+\subsection*{Lưu ý về kịch bản đo}
+
+DEC-15 và LOAD-10 có một điểm giống E4 ở Mục~\ref{sec:performance-overload}. Hai bài này giữ lại đơn và dòng giỏ, nên giỏ của các tài khoản được dùng nhiều nhất đầy tới giới hạn 20 dòng. Từ đó, lượt thêm vào giỏ bị từ chối với mã 422 đúng theo quy tắc: 172 trên 901 lượt ở mỗi lần DEC-15, và 367 trên 2\,028 lượt ở LOAD-10, vì LOAD-10 chạy tiếp trên dữ liệu của DEC-15. Các lượt này dừng trước bước đặt đơn, nên không ảnh hưởng tới các đại lượng được đo là thời gian trả hàng và việc giao thông báo.
 
 \section{Thảo luận và giới hạn của kết quả}
 \label{sec:performance-limitations}
