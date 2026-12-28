@@ -303,7 +303,63 @@ Thay đổi rõ nhất nằm ở mức dùng CPU. CPU trung bình của PostgreS
 
 \section{Giới hạn tần suất khi quá tải}
 \label{sec:performance-overload}
-\placeholder
+
+Phần này xét hành vi của hệ thống khi tải vượt xa công suất. Bài tải LOAD-09 gồm ba pha, mỗi pha 1 phút: 22 đơn/giây, rồi 88 đơn/giây (gấp 4 lần), rồi trở lại 22 đơn/giây. Mỗi lượt mua đi qua đủ các bước như LOAD-01, và k6 được phép dùng tối đa 400 người dùng ảo.
+
+Hai cấu hình được so sánh là E2 và E4, cùng 2 tiến trình API với 5 kết nối mỗi tiến trình. E4 bật thêm bộ nhớ đệm và giới hạn tần suất. Vì bộ nhớ đệm không tham gia luồng đặt đơn (Mục~\ref{sec:performance-cache}), khác biệt ở luồng này đến từ giới hạn tần suất.
+
+Ngân sách của E4 là 30 lượt đặt đơn/giây và 165 yêu cầu giỏ hàng/giây cho toàn hệ thống. Mức 30 đơn/giây là nơi hệ thống bắt đầu gãy ở các mục trước. Mỗi lượt mua dùng khoảng 5,5 yêu cầu giỏ hàng, nên ngân sách giỏ hàng được đặt bằng 5,5 lần ngân sách đặt đơn. Lớp giới hạn theo từng người dùng được tắt, vì mọi yêu cầu của k6 đều đến từ một địa chỉ IP và sẽ bị xem là một người dùng.
+
+Mỗi cấu hình được chạy ba lần. Không lần nào có lỗi hệ thống và mọi bất biến dữ liệu đều đạt. Bảng~\ref{tab:perf-overload} ghi giá trị trung vị theo từng pha.
+
+\begin{table}[htbp]
+  \centering
+  \caption{E2 và E4 với bài tải LOAD-09}
+  \label{tab:perf-overload}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|c|c|}
+    \hline
+    \textbf{Chỉ số} & \textbf{E2 (không giới hạn)} & \textbf{E4 (có giới hạn)} \\
+    \hline
+    p95 đặt đơn trước khi quá tải & 12,2~ms & 12,3~ms \\
+    \hline
+    p95 đặt đơn trong pha quá tải & 3\,514~ms & 300~ms \\
+    \hline
+    p99 đặt đơn trong pha quá tải & 5\,069~ms & 606~ms \\
+    \hline
+    p95 đặt đơn sau khi quá tải & 873~ms & 12,6~ms \\
+    \hline
+    Số đơn tạo được trong pha quá tải & 2\,276 & 673 \\
+    \hline
+    Số lượt bị từ chối với mã 429 trong pha quá tải & 0 & 3\,261 \\
+    \hline
+    Số lượt k6 phải bỏ vì hết người dùng ảo & 3\,021 & 0 \\
+    \hline
+  \end{tabularx}
+  \par\smallskip
+  {\small Trong pha quá tải, k6 cần bắt đầu 5\,280 lượt mua. Độ trễ chỉ tính các lượt đặt đơn thành công.}
+\end{table}
+
+Khi không có giới hạn, E2 nhận mọi yêu cầu và để chúng xếp hàng. Trong pha quá tải, độ trễ trung vị của lượt đặt đơn lên khoảng 1 giây và p95 lên 3,5 giây. Cả 400 người dùng ảo đều bận chờ, nên k6 phải bỏ khoảng 3\,000 lượt. Hàng đợi chưa tan ngay khi tải giảm: trong pha sau, p95 vẫn là 873~ms, gấp khoảng 70 lần trước khi quá tải.
+
+Với E4, phần yêu cầu vượt ngân sách bị trả mã 429 ở bước thêm vào giỏ hoặc xem trước đơn, tức trước khi giữ hàng. Các lượt được nhận có độ trễ trung vị 11~ms, gần như lúc bình thường. p95 trong pha quá tải là 300~ms, vẫn dưới ngưỡng 500~ms. Ngay khi tải trở lại 22 đơn/giây, p95 về 12,6~ms, bằng mức trước khi quá tải.
+
+Hình~\ref{fig:perf-overload-output} trích kết quả k6 của lần đo thứ nhất ở mỗi cấu hình. Mỗi cấu hình có ba dòng, ứng với ba pha \texttt{before}, \texttt{overload} và \texttt{after}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{05-performance/load09.png}
+  \caption{Độ trễ đặt đơn theo từng pha trong một lần đo LOAD-09}
+  \label{fig:perf-overload-output}
+\end{figure}
+
+Cái giá của giới hạn tần suất là số đơn. Trong pha quá tải, E4 chỉ tạo được 673 đơn, khoảng 11 đơn/giây, thấp hơn nhiều so với 2\,276 đơn của E2 và thấp hơn cả mức tải bình thường. Lượt bị từ chối nằm chủ yếu ở bước giỏ hàng, không có lượt nào bị từ chối ở bước đặt đơn. Như vậy, ngân sách giỏ hàng chạm trần trước ngân sách đặt đơn. Vì ngân sách tính chung cho mọi khách, khách mua bình thường cũng bị từ chối như các khách khác.
+
+Kết quả của E4 có một điểm cần lưu ý. Trong mỗi lần đo, từ 1\,214 đến 1\,367 lượt bị từ chối với mã 422 ở bước thêm vào giỏ. Nguyên nhân nằm ở kịch bản đo: khi lệnh xóa dòng giỏ ở bước dọn dẹp bị giới hạn, kịch bản không gửi lại. Giỏ của một số tài khoản vì vậy đầy tới giới hạn 20 dòng, và hệ thống từ chối đúng theo quy tắc.
+
+Theo tiêu chí ở Mục~\ref{sec:performance-setup}, các lần đo có mã phản hồi ngoài dự kiến phải bị loại. Nhóm vẫn dùng ba lần đo này vì mã 422 đến từ kịch bản đo chứ không phải lỗi của hệ thống. Các lượt này dừng trước bước đặt đơn, nên không có trong số liệu độ trễ đặt đơn, nhưng chúng làm giảm phần nào lượng tải đi tới các bước sau. Nhóm đã thử cho kịch bản gửi lại lệnh xóa, nhưng các lệnh gửi lại dùng chung ngân sách giỏ hàng và làm thay đổi dạng tải, nên kết quả đó không được dùng để so sánh.
+
+Tóm lại, giới hạn tần suất đổi số đơn lấy độ trễ ổn định và khả năng hồi phục. Không có giới hạn, hệ thống nhận nhiều đơn hơn nhưng mọi khách đều phải chờ lâu, và hàng đợi còn kéo dài sau khi tải đã giảm. Với giới hạn, khách bị từ chối sớm và có thể gửi lại, còn các đơn được nhận vẫn nhanh. Nhóm mới đo một bộ ngân sách, nên mức ngân sách phù hợp cho môi trường thật vẫn cần được điều chỉnh thêm.
 
 \section{Tính đúng và khả năng phục hồi}
 \label{sec:performance-correctness}
