@@ -148,12 +148,13 @@ for n in $(seq "$start" $((start + runs - 1))); do
   # Wait for every API instance directly (not the first answer through the gateway).
   for api in "${apis[@]}"; do
     ready=no
-    for _ in $(seq 1 60); do
+    for _ in $(seq 1 120); do
       compose exec -T nginx wget -q -O /dev/null "http://$api:4000/api/health/ready" 2>/dev/null && { ready=yes; break; }
       sleep 1
     done
     if [ "$ready" != yes ]; then
       echo "$api did not become ready" >&2
+      compose logs --no-color --tail=80 "$api" > "$base.startup.log" 2>&1 || true
       write_manifest "$manifest" "$run_id" "$started_utc" "$(date -u +%FT%TZ)" "startup_failed" "" "" "" "false"
       exit 1
     fi
