@@ -170,7 +170,85 @@ Sau mỗi lần đo, 12 truy vấn kiểm tra bất biến được chạy lại
 
 \section{Số tiến trình API và số kết nối cơ sở dữ liệu}
 \label{sec:performance-replicas}
-\placeholder
+
+Phần này xét hai yếu tố: số tiến trình API và số kết nối cơ sở dữ liệu của mỗi tiến trình. Ba cấu hình được so sánh là E0 với một tiến trình 10 kết nối, E2 với hai tiến trình 10 kết nối (tổng 20) và E2 với hai tiến trình 5 kết nối (tổng 10, bằng E0). Hai cấu hình này được viết gọn là 2$\times$10 và 2$\times$5.
+
+Ngoài LOAD-01, nhóm dùng thêm bài tải LOAD-02 để tạo tranh chấp khóa. Trong LOAD-02, mỗi giỏ có từ 2 đến 5 dòng, gồm 1 hoặc 2 trong 3 SKU mà mọi khách cùng mua, xếp theo thứ tự ngẫu nhiên. Nhờ vậy, nhiều giao dịch phải khóa cùng một dòng tồn kho trong cùng thời điểm.
+
+Ở tải tham chiếu 22 đơn/giây, mỗi cấu hình được chạy ba lần với mỗi bài tải. Cả 18 lần đều hợp lệ, không có lỗi hệ thống và mọi bất biến đều đạt. Bảng~\ref{tab:perf-replicas-ref} ghi giá trị trung vị.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Ba cấu hình ở tải tham chiếu 22 đơn/giây}
+  \label{tab:perf-replicas-ref}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|c|>{\centering\arraybackslash}X|c|c|c|c|}
+    \hline
+    \textbf{Bài tải} & \textbf{Cấu hình} & \textbf{p95 (ms)} & \textbf{p99 (ms)} & \textbf{CPU PostgreSQL} & \textbf{CPU mỗi API} \\
+    \hline
+    LOAD-01 & E0, 1$\times$10 & 14,1 & 16,3 & 73\% & 23\% \\
+    \hline
+    LOAD-01 & E2, 2$\times$10 & 14,1 & 16,8 & 74\% & 12\% \\
+    \hline
+    LOAD-01 & E2, 2$\times$5 & 13,9 & 16,3 & 74\% & 12\% \\
+    \hline
+    LOAD-02 & E0, 1$\times$10 & 15,7 & 18,1 & 89\% & 27\% \\
+    \hline
+    LOAD-02 & E2, 2$\times$10 & 15,1 & 17,1 & 89\% & 14\% \\
+    \hline
+    LOAD-02 & E2, 2$\times$5 & 15,3 & 17,4 & 89\% & 14\% \\
+    \hline
+  \end{tabularx}
+  \par\smallskip
+  {\small Độ trễ tính trên lượt đặt đơn thành công trong 2 phút giữ tải. CPU là mức dùng trung bình, PostgreSQL tối đa 200\%, mỗi tiến trình API tối đa 100\%.}
+\end{table}
+
+Ở tải tham chiếu, ba cấu hình cho độ trễ gần như bằng nhau. Với LOAD-01, p95 của ba cấu hình chỉ chênh nhau 0,2~ms. Với LOAD-02, p95 cao hơn LOAD-01 khoảng 1~ms và PostgreSQL dùng nhiều CPU hơn, 89\% so với khoảng 74\%. Điều này phù hợp với việc giỏ có nhiều dòng hơn và nhiều giao dịch cùng khóa một số SKU. Dù vậy, không có yêu cầu nào thất bại vì chờ khóa quá hạn.
+
+Thêm tiến trình thứ hai chỉ chia đôi phần việc của API: mỗi tiến trình còn dùng khoảng 12\% CPU thay vì 23\%. Lượng việc của PostgreSQL không đổi, nên độ trễ cũng không đổi. Ở mức tải này, API chưa phải điểm nghẽn, vì vậy thêm tiến trình không mang lại lợi ích đo được.
+
+Khác biệt giữa các cấu hình, nếu có, sẽ xuất hiện gần điểm bão hòa. Nhóm chạy LOAD-01 ở 30 và 35 đơn/giây, với 20 giây khởi động và 1 phút giữ tải. Các điểm chính được đo ba lần. Hai điểm còn lại chỉ được đo một lần trong bước dò công suất. Kết quả ở Bảng~\ref{tab:perf-replicas-knee}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các cấu hình gần điểm bão hòa với LOAD-01}
+  \label{tab:perf-replicas-knee}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|c|c|>{\centering\arraybackslash}X|c|c|}
+    \hline
+    \textbf{Tải (đơn/s)} & \textbf{Cấu hình} & \textbf{p95 từng lần đo (ms)} & \textbf{Đạt ngưỡng} & \textbf{CPU PostgreSQL} \\
+    \hline
+    30 & E0, 1$\times$10 & 187; 791; 492 & 2/3 & 142\% \\
+    \hline
+    30 & E2, 2$\times$10 & 13 & 1/1 & 96\% \\
+    \hline
+    30 & E2, 2$\times$5 & 13; 591; 610 & 1/3 & 122\% \\
+    \hline
+    35 & E0, 1$\times$10 & 1\,199 & 0/1 & 144\% \\
+    \hline
+    35 & E2, 2$\times$10 & 482; 694; 2\,549 & 1/3 & 160\% \\
+    \hline
+    35 & E2, 2$\times$5 & 2\,611; 2\,947; 2\,982 & 0/3 & 161\% \\
+    \hline
+  \end{tabularx}
+  \par\smallskip
+  {\small Ngưỡng là p95 không quá 500~ms. CPU là trung vị của mức dùng trung bình trong từng lần đo, tính cả pha khởi động.}
+\end{table}
+
+Không cấu hình nào phục vụ ổn định ở 30 hay 35 đơn/giây. Ở 30 đơn/giây, cả E0 và E2 2$\times$5 đều có lần đạt và có lần vượt ngưỡng. Riêng E2 2$\times$5, p95 dao động từ 13 đến 610~ms giữa các lần đo. Ở 35 đơn/giây, E2 2$\times$10 đạt ngưỡng một trong ba lần, còn E2 2$\times$5 vượt ngưỡng cả ba lần với p95 khoảng 3 giây.
+
+Điểm chung của các lần đo này là PostgreSQL đã dùng hết CPU. Hình~\ref{fig:perf-knee-cpu} trích ba mẫu CPU liên tiếp, cách nhau 5 giây, trong pha giữ tải của một lần đo E2 2$\times$10 ở 35 đơn/giây. PostgreSQL dùng khoảng 200\%, tức toàn bộ 2 CPU được cấp, trong khi mỗi tiến trình API chỉ dùng khoảng 25\%. Khi cơ sở dữ liệu đã hết CPU, thêm tiến trình API không làm cơ sở dữ liệu xử lý nhanh hơn.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{05-performance/knee-cpu.png}
+  \caption{Mức dùng CPU trong một lần đo E2 2$\times$10 ở 35 đơn/giây}
+  \label{fig:perf-knee-cpu}
+\end{figure}
+
+Về số kết nối, ở 35 đơn/giây, p95 của cả ba lần đo 2$\times$10 đều thấp hơn p95 của mọi lần đo 2$\times$5. Trong hai lần đo 2$\times$5, công cụ tạo tải còn phải bỏ 128 và 139 lượt vì không còn người dùng ảo rảnh. Nhóm chưa đo thời gian yêu cầu phải chờ để lấy kết nối trong tiến trình API, nên chưa xác định được nguyên nhân của khác biệt này.
+
+Tóm lại, trong môi trường đo, tăng từ một lên hai tiến trình API không làm tăng công suất đặt đơn, vì điểm nghẽn nằm ở PostgreSQL. Muốn tăng công suất, cần tác động vào cơ sở dữ liệu, chẳng hạn giảm số truy vấn của mỗi lượt đặt đơn hoặc cấp thêm tài nguyên cho PostgreSQL.
 
 \section{Ảnh hưởng của bộ nhớ đệm}
 \label{sec:performance-cache}
