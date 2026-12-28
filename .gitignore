@@ -31,6 +31,7 @@ app/backend/build-errors.log
 /app/backend/bench-seed
 /app/backend/verify-invariants
 tests/load/results/
+tests/load/results-archive/
 
 # Dependency directories (remove the comment below to include it)
 # vendor/

@@ -34,8 +34,25 @@ commit_short=$(git rev-parse --short HEAD)
 is_dirty=$(git diff --quiet && echo false || echo true)
 docker_info=$(docker info --format 'docker={{.ServerVersion}} cpus={{.NCPU}} mem={{.MemTotal}} os={{.OperatingSystem}}' 2>/dev/null || echo 'unknown')
 
-compose build api1 >/dev/null
+# Build every application service: api2 and the workers have their own images, and compose would otherwise reuse a
+# stale image from an older commit while the manifest records the new one.
+compose build "${apis[@]}" "${workers[@]}" >/dev/null
 compose up -d --wait bench-postgres redis bench-rabbitmq
+
+# Pin what actually runs: application image IDs, base image digests and the host, recorded in every manifest.
+images_json=$(
+  for svc in "${apis[@]}" "${workers[@]}" bench-postgres redis bench-rabbitmq nginx k6; do
+    img=$(compose config --images "$svc" 2>/dev/null | head -1)
+    id=$(docker image inspect -f '{{.Id}}' "$img" 2>/dev/null || echo unknown)
+    digest=$(docker image inspect -f '{{if .RepoDigests}}{{index .RepoDigests 0}}{{end}}' "$img" 2>/dev/null || true)
+    printf '%s\t%s\t%s\t%s\n' "$svc" "$img" "$id" "$digest"
+  done | python3 -c 'import json,sys; print(json.dumps({s: {"image": i, "id": d, "repo_digest": r or None} for s, i, d, r in (l.rstrip("\n").split("\t") for l in sys.stdin)}))'
+)
+host_json=$(python3 -c 'import json,os,platform,sys
+cpu = next((l.split(":",1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), platform.processor())
+mem = next((int(l.split()[1]) // 1024 for l in open("/proc/meminfo") if l.startswith("MemTotal")), None)
+print(json.dumps({"kernel": platform.release(), "cpu_model": cpu, "logical_cpus": os.cpu_count(), "mem_mib": mem}))')
+export images_json host_json
 
 start=${RUN_START:-1} # RUN_START=3 resumes an interrupted series without overwriting runs 1-2
 failed_runs=0
@@ -82,6 +99,10 @@ doc = {
     },
     "k6_args": k6_args,
     "host": docker_info,
+    "host_details": json.loads(os.environ.get("host_json") or "{}"),
+    "images": json.loads(os.environ.get("images_json") or "{}"),
+    "schema": os.environ.get("schema_status") or None,
+    "seed": {"command": "bench-seed", "env": os.environ.get("BENCH_SEED_ENV") or ""},
 }
 with open(path, "w", encoding="utf-8") as fh:
     json.dump(doc, fh, indent=2)
@@ -118,7 +139,7 @@ for n in $(seq "$start" $((start + runs - 1))); do
   compose exec -T bench-postgres psql -q -U scalingsale -d scalingsale_bench \
     -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" >/dev/null
   compose run --rm --no-deps --entrypoint migrate api1 up >/dev/null
-  compose run --rm --no-deps --entrypoint schema-check api1 >/dev/null
+  schema_status=$(compose run --rm --no-deps --entrypoint schema-check api1 2>/dev/null | tail -1); export schema_status
   compose exec -T redis redis-cli FLUSHDB >/dev/null
   compose run --rm --no-deps -e ALLOW_BENCH_SEED=true ${BENCH_SEED_ENV:-} --entrypoint bench-seed api1
   compose up -d --force-recreate "${apis[@]}" "${workers[@]}" nginx >/dev/null
