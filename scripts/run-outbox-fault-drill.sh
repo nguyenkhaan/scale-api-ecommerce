@@ -34,7 +34,7 @@ compose up -d api1 api2 bench-worker outbox-publisher notification-worker nginx
 injector=$!
 
 set +e
-compose run --rm --no-deps -e LABEL="LOAD-10/$run_id" -e PHASE="${phase_sec}s" \
+compose run --rm --no-deps --user "$(id -u):$(id -g)" -e LABEL="LOAD-10/$run_id" -e PHASE="${phase_sec}s" \
   k6 run --quiet /scripts/load-10-outbox.js | tee "$out/$run_id.txt"
 k6_exit=${PIPESTATUS[0]}
 set -e
