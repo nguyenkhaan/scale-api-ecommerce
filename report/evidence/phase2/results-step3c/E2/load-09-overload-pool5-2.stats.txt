@@ -1,0 +1,260 @@
+scalingapi-api1-1 cpu=0.00% mem=7.316MiB / 512MiB
+scalingapi-api2-1 cpu=0.00% mem=7.289MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=0.12% mem=87.95MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=33.75% mem=140.1MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.176MiB / 256MiB
+scalingapi-nginx-1 cpu=0.00% mem=25.01MiB / 128MiB
+scalingapi-notification-worker-1 cpu=0.00% mem=5.125MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=0.05% mem=5.371MiB / 256MiB
+scalingapi-redis-1 cpu=5.40% mem=9.633MiB / 192MiB
+---
+scalingapi-api1-1 cpu=12.60% mem=13.08MiB / 512MiB
+scalingapi-api2-1 cpu=12.49% mem=13.58MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=68.65% mem=97.01MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=53.10% mem=211.6MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.06% mem=7.176MiB / 256MiB
+scalingapi-nginx-1 cpu=2.59% mem=26.97MiB / 128MiB
+scalingapi-notification-worker-1 cpu=1.69% mem=8.672MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=1.97% mem=8.406MiB / 256MiB
+scalingapi-redis-1 cpu=0.63% mem=8.73MiB / 192MiB
+---
+scalingapi-api1-1 cpu=13.02% mem=12.59MiB / 512MiB
+scalingapi-api2-1 cpu=12.32% mem=13.72MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=77.92% mem=97.86MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=50.42% mem=207.9MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.18MiB / 256MiB
+scalingapi-nginx-1 cpu=2.56% mem=28MiB / 128MiB
+scalingapi-notification-worker-1 cpu=3.43% mem=9.211MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=4.33% mem=9.535MiB / 256MiB
+scalingapi-redis-1 cpu=0.62% mem=8.73MiB / 192MiB
+---
+scalingapi-api1-1 cpu=12.77% mem=13.42MiB / 512MiB
+scalingapi-api2-1 cpu=10.96% mem=13.72MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=65.67% mem=97.28MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=20.00% mem=179.5MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.04% mem=7.184MiB / 256MiB
+scalingapi-nginx-1 cpu=2.28% mem=27.81MiB / 128MiB
+scalingapi-notification-worker-1 cpu=1.70% mem=9.297MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=2.59% mem=8.93MiB / 256MiB
+scalingapi-redis-1 cpu=4.92% mem=8.84MiB / 192MiB
+---
+scalingapi-api1-1 cpu=10.47% mem=13.34MiB / 512MiB
+scalingapi-api2-1 cpu=11.30% mem=13.7MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=75.71% mem=98.25MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=4.36% mem=139.6MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.18MiB / 256MiB
+scalingapi-nginx-1 cpu=2.26% mem=28.76MiB / 128MiB
+scalingapi-notification-worker-1 cpu=1.68% mem=8.863MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=2.23% mem=9.664MiB / 256MiB
+scalingapi-redis-1 cpu=5.15% mem=9.305MiB / 192MiB
+---
+scalingapi-api1-1 cpu=12.04% mem=12.64MiB / 512MiB
+scalingapi-api2-1 cpu=12.01% mem=14.11MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=71.79% mem=97.17MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=4.59% mem=139.3MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.18MiB / 256MiB
+scalingapi-nginx-1 cpu=2.35% mem=27.94MiB / 128MiB
+scalingapi-notification-worker-1 cpu=1.49% mem=8.867MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=2.22% mem=9.422MiB / 256MiB
+scalingapi-redis-1 cpu=0.58% mem=8.73MiB / 192MiB
+---
+scalingapi-api1-1 cpu=11.09% mem=13.21MiB / 512MiB
+scalingapi-api2-1 cpu=11.42% mem=14.58MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=69.80% mem=97.94MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=6.49% mem=139.2MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.18MiB / 256MiB
+scalingapi-nginx-1 cpu=2.28% mem=27.98MiB / 128MiB
+scalingapi-notification-worker-1 cpu=1.36% mem=8.859MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=1.95% mem=8.453MiB / 256MiB
+scalingapi-redis-1 cpu=5.30% mem=9.168MiB / 192MiB
+---
+scalingapi-api1-1 cpu=12.27% mem=13.43MiB / 512MiB
+scalingapi-api2-1 cpu=10.38% mem=14.14MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=77.92% mem=98.14MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=11.67% mem=139.6MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.18MiB / 256MiB
+scalingapi-nginx-1 cpu=2.31% mem=28.29MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.03% mem=9.098MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=2.42% mem=8.941MiB / 256MiB
+scalingapi-redis-1 cpu=0.57% mem=8.496MiB / 192MiB
+---
+scalingapi-api1-1 cpu=12.46% mem=12.7MiB / 512MiB
+scalingapi-api2-1 cpu=10.95% mem=13.84MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=76.60% mem=98.47MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=49.90% mem=211.2MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.18MiB / 256MiB
+scalingapi-nginx-1 cpu=2.39% mem=28.05MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.52% mem=9.602MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=3.28% mem=9.934MiB / 256MiB
+scalingapi-redis-1 cpu=0.58% mem=8.738MiB / 192MiB
+---
+scalingapi-api1-1 cpu=29.42% mem=16.93MiB / 512MiB
+scalingapi-api2-1 cpu=28.11% mem=17.14MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=200.88% mem=115.2MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=51.84% mem=208MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.18MiB / 256MiB
+scalingapi-nginx-1 cpu=7.02% mem=30.39MiB / 128MiB
+scalingapi-notification-worker-1 cpu=3.05% mem=8.875MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=3.93% mem=9.207MiB / 256MiB
+scalingapi-redis-1 cpu=5.60% mem=8.488MiB / 192MiB
+---
+scalingapi-api1-1 cpu=28.29% mem=26.72MiB / 512MiB
+scalingapi-api2-1 cpu=28.00% mem=26.05MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=199.28% mem=116.4MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=11.72% mem=140.8MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.13% mem=7.188MiB / 256MiB
+scalingapi-nginx-1 cpu=5.60% mem=34.93MiB / 128MiB
+scalingapi-notification-worker-1 cpu=3.63% mem=9.602MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=4.81% mem=9.945MiB / 256MiB
+scalingapi-redis-1 cpu=11.70% mem=8.996MiB / 192MiB
+---
+scalingapi-api1-1 cpu=27.77% mem=29.38MiB / 512MiB
+scalingapi-api2-1 cpu=27.35% mem=29.7MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=201.25% mem=117.2MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=51.10% mem=210.5MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.188MiB / 256MiB
+scalingapi-nginx-1 cpu=4.97% mem=35.5MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.95% mem=8.863MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=4.02% mem=8.461MiB / 256MiB
+scalingapi-redis-1 cpu=0.97% mem=8.75MiB / 192MiB
+---
+scalingapi-api1-1 cpu=21.76% mem=29.17MiB / 512MiB
+scalingapi-api2-1 cpu=23.19% mem=31.06MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=198.08% mem=120.4MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=48.87% mem=208MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.10% mem=7.195MiB / 256MiB
+scalingapi-nginx-1 cpu=4.14% mem=35.09MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.54% mem=8.871MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=3.74% mem=9.02MiB / 256MiB
+scalingapi-redis-1 cpu=1.16% mem=8.734MiB / 192MiB
+---
+scalingapi-api1-1 cpu=27.36% mem=29.71MiB / 512MiB
+scalingapi-api2-1 cpu=27.48% mem=31.33MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=207.58% mem=119MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=34.42% mem=173.3MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.188MiB / 256MiB
+scalingapi-nginx-1 cpu=4.94% mem=36.36MiB / 128MiB
+scalingapi-notification-worker-1 cpu=3.03% mem=9.117MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=3.98% mem=9.02MiB / 256MiB
+scalingapi-redis-1 cpu=1.07% mem=8.738MiB / 192MiB
+---
+scalingapi-api1-1 cpu=24.54% mem=27.8MiB / 512MiB
+scalingapi-api2-1 cpu=27.17% mem=34.75MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=199.03% mem=118.7MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=9.60% mem=140.9MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.188MiB / 256MiB
+scalingapi-nginx-1 cpu=4.78% mem=36.31MiB / 128MiB
+scalingapi-notification-worker-1 cpu=3.29% mem=9.875MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=3.57% mem=8.762MiB / 256MiB
+scalingapi-redis-1 cpu=0.96% mem=8.492MiB / 192MiB
+---
+scalingapi-api1-1 cpu=29.33% mem=28.54MiB / 512MiB
+scalingapi-api2-1 cpu=29.08% mem=35.17MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=210.33% mem=118.2MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=53.22% mem=209.6MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.184MiB / 256MiB
+scalingapi-nginx-1 cpu=5.24% mem=36.6MiB / 128MiB
+scalingapi-notification-worker-1 cpu=3.24% mem=8.871MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=3.17% mem=8.465MiB / 256MiB
+scalingapi-redis-1 cpu=7.52% mem=8.75MiB / 192MiB
+---
+scalingapi-api1-1 cpu=26.16% mem=28.1MiB / 512MiB
+scalingapi-api2-1 cpu=26.90% mem=35.16MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=198.31% mem=118.1MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=49.37% mem=202.9MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.184MiB / 256MiB
+scalingapi-nginx-1 cpu=4.79% mem=35.91MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.50% mem=8.871MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=3.14% mem=8.965MiB / 256MiB
+scalingapi-redis-1 cpu=0.90% mem=8.758MiB / 192MiB
+---
+scalingapi-api1-1 cpu=25.09% mem=26.76MiB / 512MiB
+scalingapi-api2-1 cpu=27.40% mem=35.77MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=199.00% mem=121.9MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=8.18% mem=139.7MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.184MiB / 256MiB
+scalingapi-nginx-1 cpu=5.39% mem=35.74MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.68% mem=8.875MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=3.53% mem=8.727MiB / 256MiB
+scalingapi-redis-1 cpu=0.85% mem=8.746MiB / 192MiB
+---
+scalingapi-api1-1 cpu=26.49% mem=27.27MiB / 512MiB
+scalingapi-api2-1 cpu=27.22% mem=35.79MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=197.83% mem=118.1MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=48.85% mem=210.7MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.184MiB / 256MiB
+scalingapi-nginx-1 cpu=5.05% mem=36.09MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.53% mem=9.113MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=3.59% mem=8.965MiB / 256MiB
+scalingapi-redis-1 cpu=7.74% mem=8.988MiB / 192MiB
+---
+scalingapi-api1-1 cpu=26.11% mem=25.02MiB / 512MiB
+scalingapi-api2-1 cpu=26.93% mem=31.23MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=205.33% mem=118.3MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=48.53% mem=206.3MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.184MiB / 256MiB
+scalingapi-nginx-1 cpu=5.16% mem=33.06MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.38% mem=9.613MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=3.00% mem=8.969MiB / 256MiB
+scalingapi-redis-1 cpu=1.07% mem=8.734MiB / 192MiB
+---
+scalingapi-api1-1 cpu=19.52% mem=23.09MiB / 512MiB
+scalingapi-api2-1 cpu=19.61% mem=28.96MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=199.92% mem=107.2MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=41.58% mem=181.8MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.191MiB / 256MiB
+scalingapi-nginx-1 cpu=3.66% mem=32.66MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.18% mem=9.617MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=2.89% mem=9.957MiB / 256MiB
+scalingapi-redis-1 cpu=1.03% mem=8.984MiB / 192MiB
+---
+scalingapi-api1-1 cpu=21.63% mem=22.88MiB / 512MiB
+scalingapi-api2-1 cpu=18.88% mem=28.42MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=201.48% mem=114.9MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=18.58% mem=139.7MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.16% mem=7.441MiB / 256MiB
+scalingapi-nginx-1 cpu=3.93% mem=32.84MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.29% mem=9.137MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=3.09% mem=9.215MiB / 256MiB
+scalingapi-redis-1 cpu=6.15% mem=8.746MiB / 192MiB
+---
+scalingapi-api1-1 cpu=21.91% mem=21.34MiB / 512MiB
+scalingapi-api2-1 cpu=19.73% mem=28.91MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=200.23% mem=110.8MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=49.00% mem=209.2MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.199MiB / 256MiB
+scalingapi-nginx-1 cpu=3.76% mem=32.48MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.28% mem=9.129MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=2.68% mem=8.969MiB / 256MiB
+scalingapi-redis-1 cpu=8.75% mem=8.496MiB / 192MiB
+---
+scalingapi-api1-1 cpu=23.64% mem=22.15MiB / 512MiB
+scalingapi-api2-1 cpu=22.62% mem=28.45MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=210.73% mem=111.2MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=46.97% mem=183.4MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.199MiB / 256MiB
+scalingapi-nginx-1 cpu=4.65% mem=32.07MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.02% mem=8.887MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=2.61% mem=9.23MiB / 256MiB
+scalingapi-redis-1 cpu=0.94% mem=8.738MiB / 192MiB
+---
+scalingapi-api1-1 cpu=21.89% mem=21.37MiB / 512MiB
+scalingapi-api2-1 cpu=23.10% mem=28.29MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=199.07% mem=109MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=6.86% mem=140.2MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.203MiB / 256MiB
+scalingapi-nginx-1 cpu=4.54% mem=32.13MiB / 128MiB
+scalingapi-notification-worker-1 cpu=2.15% mem=9.383MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=2.99% mem=8.785MiB / 256MiB
+scalingapi-redis-1 cpu=5.68% mem=8.746MiB / 192MiB
+---
+scalingapi-api1-1 cpu=24.15% mem=22.05MiB / 512MiB
+scalingapi-api2-1 cpu=23.01% mem=27.95MiB / 512MiB
+scalingapi-bench-postgres-1 cpu=207.16% mem=115.5MiB / 1GiB
+scalingapi-bench-rabbitmq-1 cpu=52.45% mem=209.8MiB / 384MiB
+scalingapi-bench-worker-1 cpu=0.00% mem=7.207MiB / 256MiB
+scalingapi-nginx-1 cpu=4.47% mem=32.73MiB / 128MiB
+scalingapi-notification-worker-1 cpu=1.99% mem=9.633MiB / 256MiB
+scalingapi-outbox-publisher-1 cpu=2.62% mem=9.047MiB / 256MiB
+scalingapi-redis-1 cpu=1.04% mem=8.496MiB / 192MiB
+---

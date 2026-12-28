@@ -1,0 +1,33 @@
+label E2/load-09-overload-pool5-2
+checkout_duration                                                          p50=216.0ms p95=2792.9ms p99=4408.4ms max=7317.4ms n=4855
+checkout_duration{phase:after,step:order,outcome:success}                  p50=115.5ms p95=873.4ms p99=1689.5ms max=3516.4ms n=1298
+checkout_duration{phase:before,step:order,outcome:success}                 p50=9.5ms p95=12.0ms p99=13.1ms max=19.9ms n=1321
+checkout_duration{phase:overload,step:order,outcome:success}               p50=1085.7ms p95=3603.5ms p99=4911.5ms max=7317.4ms n=2236
+checkout_outcomes                                                          count=4855 rate=26.48/s
+checkout_outcomes{phase:after,step:cart,outcome:rate_limited}              count=0 rate=0.00/s
+checkout_outcomes{phase:after,step:order,outcome:rate_limited}             count=0 rate=0.00/s
+checkout_outcomes{phase:after,step:order,outcome:success}                  count=1298 rate=7.08/s
+checkout_outcomes{phase:after,step:preview,outcome:rate_limited}           count=0 rate=0.00/s
+checkout_outcomes{phase:before,step:cart,outcome:rate_limited}             count=0 rate=0.00/s
+checkout_outcomes{phase:before,step:order,outcome:rate_limited}            count=0 rate=0.00/s
+checkout_outcomes{phase:before,step:order,outcome:success}                 count=1321 rate=7.21/s
+checkout_outcomes{phase:before,step:preview,outcome:rate_limited}          count=0 rate=0.00/s
+checkout_outcomes{phase:overload,step:cart,outcome:rate_limited}           count=0 rate=0.00/s
+checkout_outcomes{phase:overload,step:order,outcome:rate_limited}          count=0 rate=0.00/s
+checkout_outcomes{phase:overload,step:order,outcome:success}               count=2236 rate=12.20/s
+checkout_outcomes{phase:overload,step:preview,outcome:rate_limited}        count=0 rate=0.00/s
+dropped_iterations                                                         count=3068 rate=16.73/s
+http_req_duration                                                          p50=185.2ms p95=3166.5ms p99=5193.3ms max=14583.3ms n=35149
+http_req_duration{expected_response:true}                                  p50=185.2ms p95=3166.5ms p99=5193.3ms max=14583.3ms n=35149
+http_req_failed                                                            rate=0.00%
+http_reqs                                                                  count=35149 rate=191.71/s
+iterations                                                                 count=4855 rate=26.48/s
+orders_created                                                             count=4855 rate=26.48/s
+orders_placed                                                              count=4855 rate=26.48/s
+system_error_rate                                                          rate=0.00%
+system_error_rate{phase:after,step:order}                                  rate=0.00%
+system_error_rate{phase:before,step:order}                                 rate=0.00%
+system_error_rate{phase:overload,step:order}                               rate=0.00%
+unexpected_status                                                          count=0 rate=0.00/s
+throughput 191.7 req/s over 183 s
+thresholds failed (k6 exit 99)

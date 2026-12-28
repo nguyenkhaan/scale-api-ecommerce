@@ -1,0 +1,19 @@
+label E2/load-05-retry-pool5-1
+checkout_duration                                                          p50=9.3ms p95=295.9ms p99=420.6ms max=706.4ms n=3692
+checkout_duration{step:order,outcome:success}                              p50=168.1ms p95=378.6ms p99=503.2ms max=706.4ms n=1846
+checkout_outcomes                                                          count=3692 rate=60.17/s
+checkout_outcomes{step:order,outcome:dropped}                              count=1846 rate=30.08/s
+checkout_outcomes{step:order,outcome:success}                              count=1846 rate=30.08/s
+http_req_duration                                                          p50=91.7ms p95=321.1ms p99=504.0ms max=995.0ms n=18513
+http_req_duration{expected_response:true}                                  p50=96.5ms p95=375.3ms p99=509.5ms max=995.0ms n=16667
+http_req_failed                                                            rate=9.97%
+http_reqs                                                                  count=18513 rate=301.70/s
+iterations                                                                 count=1846 rate=30.08/s
+orders_created                                                             count=1846 rate=30.08/s
+orders_placed                                                              count=1846 rate=30.08/s
+replay_mismatch                                                            count=0 rate=0.00/s
+system_error_rate                                                          rate=0.00%
+system_error_rate{step:order}                                              rate=0.00%
+unexpected_status                                                          count=0 rate=0.00/s
+throughput 301.7 req/s over 61 s
+thresholds passed

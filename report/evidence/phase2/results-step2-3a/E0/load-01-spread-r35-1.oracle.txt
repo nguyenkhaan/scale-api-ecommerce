@@ -1,0 +1,16 @@
+ Container scalingapi-api1-run-ff546fa33371 Creating 
+ Container scalingapi-api1-run-ff546fa33371 Created 
+PASS INV-01  on_hand >= 0, reserved >= 0 and reserved <= on_hand for every SKU
+PASS INV-02  inventories.reserved equals the active reservations of the SKU
+PASS INV-03  a pending order holds an active reservation of the exact quantity for every line
+PASS INV-04  no partial order: every order has lines and every line has exactly one reservation
+PASS INV-05  one account and idempotency key create at most one order, and that order exists
+PASS INV-06  a reservation is either active without an end time or ended with one (double endings: see INV-02/07/09/10/12)
+PASS INV-07  a confirmed order has exactly one applied verified success event and its lines were sold exactly once
+PASS INV-08  failed, cancelled and expired orders hold nothing; confirmed orders only hold sold reservations
+PASS INV-09  quota counters are non-negative, within quota_total and quota_reserved equals active reservations
+PASS INV-10  a customer's held + bought quantity stays within the purchase limit and matches active reservations
+PASS INV-11  order total equals its line snapshots; payment session and applied events use that amount and currency
+PASS INV-12  on_hand equals the inventory ledger sum minus the quantity of confirmed orders
+0 invariant(s) violated
+db_orders_count=2540

@@ -1,0 +1,31 @@
+label E3/load-04-mixed-pool5-3
+checkout_duration                                                          p50=10.1ms p95=12.3ms p99=14.7ms max=27.3ms n=1400
+checkout_duration{phase:hold,step:order,outcome:success}                   p50=10.1ms p95=12.4ms p99=14.5ms max=27.3ms n=1200
+checkout_duration{step:order,outcome:business_rejection}                   p50=0.0ms p95=0.0ms p99=0.0ms max=0.0ms n=0
+checkout_duration{step:order,outcome:success}                              p50=10.1ms p95=12.3ms p99=14.7ms max=27.3ms n=1400
+checkout_outcomes                                                          count=1400 rate=9.95/s
+checkout_outcomes{phase:hold,step:order,outcome:success}                   count=1200 rate=8.52/s
+checkout_outcomes{step:order,outcome:business_rejection}                   count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:in_progress}                          count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:rate_limited}                         count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:success}                              count=1400 rate=9.95/s
+checkout_outcomes{step:order,outcome:system_error}                         count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:timeout}                              count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:unexpected_status}                    count=0 rate=0.00/s
+http_req_duration                                                          p50=1.4ms p95=11.0ms p99=13.8ms max=66.1ms n=31085
+http_req_duration{expected_response:true}                                  p50=1.4ms p95=11.0ms p99=13.8ms max=66.1ms n=31085
+http_req_failed                                                            rate=0.00%
+http_reqs                                                                  count=31085 rate=220.83/s
+iterations                                                                 count=22402 rate=159.14/s
+orders_created                                                             count=1400 rate=9.95/s
+orders_placed                                                              count=1400 rate=9.95/s
+read_duration                                                              p50=0.9ms p95=1.9ms p99=4.1ms max=32.8ms n=21002
+read_duration{phase:hold,page:detail}                                      p50=0.9ms p95=2.3ms p99=5.2ms max=32.8ms n=8123
+read_duration{phase:hold,page:flash}                                       p50=0.9ms p95=1.8ms p99=2.7ms max=13.2ms n=2751
+read_duration{phase:hold,page:list}                                        p50=0.9ms p95=1.8ms p99=2.1ms max=26.6ms n=7127
+system_error_rate                                                          rate=0.00%
+system_error_rate{phase:hold,step:order}                                   rate=0.00%
+system_error_rate{step:order}                                              rate=0.00%
+unexpected_status                                                          count=0 rate=0.00/s
+throughput 220.8 req/s over 141 s
+thresholds passed

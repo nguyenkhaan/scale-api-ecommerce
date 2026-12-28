@@ -1,0 +1,10 @@
+# DEC-15 Reservation Expiry Release Verification
+captured_at_utc=2026-12-28T09:11:19Z
+limitation=released_at is recorded via clock_timestamp() inside the expiry transaction prior to commit
+
+ total_overdue_reservations | released_within_30s | stuck_overdue_reservations | pct_within_30s | p50_lateness_s | p95_lateness_s | p99_lateness_s | max_lateness_s 
+----------------------------+---------------------+----------------------------+----------------+----------------+----------------+----------------+----------------
+                       1067 |                1067 |                          0 |         100.00 |          2.596 |          4.790 |          4.969 |          5.014
+(1 row)
+
+dec15_summary total=1067 stuck=0 pct_within_30s=100.00

@@ -1,0 +1,24 @@
+label E2/load-expiry-dec15-pool5-2
+checkout_duration                                                          p50=10.0ms p95=13.3ms p99=16.0ms max=22.6ms n=901
+checkout_duration{step:order,outcome:business_rejection}                   p50=0.0ms p95=0.0ms p99=0.0ms max=0.0ms n=0
+checkout_duration{step:order,outcome:success}                              p50=10.5ms p95=13.8ms p99=16.3ms max=22.6ms n=729
+checkout_outcomes                                                          count=901 rate=14.95/s
+checkout_outcomes{step:order,outcome:business_rejection}                   count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:in_progress}                          count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:rate_limited}                         count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:success}                              count=729 rate=12.10/s
+checkout_outcomes{step:order,outcome:system_error}                         count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:timeout}                              count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:unexpected_status}                    count=0 rate=0.00/s
+http_req_duration                                                          p50=6.0ms p95=12.0ms p99=14.9ms max=59.1ms n=3819
+http_req_duration{expected_response:true}                                  p50=6.0ms p95=12.1ms p99=15.6ms max=59.1ms n=3647
+http_req_failed                                                            rate=4.50%
+http_reqs                                                                  count=3819 rate=63.36/s
+iterations                                                                 count=901 rate=14.95/s
+orders_created                                                             count=729 rate=12.10/s
+orders_placed                                                              count=729 rate=12.10/s
+system_error_rate                                                          rate=0.00%
+system_error_rate{step:order}                                              rate=0.00%
+unexpected_status                                                          count=172 rate=2.85/s
+throughput 63.4 req/s over 60 s
+thresholds failed (k6 exit 99)

@@ -1,0 +1,27 @@
+label E2/load-02-hot-ref-pool10-1
+checkout_duration                                                          p50=12.2ms p95=17.2ms p99=21.1ms max=33.2ms n=3060
+checkout_duration{phase:hold,step:order,outcome:success}                   p50=12.3ms p95=17.3ms p99=21.1ms max=32.5ms n=2641
+checkout_duration{step:order,outcome:business_rejection}                   p50=0.0ms p95=0.0ms p99=0.0ms max=0.0ms n=0
+checkout_duration{step:order,outcome:success}                              p50=12.2ms p95=17.2ms p99=21.1ms max=33.2ms n=3060
+checkout_outcomes                                                          count=3060 rate=20.24/s
+checkout_outcomes{phase:hold,step:order,outcome:success}                   count=2641 rate=17.47/s
+checkout_outcomes{step:order,outcome:business_rejection}                   count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:in_progress}                          count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:rate_limited}                         count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:success}                              count=3060 rate=20.24/s
+checkout_outcomes{step:order,outcome:system_error}                         count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:timeout}                              count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:unexpected_status}                    count=0 rate=0.00/s
+http_req_duration                                                          p50=4.3ms p95=13.8ms p99=17.4ms max=129.9ms n=33909
+http_req_duration{expected_response:true}                                  p50=4.3ms p95=13.8ms p99=17.4ms max=129.9ms n=33909
+http_req_failed                                                            rate=0.00%
+http_reqs                                                                  count=33909 rate=224.29/s
+iterations                                                                 count=3060 rate=20.24/s
+orders_created                                                             count=3060 rate=20.24/s
+orders_placed                                                              count=3060 rate=20.24/s
+system_error_rate                                                          rate=0.00%
+system_error_rate{phase:hold,step:order}                                   rate=0.00%
+system_error_rate{step:order}                                              rate=0.00%
+unexpected_status                                                          count=0 rate=0.00/s
+throughput 224.3 req/s over 151 s
+thresholds passed
