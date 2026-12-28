@@ -36,7 +36,8 @@ docker_info=$(docker info --format 'docker={{.ServerVersion}} cpus={{.NCPU}} mem
 
 # Build every application service: api2 and the workers have their own images, and compose would otherwise reuse a
 # stale image from an older commit while the manifest records the new one.
-compose build "${apis[@]}" "${workers[@]}" >/dev/null
+# One at a time: they share the Dockerfile, so later builds reuse the cache, and parallel `go mod download` can fail.
+for svc in "${apis[@]}" "${workers[@]}"; do compose build "$svc" >/dev/null; done
 compose up -d --wait bench-postgres redis bench-rabbitmq
 
 # Pin what actually runs: application image IDs, base image digests and the host, recorded in every manifest.
