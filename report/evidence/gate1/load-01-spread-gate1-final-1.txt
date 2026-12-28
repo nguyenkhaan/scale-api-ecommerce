@@ -1,0 +1,27 @@
+label E0/load-01-spread-gate1-final-1
+checkout_duration                                                          p50=17.4ms p95=41.4ms p99=49.8ms max=51.9ms n=16
+checkout_duration{phase:hold,step:order,outcome:success}                   p50=16.3ms p95=31.2ms p99=36.6ms max=37.9ms n=11
+checkout_duration{step:order,outcome:business_rejection}                   p50=0.0ms p95=0.0ms p99=0.0ms max=0.0ms n=0
+checkout_duration{step:order,outcome:success}                              p50=17.4ms p95=41.4ms p99=49.8ms max=51.9ms n=16
+checkout_outcomes                                                          count=16 rate=1.06/s
+checkout_outcomes{phase:hold,step:order,outcome:success}                   count=11 rate=0.73/s
+checkout_outcomes{step:order,outcome:business_rejection}                   count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:in_progress}                          count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:rate_limited}                         count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:success}                              count=16 rate=1.06/s
+checkout_outcomes{step:order,outcome:system_error}                         count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:timeout}                              count=0 rate=0.00/s
+checkout_outcomes{step:order,outcome:unexpected_status}                    count=0 rate=0.00/s
+http_req_duration                                                          p50=8.5ms p95=35.5ms p99=48.2ms max=72.3ms n=141
+http_req_duration{expected_response:true}                                  p50=8.5ms p95=35.5ms p99=48.2ms max=72.3ms n=141
+http_req_failed                                                            rate=0.00%
+http_reqs                                                                  count=141 rate=9.30/s
+iterations                                                                 count=16 rate=1.06/s
+orders_created                                                             count=16 rate=1.06/s
+orders_placed                                                              count=16 rate=1.06/s
+system_error_rate                                                          rate=0.00%
+system_error_rate{phase:hold,step:order}                                   rate=0.00%
+system_error_rate{step:order}                                              rate=0.00%
+unexpected_status                                                          count=0 rate=0.00/s
+throughput 9.3 req/s over 15 s
+thresholds passed

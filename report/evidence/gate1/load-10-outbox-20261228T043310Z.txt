@@ -1,0 +1,17 @@
+label LOAD-10/load-10-outbox-20261228T043310Z
+checkout_duration                                                          p50=16.6ms p95=402.9ms p99=598.7ms max=880.4ms n=1352
+checkout_duration{phase:outage,step:order,outcome:success}                 p50=14.0ms p95=33.7ms p99=38.6ms max=57.1ms n=450
+checkout_duration{phase:recovery,step:order,outcome:success}               p50=207.6ms p95=507.0ms p99=686.0ms max=880.4ms n=451
+checkout_outcomes                                                          count=1352 rate=14.79/s
+http_req_duration                                                          p50=7.9ms p95=212.5ms p99=423.5ms max=880.4ms n=12271
+http_req_duration{expected_response:true}                                  p50=7.9ms p95=212.5ms p99=423.5ms max=880.4ms n=12271
+http_req_failed                                                            rate=0.00%
+http_reqs                                                                  count=12271 rate=134.27/s
+iterations                                                                 count=1352 rate=14.79/s
+orders_created                                                             count=1352 rate=14.79/s
+orders_placed                                                              count=1352 rate=14.79/s
+system_error_rate                                                          rate=0.00%
+system_error_rate{phase:outage,step:order}                                 rate=0.00%
+unexpected_status                                                          count=0 rate=0.00/s
+throughput 134.3 req/s over 91 s
+outbox_drill k6_exit=99 oracle_exit=0

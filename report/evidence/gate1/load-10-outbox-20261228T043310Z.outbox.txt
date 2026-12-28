@@ -1,0 +1,10 @@
+ outbox_total | outbox_published | outbox_pending | notifications_total | notifications_distinct_events 
+--------------+------------------+----------------+---------------------+-------------------------------
+         2736 |             2736 |              0 |                2736 |                          2736
+(1 row)
+
+ delivered_samples | p50_lag_s | p95_lag_s | p99_lag_s | max_lag_s 
+-------------------+-----------+-----------+-----------+-----------
+              2736 |    26.451 |    50.830 |    52.188 |    52.275
+(1 row)
+

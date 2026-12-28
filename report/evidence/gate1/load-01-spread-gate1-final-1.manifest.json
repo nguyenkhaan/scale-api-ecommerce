@@ -1,0 +1,28 @@
+{
+  "run_id": "load-01-spread-gate1-final-1",
+  "experiment": "E0",
+  "scenario": "load-01-spread",
+  "commit": "964c5cccc93db57abaa8b73634d94543f45954f4",
+  "commit_short": "964c5cc",
+  "dirty": true,
+  "started_at_utc": "2026-12-28T03:08:17Z",
+  "finished_at_utc": "2026-12-28T03:08:46Z",
+  "status": "completed",
+  "valid": true,
+  "k6_exit_code": 0,
+  "oracle_exit_code": 0,
+  "db_orders_count": 16,
+  "config": {
+    "api_instances": 1,
+    "db_pool_open_per_instance": 10,
+    "db_pool_idle_per_instance": 2,
+    "catalog_cache_enabled": false,
+    "rate_limit_enabled": false,
+    "tuning_env": {
+      "CATALOG_CACHE_ENABLED": "false",
+      "RATE_LIMIT_ENABLED": "false"
+    }
+  },
+  "k6_args": "RATE=1 VUS=10 WARMUP=5s HOLD=10s",
+  "host": "docker=29.10.2 cpus=12 mem=16470052864 os=EndeavourOS"
+}
