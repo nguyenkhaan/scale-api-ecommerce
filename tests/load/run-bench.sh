@@ -27,6 +27,7 @@ workers=(bench-worker outbox-publisher notification-worker)
 out="tests/load/results/$exp"; mkdir -p "$out"
 tag=${RUN_TAG:-} # e.g. RUN_TAG=-r50 keeps runs at different rates apart
 k6env=(); for kv in "$@"; do k6env+=(-e "$kv"); done
+k6_args="$*"
 
 commit_sha=$(git rev-parse HEAD)
 commit_short=$(git rev-parse --short HEAD)
@@ -44,7 +45,7 @@ write_manifest() {
   python3 - "$manifest_path" "$run_id" "$exp" "$scenario" "$commit_sha" "$commit_short" "$is_dirty" \
     "$started_utc" "$finished_utc" "$status" "$k6_exit" "$oracle_exit" "$db_orders" "$valid" \
     "$API_INSTANCES" "${DB_MAX_OPEN_CONNS:-10}" "${DB_MAX_IDLE_CONNS:-2}" \
-    "$CATALOG_CACHE_ENABLED" "$RATE_LIMIT_ENABLED" "$docker_info" "$*" <<'PY'
+    "$CATALOG_CACHE_ENABLED" "$RATE_LIMIT_ENABLED" "$docker_info" "$k6_args" <<'PY'
 import json, os, sys
 (path, run_id, exp, scenario, commit, commit_short, dirty, started, finished, status,
  k6_exit, oracle_exit, db_orders, valid, api_instances, pool_open, pool_idle,
@@ -102,6 +103,10 @@ for n in $(seq "$start" $((start + runs - 1))); do
   label="$exp/$run_id"
   base="$out/$run_id"
   manifest="$base.manifest.json"
+  if [ -e "$manifest" ] || [ -e "$base.json" ]; then
+    echo "run already exists: $label; choose RUN_TAG or RUN_START" >&2
+    exit 1
+  fi
   started_utc=$(date -u +%FT%TZ)
   echo "== $label"
 
@@ -146,7 +151,7 @@ for n in $(seq "$start" $((start + runs - 1))); do
   sampler=$!
 
   set +e
-  compose run --rm --no-deps -e LABEL="$label" "${k6env[@]}" k6 run --quiet "/scripts/$scenario.js" | tee "$base.txt"
+  compose run --rm --no-deps --user "$(id -u):$(id -g)" -e LABEL="$label" "${k6env[@]}" k6 run --quiet "/scripts/$scenario.js" | tee "$base.txt"
   k6status=${PIPESTATUS[0]}
   set -e
   kill "$sampler" 2>/dev/null || true
@@ -164,6 +169,12 @@ for n in $(seq "$start" $((start + runs - 1))); do
 
   run_valid=true
   final_status="completed"
+  if [ "$k6status" != 0 ] || ! python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$base.json" 2>/dev/null; then
+    echo "run INVALID: k6 failed or JSON summary is missing/invalid" >&2
+    run_valid=false
+    final_status="k6_or_summary_failed"
+    failed_runs=$((failed_runs + 1))
+  fi
   if [ "$oracle_status" != 0 ]; then
     echo "oracle: VIOLATIONS or ERROR (exit $oracle_status), see $base.oracle.txt" >&2
     run_valid=false
