@@ -43,7 +43,7 @@ compose up -d --wait bench-postgres redis bench-rabbitmq
 # Pin what actually runs: application image IDs, base image digests and the host, recorded in every manifest.
 images_json=$(
   for svc in "${apis[@]}" "${workers[@]}" bench-postgres redis bench-rabbitmq nginx k6; do
-    img=$(compose config --images "$svc" 2>/dev/null | head -1)
+    img=$(compose config --format json 2>/dev/null | python3 -c 'import json,sys; c=json.load(sys.stdin); s=c["services"][sys.argv[1]]; print(s.get("image") or c["name"] + "-" + sys.argv[1])' "$svc")
     id=$(docker image inspect -f '{{.Id}}' "$img" 2>/dev/null || echo unknown)
     digest=$(docker image inspect -f '{{if .RepoDigests}}{{index .RepoDigests 0}}{{end}}' "$img" 2>/dev/null || true)
     printf '%s\t%s\t%s\t%s\n' "$svc" "$img" "$id" "$digest"
