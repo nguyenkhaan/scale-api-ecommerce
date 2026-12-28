@@ -118,15 +118,15 @@ Nhóm thực hiện đề tài theo hướng đặc tả trước: quy tắc ngh
   \centering
   \begin{tikzpicture}[
       node distance=7mm and 9mm,
-      box/.style={draw, rounded corners=2pt, align=center, minimum height=12mm, text width=27mm, font=\small},
+      box/.style={draw, align=center, minimum height=12mm, text width=27mm, font=\small},
       arrow/.style={-{Stealth[length=2.5mm]}, thick}
     ]
-    \node[box, fill=blue!8] (base) {Đo cấu hình\\cơ sở};
+    \node[box] (base) {Đo cấu hình\\cơ sở};
     \node[box, right=of base] (bottleneck) {Xác định\\điểm nghẽn};
     \node[box, right=of bottleneck] (change) {Thay đổi\\một yếu tố};
     \node[box, below=of change] (measure) {Đo lại\\(ít nhất 3 lần)};
     \node[box, left=of measure] (verify) {Kiểm tra\\bất biến dữ liệu};
-    \node[box, left=of verify, fill=green!8] (compare) {So sánh và\\kết luận};
+    \node[box, left=of verify] (compare) {So sánh và\\kết luận};
     \draw[arrow] (base) -- (bottleneck);
     \draw[arrow] (bottleneck) -- (change);
     \draw[arrow] (change) -- (measure);

@@ -1,27 +1,302 @@
 \chapter{Phân tích và thiết kế hệ thống}
 \label{chap:system-design}
 
+Chương này mô tả SaleScale ở mức thiết kế: ai dùng hệ thống, các quy tắc nghiệp vụ phải giữ, kiến trúc, dữ liệu, vòng đời đơn hàng và cách tổ chức API.
+
 \section{Tác nhân và chức năng chính}
 \label{sec:system-design-actors}
-\placeholder
+
+Hệ thống có bốn tác nhân. Hai tác nhân là người dùng: khách hàng và quản trị viên. Hai tác nhân còn lại là hệ thống: bộ mô phỏng thanh toán và các tiến trình nền. Bảng~\ref{tab:design-actors} liệt kê chức năng chính của từng tác nhân.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tác nhân và chức năng chính}
+  \label{tab:design-actors}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.24\linewidth}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Tác nhân} & \textbf{Chức năng chính} \\
+    \hline
+    Khách chưa đăng nhập & Xem danh mục, sản phẩm và chương trình flash sale, đăng ký, đăng nhập \\
+    \hline
+    Khách hàng & Quản lý giỏ hàng, xem trước đơn, đặt đơn, thanh toán mô phỏng, hủy đơn đang chờ thanh toán, xem lịch sử đơn và hộp thông báo \\
+    \hline
+    Quản trị viên & Quản lý danh mục, sản phẩm, SKU và ảnh, điều chỉnh tồn kho kèm lý do, tạo, lên lịch và dừng flash sale, xem đơn hàng và xử lý các ca đối soát thanh toán, cấu hình thông tin cửa hàng \\
+    \hline
+    Bộ mô phỏng thanh toán & Gửi kết quả thanh toán thành công hoặc thất bại về hệ thống qua callback có chữ ký \\
+    \hline
+    Tiến trình nền & Chuyển đơn quá hạn sang hết hạn và trả hàng về kho, gửi thông báo khi trạng thái đơn thay đổi \\
+    \hline
+  \end{tabularx}
+\end{table}
 
 \section{Quy tắc nghiệp vụ và bất biến dữ liệu}
 \label{sec:system-design-invariants}
-\placeholder
+
+Trước khi trình bày quy tắc, cần thống nhất một số khái niệm. Mỗi \textit{SKU} là một biến thể bán được của sản phẩm, ví dụ một màu và một cỡ. Tồn kho của SKU gồm \textit{tồn thực tế} (\texttt{on\_hand}) và \textit{tồn đang giữ} (\texttt{reserved}) cho các đơn chờ thanh toán. Tồn khả dụng bằng tồn thực tế trừ tồn đang giữ. Trong flash sale, mỗi SKU có thêm \textit{số suất ưu đãi} (quota) và \textit{giới hạn mua} cho mỗi khách. Khi đặt đơn, mỗi dòng đơn tạo một \textit{lượt giữ hàng} (reservation).
+
+Bảng~\ref{tab:design-rules} tóm tắt các quy tắc nghiệp vụ chính cùng thông số đang dùng trong hệ thống.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các quy tắc nghiệp vụ chính}
+  \label{tab:design-rules}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.22\linewidth}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Nhóm} & \textbf{Quy tắc} \\
+    \hline
+    Giá và tiền tệ & Tiền tính bằng VND, lưu dạng số nguyên. Máy chủ luôn tự tính giá. Giá do trình duyệt gửi lên chỉ dùng để phát hiện thay đổi. \\
+    \hline
+    Giỏ hàng & Tối đa 20 SKU khác nhau. Số lượng mỗi SKU không vượt giới hạn mỗi đơn của SKU đó. \\
+    \hline
+    Xem trước đơn & Máy chủ tính lại giá và kiểm tra tồn, suất và giới hạn mua. Nếu giá đã đổi, khách phải xác nhận lại trước khi đặt. \\
+    \hline
+    Đặt đơn & Giữ đủ mọi dòng hoặc từ chối toàn bộ, kèm lý do cho từng dòng lỗi. Không tự động mua một phần giỏ. \\
+    \hline
+    Flash sale & Giá ưu đãi chỉ áp dụng trong khung giờ của chương trình và khi còn suất. Mỗi khách không giữ và mua quá giới hạn mua. \\
+    \hline
+    Thời hạn thanh toán & 5 phút kể từ lúc tạo đơn, tính theo giờ của cơ sở dữ liệu. Gửi lại yêu cầu không làm thời hạn kéo dài. \\
+    \hline
+    Gửi lại yêu cầu & Cùng tài khoản và cùng khóa đặt đơn chỉ tạo tối đa một đơn. \\
+    \hline
+    Thanh toán đến muộn & Kết quả thành công đến sau khi đơn đã hủy hoặc hết hạn không làm đơn sống lại. Hệ thống tạo một ca đối soát để quản trị viên xem xét. \\
+    \hline
+    Tồn kho & Mọi thay đổi tồn kho của quản trị viên phải ghi vào sổ kho kèm người thực hiện và lý do. \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Từ các quy tắc trên, nhóm rút ra 12 \textit{bất biến dữ liệu}, tức những điều kiện phải luôn đúng dù có bao nhiêu yêu cầu chạy đồng thời. Bảng~\ref{tab:design-invariants} liệt kê các bất biến này. Mỗi bất biến được viết thành một truy vấn kiểm tra, chạy sau kiểm thử và sau mỗi lần đo tải.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Mười hai bất biến dữ liệu của SaleScale}
+  \label{tab:design-invariants}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã} & \textbf{Bất biến} \\
+    \hline
+    INV-01 & Tồn thực tế và tồn đang giữ không âm, tồn đang giữ không vượt tồn thực tế. \\
+    \hline
+    INV-02 & Tồn đang giữ của mỗi SKU bằng tổng các lượt giữ hàng còn hiệu lực của SKU đó. \\
+    \hline
+    INV-03 & Đơn đang chờ thanh toán giữ đúng số lượng cho mọi dòng. \\
+    \hline
+    INV-04 & Không có đơn dở dang: mọi đơn đều có dòng, mỗi dòng có đúng một lượt giữ hàng. \\
+    \hline
+    INV-05 & Một tài khoản với một khóa đặt đơn tạo tối đa một đơn. \\
+    \hline
+    INV-06 & Lượt giữ hàng hoặc còn hiệu lực, hoặc đã kết thúc và có thời điểm kết thúc. \\
+    \hline
+    INV-07 & Đơn đã xác nhận có đúng một sự kiện thanh toán thành công hợp lệ, hàng của đơn chỉ được bán một lần. \\
+    \hline
+    INV-08 & Đơn thất bại, đã hủy hoặc hết hạn không còn giữ hàng. \\
+    \hline
+    INV-09 & Bộ đếm suất ưu đãi không âm, không vượt tổng suất và khớp với các lượt giữ hàng. \\
+    \hline
+    INV-10 & Số lượng một khách đã giữ cộng đã mua không vượt giới hạn mua. \\
+    \hline
+    INV-11 & Tổng tiền đơn bằng tổng các dòng, phiên thanh toán dùng đúng số tiền đó. \\
+    \hline
+    INV-12 & Tồn thực tế bằng tổng sổ kho trừ số lượng đã bán qua các đơn đã xác nhận. \\
+    \hline
+  \end{tabularx}
+\end{table}
 
 \section{Kiến trúc tổng thể}
 \label{sec:system-design-architecture}
-\placeholder
+
+SaleScale là một hệ thống nguyên khối chia module, chạy thành nhiều tiến trình API phía sau một bộ cân bằng tải. Các tiến trình nền dùng chung mã nguồn với API nhưng chạy riêng. Hình~\ref{fig:design-architecture} thể hiện các thành phần và cách chúng kết nối.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, align=center, font=\small, minimum height=9mm},
+      arrow/.style={-{Stealth[length=2mm]}}
+    ]
+    \node[box, minimum width=60mm] (client) at (0,0) {Trình duyệt và bộ mô phỏng thanh toán};
+    \node[box, minimum width=60mm] (gw) at (0,-1.6) {Bộ cân bằng tải NGINX};
+    \node[box, minimum width=60mm] (api) at (0,-3.2) {Các tiến trình API (Go, Gin)};
+    \node[box, minimum width=28mm] (pg) at (-3.6,-5.0) {PostgreSQL};
+    \node[box, minimum width=28mm] (redis) at (0,-5.0) {Redis};
+    \node[box, minimum width=28mm] (s3) at (3.6,-5.0) {Lưu trữ ảnh};
+    \node[box, minimum width=28mm] (workers) at (-3.6,-6.8) {Các tiến trình nền};
+    \node[box, minimum width=28mm] (mq) at (0,-6.8) {RabbitMQ};
+    \draw[arrow] (client) -- (gw);
+    \draw[arrow] (gw) -- (api);
+    \draw[arrow] (api.south -| pg) -- (pg);
+    \draw[arrow] (api.south -| redis) -- (redis);
+    \draw[arrow] (api.south -| s3) -- (s3);
+    \draw[arrow] (workers) -- (pg);
+    \draw[arrow] (workers) -- (mq);
+  \end{tikzpicture}
+  \caption{Kiến trúc tổng thể của SaleScale}
+  \label{fig:design-architecture}
+\end{figure}
+
+Bảng~\ref{tab:design-components} mô tả vai trò của từng thành phần cùng các thông số chính.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các thành phần của hệ thống}
+  \label{tab:design-components}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.22\linewidth}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Thành phần} & \textbf{Vai trò và thông số chính} \\
+    \hline
+    Bộ cân bằng tải & NGINX chia yêu cầu vòng tròn (round robin) giữa các tiến trình API. Trên Kubernetes, vai trò này do NGINX Gateway Fabric đảm nhận. \\
+    \hline
+    Tiến trình API & Viết bằng Go với framework Gin. Không giữ trạng thái riêng nên có thể chạy nhiều bản. Mặc định mỗi tiến trình mở tối đa 10 kết nối tới PostgreSQL. \\
+    \hline
+    PostgreSQL & Nguồn dữ liệu có thẩm quyền cho giá, tồn kho, suất ưu đãi, phiên đăng nhập, đơn hàng và hàng đợi sự kiện (outbox). \\
+    \hline
+    Redis & Lưu đệm dữ liệu đọc công khai: 30 giây cho danh mục và sản phẩm, 5 giây cho flash sale. Lưu bộ đếm giới hạn tần suất dùng chung. Không tham gia quyết định đặt đơn. \\
+    \hline
+    Tiến trình hết hạn đơn & Quét đơn quá hạn mỗi 2 giây, mỗi lần tối đa 100 đơn. Mỗi đơn được xử lý trong một giao dịch riêng. \\
+    \hline
+    Tiến trình gửi sự kiện & Đọc tối đa 50 sự kiện mỗi lần từ bảng outbox và đẩy lên RabbitMQ. Khi lỗi, thời gian chờ thử lại tăng dần, tối đa 60 giây. \\
+    \hline
+    Tiến trình thông báo & Nhận sự kiện từ RabbitMQ và ghi vào hộp thông báo của khách. Mỗi sự kiện chỉ tạo một thông báo. \\
+    \hline
+    Lưu trữ ảnh & Lưu ảnh sản phẩm trên dịch vụ tương thích S3 (MinIO trong môi trường thử nghiệm). \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Lựa chọn quan trọng nhất của kiến trúc là đặt toàn bộ quyền quyết định đặt đơn ở PostgreSQL. Phương án trừ kho trên Redis có thể nhanh hơn, nhưng khi đó tồn kho nằm ở hai nơi và dễ lệch nhau. Vì đề tài đặt tính đúng lên trước, nhóm giữ PostgreSQL là nơi duy nhất quyết định và dùng các phép đo ở Chương~\ref{chap:performance} để xem tầng API mở rộng được đến đâu trong giới hạn đó.
 
 \section{Mô hình dữ liệu}
 \label{sec:system-design-data-model}
-\placeholder
+
+Cơ sở dữ liệu gồm 24 bảng. Hình~\ref{fig:design-erd} chỉ giữ các bảng tham gia luồng đặt đơn, với tên bảng đúng như trong lược đồ. Trong đó, \texttt{inventories} lưu tồn thực tế và tồn đang giữ của từng SKU, \texttt{flash\_sale\_items} lưu giá ưu đãi, số suất và giới hạn mua, còn \texttt{orders} lưu trạng thái, tổng tiền và thời hạn thanh toán của đơn.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      ent/.style={draw, font=\small, minimum width=44mm, minimum height=8mm},
+      lbl/.style={font=\scriptsize}
+    ]
+    \node[ent] (adj) at (0,0) {inventory\_adjustments};
+    \node[ent] (inv) at (0,-1.6) {inventories};
+    \node[ent] (skus) at (0,-3.2) {skus};
+    \node[ent] (fsi) at (0,-4.8) {flash\_sale\_items};
+    \node[ent] (usage) at (0,-6.4) {flash\_sale\_customer\_usage};
+    \node[ent] (orders) at (7,-1.6) {orders};
+    \node[ent] (items) at (7,-3.2) {order\_items};
+    \node[ent] (res) at (7,-4.8) {inventory\_reservations};
+    \node[ent] (idem) at (7,-6.4) {idempotency\_records};
+    \draw (inv) -- node[lbl, right] {1--n} (adj);
+    \draw (skus) -- node[lbl, right] {1--1} (inv);
+    \draw (skus) -- node[lbl, right] {1--n} (fsi);
+    \draw (fsi) -- node[lbl, right] {1--n} (usage);
+    \draw (orders) -- node[lbl, right] {1--n} (items);
+    \draw (items) -- node[lbl, right] {1--1} (res);
+    \draw (skus) -- node[lbl, above] {1--n} (items);
+  \end{tikzpicture}
+  \caption{Mô hình dữ liệu rút gọn của luồng đặt đơn}
+  \label{fig:design-erd}
+\end{figure}
+
+Hai nhóm bảng còn lại không có trong hình: bảng \texttt{outbox\_events} chứa sự kiện chờ gửi, và các bảng \texttt{payment\_sessions}, \texttt{payment\_events}, \texttt{payment\_reconciliations} lưu phiên thanh toán, sự kiện thanh toán và ca đối soát.
+
+Có ba bộ đếm phải luôn khớp với các lượt giữ hàng: \texttt{reserved} của tồn kho, \texttt{quota\_reserved} của suất ưu đãi và \texttt{reserved\_quantity} của từng khách. Cả ba được cập nhật trong cùng giao dịch với việc tạo hoặc kết thúc lượt giữ hàng. Các bất biến INV-02, INV-09 và INV-10 dùng để kiểm tra điều này.
+
+Dòng đơn lưu lại tên, thuộc tính và đơn giá của SKU tại thời điểm đặt. Nhờ vậy, đơn không bị ảnh hưởng khi quản trị viên sửa sản phẩm sau đó. Bảng \texttt{idempotency\_records} lưu khóa đặt đơn cùng phản hồi đã trả, để yêu cầu gửi lại nhận đúng kết quả cũ.
 
 \section{Vòng đời đơn hàng}
 \label{sec:system-design-lifecycle}
-\placeholder
+
+Một đơn mới luôn ở trạng thái chờ thanh toán (\texttt{pending\_payment}) và kết thúc theo một trong bốn cách, như ở Hình~\ref{fig:design-lifecycle}. Trạng thái cuối không đổi được nữa.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      state/.style={draw, align=center, font=\small, minimum width=34mm, minimum height=9mm},
+      arrow/.style={-{Stealth[length=2mm]}},
+      lbl/.style={font=\scriptsize}
+    ]
+    \node[state] (pending) at (0,0) {chờ thanh toán\\\scriptsize\texttt{pending\_payment}};
+    \node[state] (confirmed) at (7.5,2.25) {đã xác nhận\\\scriptsize\texttt{confirmed}};
+    \node[state] (failed) at (7.5,0.75) {thanh toán lỗi\\\scriptsize\texttt{payment\_failed}};
+    \node[state] (cancelled) at (7.5,-0.75) {đã hủy\\\scriptsize\texttt{cancelled}};
+    \node[state] (expired) at (7.5,-2.25) {hết hạn\\\scriptsize\texttt{expired}};
+    \coordinate (bus) at (2.6,0);
+    \draw (pending.east) -- (bus);
+    \draw[arrow] (bus) |- node[lbl, above, pos=0.75] {thanh toán thành công} (confirmed.west);
+    \draw[arrow] (bus) |- node[lbl, above, pos=0.75] {thanh toán thất bại} (failed.west);
+    \draw[arrow] (bus) |- node[lbl, above, pos=0.75] {khách hủy} (cancelled.west);
+    \draw[arrow] (bus) |- node[lbl, above, pos=0.75] {quá 5 phút} (expired.west);
+  \end{tikzpicture}
+  \caption{Các trạng thái của đơn hàng}
+  \label{fig:design-lifecycle}
+\end{figure}
+
+Bốn đường kết thúc có thể xảy ra gần như cùng lúc trên một đơn, ví dụ khách bấm hủy đúng lúc kết quả thanh toán về. Vì vậy, cả bốn đường đều đi qua một hàm kết thúc chung. Hàm này khóa dòng đơn, kiểm tra đơn vẫn đang chờ thanh toán rồi mới đổi trạng thái. Đường nào đến sau sẽ thấy đơn đã kết thúc và không làm gì thêm.
+
+Lượt giữ hàng của mỗi dòng đơn đi cùng trạng thái của đơn. Khi đơn được xác nhận, lượt giữ chuyển sang \texttt{finalized} và tồn thực tế bị trừ. Khi đơn thất bại, bị hủy hoặc hết hạn, lượt giữ chuyển sang \texttt{released} và hàng trở về tồn khả dụng. Mỗi lượt giữ chỉ được kết thúc đúng một lần.
 
 \section{Thiết kế API và phân quyền}
 \label{sec:system-design-access}
-\placeholder
 
+API được tổ chức theo nhóm chức năng dưới tiền tố \texttt{/api}. Bảng~\ref{tab:design-api} liệt kê các nhóm chính và quyền truy cập của từng nhóm.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các nhóm API chính}
+  \label{tab:design-api}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.33\linewidth}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{0.2\linewidth}|}
+    \hline
+    \textbf{Đường dẫn} & \textbf{Chức năng} & \textbf{Quyền truy cập} \\
+    \hline
+    \texttt{/auth} & Đăng ký, đăng nhập, đăng xuất, thông tin phiên & Công khai \\
+    \hline
+    \texttt{/products}, \texttt{/categories}, \texttt{/flash-sales} & Xem danh mục, sản phẩm và flash sale & Công khai \\
+    \hline
+    \texttt{/cart}, \texttt{/checkout/preview} & Quản lý giỏ hàng, xem trước đơn & Khách đã đăng nhập \\
+    \hline
+    \texttt{/orders} & Đặt đơn, xem đơn, hủy đơn, mở phiên thanh toán & Khách đã đăng nhập \\
+    \hline
+    \texttt{/idempotency/orders/\{key\}} & Tra cứu kết quả đặt đơn theo khóa khi mất phản hồi & Khách đã đăng nhập \\
+    \hline
+    \texttt{/notifications} & Hộp thông báo của khách & Khách đã đăng nhập \\
+    \hline
+    \texttt{/payment-callbacks/}\newline\texttt{simulator} & Nhận kết quả thanh toán & Chữ ký HMAC \\
+    \hline
+    \texttt{/admin/...} & Quản lý hàng hóa, tồn kho, flash sale, đơn hàng, đối soát, cửa hàng & Quản trị viên \\
+    \hline
+    \texttt{/health} & Kiểm tra tiến trình còn sống và sẵn sàng nhận tải & Công khai \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Hệ thống dùng phiên đăng nhập lưu trong PostgreSQL thay vì JWT. Nhờ vậy, đăng xuất và thay đổi vai trò có hiệu lực ngay, và mọi tiến trình API đều kiểm tra được cùng một phiên. Quyền sở hữu được kiểm tra ở máy chủ: khách chỉ đọc và sửa được giỏ hàng, đơn hàng và thông báo của chính mình. Bảng~\ref{tab:design-security} tóm tắt các cơ chế bảo vệ và thông số tương ứng.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Cơ chế bảo vệ và thông số}
+  \label{tab:design-security}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.28\linewidth}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Cơ chế} & \textbf{Cách áp dụng} \\
+    \hline
+    Mật khẩu & Băm bằng bcrypt. \\
+    \hline
+    Phiên đăng nhập & Cookie HttpOnly chứa mã ngẫu nhiên, cơ sở dữ liệu chỉ lưu bản băm. Thời hạn 7 ngày. \\
+    \hline
+    Chống giả mạo yêu cầu (CSRF) & Mọi yêu cầu thay đổi dữ liệu phải kèm mã CSRF khớp với phiên. \\
+    \hline
+    Đăng nhập sai nhiều lần & Tối đa 5 lần trong 15 phút cho mỗi email, đếm chung giữa các tiến trình API. \\
+    \hline
+    Callback thanh toán & Ký bằng HMAC-SHA256. Thời điểm ký không được lệch quá 300 giây. Sự kiện trùng mã bị bỏ qua. \\
+    \hline
+    Giới hạn tần suất & Chia theo nhóm API. Khi bật, hạn mức mặc định cho mỗi người dùng là: đăng nhập 20 lần/phút, đặt đơn 30 lần/phút, giỏ hàng 120 lần/phút, xem danh mục 600 lần/phút. Nhóm thanh toán giới hạn chung 100 lần/giây. Vượt hạn mức nhận mã HTTP 429. \\
+    \hline
+    Giới hạn thời gian ở cơ sở dữ liệu & Trong giao dịch đặt đơn, chờ khóa tối đa 3 giây và mỗi câu lệnh chạy tối đa 5 giây. Các truy vấn khác chạy tối đa 15 giây. \\
+    \hline
+  \end{tabularx}
+\end{table}

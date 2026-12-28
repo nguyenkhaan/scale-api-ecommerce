@@ -57,8 +57,8 @@ Khóa lại mở ra nguy cơ \textit{deadlock}, tức các giao dịch chờ nha
 \begin{figure}[htbp]
   \centering
   \begin{tikzpicture}[
-      res/.style={draw, rounded corners=2pt, minimum width=18mm, minimum height=9mm, font=\small, fill=gray!8},
-      txn/.style={draw, circle, minimum size=11mm, font=\small, fill=blue!8},
+      res/.style={draw, minimum width=18mm, minimum height=9mm, font=\small},
+      txn/.style={draw, circle, minimum size=11mm, font=\small},
       hold/.style={-{Stealth[length=2.2mm]}, thick},
       wait/.style={-{Stealth[length=2.2mm]}, thick, dashed, red!70!black}
     ]
@@ -130,13 +130,13 @@ Mẫu \textit{transactional outbox} giải quyết vấn đề này bằng cách
   \centering
   \begin{tikzpicture}[
       node distance=7mm and 9mm,
-      box/.style={draw, rounded corners=2pt, align=center, minimum height=11mm, text width=20mm, font=\small},
+      box/.style={draw, align=center, minimum height=11mm, text width=20mm, font=\small},
       arrow/.style={-{Stealth[length=2.2mm]}, thick}
     ]
-    \node[box, fill=blue!8] (api) {API đặt đơn};
-    \node[box, right=of api, text width=36mm, minimum height=16mm, fill=gray!8] (db) {Cơ sở dữ liệu\\\scriptsize bảng đơn hàng + bảng outbox\\\scriptsize ghi trong một giao dịch};
+    \node[box] (api) {API đặt đơn};
+    \node[box, right=of api, text width=36mm, minimum height=16mm] (db) {Cơ sở dữ liệu\\\scriptsize bảng đơn hàng + bảng outbox\\\scriptsize ghi trong một giao dịch};
     \node[box, right=of db] (pub) {Tiến trình\\gửi sự kiện};
-    \node[box, right=of pub, fill=orange!12] (mq) {Hàng đợi\\thông điệp};
+    \node[box, right=of pub] (mq) {Hàng đợi\\thông điệp};
     \node[box, below=of mq] (worker) {Tiến trình\\xử lý thông báo};
     \node[box, left=of worker, text width=30mm] (inbox) {Hộp thông báo\\của khách};
     \draw[arrow] (api) -- (db);

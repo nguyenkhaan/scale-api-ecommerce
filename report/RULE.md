@@ -24,3 +24,26 @@ Người đọc báo cáo không mở được kho mã, nên không dẫn họ t
 - Không dùng từ hay cách nói mang sắc thái vùng miền hoặc khẩu ngữ, ví dụ "hổng", "nè", "vậy đó", "xài", "dzô", "chút xíu", "mần", "bển".
 - Ưu tiên từ phổ thông: "dùng" thay cho "xài", "một chút" thay cho "chút xíu", "không" thay cho "hổng".
 - Thuật ngữ chuyên ngành giữ theo cách dùng phổ biến (transaction, idempotency, outbox, p95…). Giải thích bằng tiếng Việt ở lần xuất hiện đầu tiên hoặc trong danh mục từ viết tắt.
+
+## 4. Sơ đồ và biểu đồ
+
+Sơ đồ phải đơn giản, có cấu trúc rõ ràng, nhưng vẫn giữ đúng nội dung cần mô tả.
+
+- Vẽ bằng TikZ ngay trong LaTeX, không dùng ảnh chụp màn hình.
+- **Không tô màu:** chỉ dùng nét đen trên nền trắng. Không đặt `fill=…`, không dùng màu cho chữ hay đường.
+- Khối là hình chữ nhật góc vuông, chữ căn giữa. Các khối cùng vai trò có cùng kích thước.
+- Xếp khối theo hàng hoặc cột thẳng (lưới), không đặt tự do.
+- Mũi tên chỉ đi ngang hoặc dọc. Khi cần rẽ, dùng đường gấp khúc vuông góc (`|-`, `-|`). Không vẽ đường chéo, đường cong hay mũi tên hai chiều.
+- Mỗi sơ đồ chỉ thể hiện một ý, chẳng hạn kiến trúc theo lớp, quan hệ giữa các bảng hoặc chuyển trạng thái. Khi có quá nhiều khối, gộp các khối cùng loại (ví dụ "Các tiến trình API", "Các tiến trình nền") hoặc chuyển chi tiết vào bảng hay văn bản.
+- Nhãn trên mũi tên ngắn, cỡ chữ nhỏ (`\scriptsize`), đặt cạnh đường và không đè lên đường hay khối khác.
+- ERD chỉ ghi tên bảng và loại quan hệ (1--1, 1--n). Các cột quan trọng được giải thích trong văn bản.
+- Hạn chế trang trí như ngoặc nhọn, khung nét đứt hay chú thích rời. Chỉ dùng khi thật cần để hiểu sơ đồ.
+- Biểu đồ số liệu (chương 5) dùng trục có nhãn và đơn vị rõ ràng, phân biệt các chuỗi bằng kiểu nét hoặc ký hiệu điểm thay cho màu.
+- Mọi hình có chú thích (`\caption`) ngắn gọn và được nhắc tới trong văn bản trước khi xuất hiện.
+
+## 5. Bảng, công thức và đoạn văn
+
+- Bảng dùng đủ đường kẻ ngang và dọc (full border) với `tabularx`, gọi `\fulltablestretch` để giãn dòng. Hàng tiêu đề in đậm. Chú thích bảng đặt phía trên bảng.
+- Đưa thông số cụ thể vào bảng (thời hạn, giới hạn, ngưỡng…), không để người đọc phải đoán.
+- Không dùng công thức toán phức tạp. Khi cần, giải thích ý nghĩa bằng lời và trích nguồn.
+- Đoạn văn ngắn, khoảng 3–4 câu. Mỗi câu một ý chính. Bỏ hoặc gộp các ý phụ không cần thiết.
