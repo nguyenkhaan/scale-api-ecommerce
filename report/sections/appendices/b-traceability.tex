@@ -1,3 +1,152 @@
 \chapter{Truy vết yêu cầu, bất biến và kiểm thử}
 \label{app:traceability}
-\placeholder
+
+Phụ lục này nối các mục tiêu, quy tắc nghiệp vụ và bất biến dữ liệu ở Chương~\ref{chap:system-design} với bằng chứng kiểm chứng tương ứng. Bằng chứng gồm hai loại: kiểm thử tự động chạy trên PostgreSQL và RabbitMQ thật, và các bài tải ở Chương~\ref{chap:performance}. Sau mỗi bài kiểm thử tích hợp có tranh chấp và sau mỗi lần đo tải, 12 truy vấn kiểm tra bất biến đều được chạy lại.
+
+\section{Mục tiêu và nơi trình bày bằng chứng}
+
+Bảng~\ref{tab:trace-objectives} chỉ ra mục nào trong báo cáo trình bày bằng chứng cho từng mục tiêu ở Bảng~\ref{tab:overview-objectives}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Mục tiêu và nơi trình bày bằng chứng}
+  \label{tab:trace-objectives}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}p{0.34\linewidth}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{STT} & \textbf{Mục tiêu} & \textbf{Bằng chứng} \\
+    \hline
+    1 & Hoàn thành nghiệp vụ bán hàng & Mục~\ref{sec:system-design-actors}, các mục từ~\ref{sec:checkout-preview} đến~\ref{sec:checkout-payment}, 10 hành trình Playwright ở Mục~\ref{sec:checkout-testing} \\
+    \hline
+    2 & Bảo đảm tính đúng khi đặt đơn đồng thời & Bảng~\ref{tab:trace-rules} của phụ lục này, Mục~\ref{sec:checkout-testing}, kết quả kiểm tra bất biến ở các mục từ~\ref{sec:performance-baseline} đến~\ref{sec:performance-correctness} \\
+    \hline
+    3 & Đánh giá các hướng tối ưu tầng API & Các mục từ~\ref{sec:performance-baseline} đến~\ref{sec:performance-overload} \\
+    \hline
+    4 & Kiểm chứng việc mở rộng số tiến trình API & Mục~\ref{sec:performance-replicas} \\
+    \hline
+    5 & Xử lý thông báo ngoài luồng đặt đơn & Mục~\ref{sec:checkout-notifications}, Mục~\ref{sec:performance-correctness} \\
+    \hline
+    6 & Cung cấp bản triển khai hoàn chỉnh & Mục~\ref{sec:checkout-deployment}, Phụ lục~\ref{app:demo} \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\section{Quy tắc nghiệp vụ, bất biến và kiểm thử}
+
+Bảng~\ref{tab:trace-rules} đi theo các nhóm quy tắc ở Bảng~\ref{tab:design-rules}, cộng thêm ba cơ chế hỗ trợ là thông báo, bộ nhớ đệm và giới hạn tần suất. Mỗi dòng ghi các bất biến liên quan, các bài kiểm thử tích hợp tiêu biểu và bài tải kiểm chứng quy tắc đó khi có nhiều yêu cầu đồng thời. Mã KT được giải thích ở Bảng~\ref{tab:trace-tests}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Truy vết quy tắc nghiệp vụ tới bất biến và kiểm thử}
+  \label{tab:trace-rules}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{0.2\linewidth}|>{\raggedright\arraybackslash}p{0.17\linewidth}|>{\raggedright\arraybackslash}p{0.15\linewidth}|}
+    \hline
+    \textbf{Quy tắc} & \textbf{Bất biến} & \textbf{Kiểm thử} & \textbf{Bài tải} \\
+    \hline
+    Máy chủ tự tính giá, phát hiện giá đã đổi & INV-11 & KT-01, KT-02 & -- \\
+    \hline
+    Giỏ tối đa 20 SKU, số lượng không vượt giới hạn mỗi đơn & -- & KT-03, KT-04 & -- \\
+    \hline
+    Xem trước đơn không ghi dữ liệu và báo lỗi từng dòng & -- & KT-05, KT-06 & -- \\
+    \hline
+    Đặt đơn giữ đủ mọi dòng hoặc từ chối toàn bộ & INV-01 đến INV-04 & KT-07, KT-08, KT-09 & LOAD-01, LOAD-02 \\
+    \hline
+    Flash sale: giá ưu đãi chỉ khi còn suất, không vượt giới hạn mua & INV-09, INV-10 & KT-10, KT-11, KT-12 & LOAD-03 \\
+    \hline
+    Thời hạn thanh toán 5 phút, đơn quá hạn được trả hàng & INV-06, INV-08 & KT-13, KT-14, KT-15 & DEC-15 \\
+    \hline
+    Cùng tài khoản và cùng khóa chỉ tạo tối đa một đơn & INV-05 & KT-16, KT-17, KT-18 & LOAD-05 \\
+    \hline
+    Thanh toán đến muộn không làm đơn sống lại, mỗi đơn chỉ kết thúc một lần & INV-07, INV-08 & KT-19, KT-20, KT-21, KT-22 & -- \\
+    \hline
+    Mọi thay đổi tồn kho đều ghi sổ kho & INV-12 & KT-23 & -- \\
+    \hline
+    Thông báo đi qua outbox, broker lỗi không chặn đặt đơn & -- & KT-24, KT-25 & LOAD-10 \\
+    \hline
+    Bộ nhớ đệm dùng chung, Redis lỗi không chặn đặt đơn & -- & KT-26, KT-27 & LOAD-04 \\
+    \hline
+    Yêu cầu bị giới hạn tần suất không giữ hàng & INV-01, INV-02 & KT-28 & LOAD-09 \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Ngoài các bài trên, bài kiểm thử \texttt{TestInvariantOraclesReportCorruptedState} cố ý làm hỏng dữ liệu theo bốn cách, chẳng hạn tăng tồn đang giữ mà không có lượt giữ hàng, hoặc xác nhận đơn khi chưa có sự kiện thanh toán. Với mỗi cách, bài kiểm thử xác nhận truy vấn tương ứng (INV-02, INV-07, INV-10 hoặc INV-12) báo đúng vi phạm. Nhờ vậy, các truy vấn kiểm tra bất biến được chứng minh là phát hiện được lỗi, chứ không luôn trả kết quả đạt.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tên các bài kiểm thử tích hợp được nhắc tới}
+  \label{tab:trace-tests}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash\footnotesize\ttfamily}X|}
+    \hline
+    \textbf{Mã} & \normalfont\normalsize\textbf{Tên hàm kiểm thử} \\
+    \hline
+    KT-01 & TestPlaceOrderPriceChangedReturnsCurrentPriceWithoutReserving \\ \hline
+    KT-02 & TestCheckoutPreviewQuotesRegularAndFlashLines \\ \hline
+    KT-03 & TestCartAutoCreationAndItemLimits \\ \hline
+    KT-04 & TestCartConcurrentAddsNeverExceedTwentyLines \\ \hline
+    KT-05 & TestCheckoutPreviewNeverWritesEvenWhenRejected \\ \hline
+    KT-06 & TestCheckoutPreviewReportsAllFailingLinesWithMostSevereCode \\ \hline
+    KT-07 & TestPlaceOrderRejectsWholeOrderWhenLaterSKUIsShort \\ \hline
+    KT-08 & TestCheckoutOverlappingCartsInReverseOrderNeverPartial \\ \hline
+    KT-09 & TestCheckoutLastUnitsContention \\ \hline
+    KT-10 & TestPlaceOrderSaleQuotaExhaustedRejectsWithoutRegularFallback \\ \hline
+    KT-11 & TestCheckoutPurchaseLimitAcrossKeys \\ \hline
+    KT-12 & TestCheckoutPreviewSaleEndedOrStoppedNeverFallsBackToRegularPrice \\ \hline
+    KT-13 & TestOrderExpiryWaitsForDeadline \\ \hline
+    KT-14 & TestOrderExpiryConcurrentWorkersAndRestart \\ \hline
+    KT-15 & TestPaymentSessionRetryReturnsSameSessionAndKeepsDeadline \\ \hline
+    KT-16 & TestPlaceOrderSameKeySamePayloadReplaysWithoutSecondOrder \\ \hline
+    KT-17 & TestPlaceOrderSameKeyAcrossTwoRoutersCreatesOneOrder \\ \hline
+    KT-18 & TestLookupAttemptAfterLostResponse \\ \hline
+    KT-19 & TestPaymentSuccessAfterTerminalOrderIsLateAndNeverRevives \\ \hline
+    KT-20 & TestPaymentSuccessRacingCancelEndsInExactlyOneState \\ \hline
+    KT-21 & TestPaymentSuccessRacingExpiryNeverSells \\ \hline
+    KT-22 & TestPaymentSameSuccessEventDeliveredRepeatedlyAppliesOnce \\ \hline
+    KT-23 & TestInventoryServiceAdjustsAtomicallyAndPaginatesLedger \\ \hline
+    KT-24 & TestNotificationRabbitMQUnavailablePreservesCheckoutAndRecovers \\ \hline
+    KT-25 & TestNotificationConsumerRedeliveryAfterCommitCreatesOneInboxRow \\ \hline
+    KT-26 & TestCatalogCacheIsSharedAndAdminWritesInvalidateEveryInstance \\ \hline
+    KT-27 & TestCheckoutAndCatalogKeepWorkingWhileRedisIsDown \\ \hline
+    KT-28 & TestRateLimitedCheckoutHoldsNothingAndTheSameKeyRetryIsSafe \\ \hline
+  \end{tabularx}
+\end{table}
+
+\section{Các bài tải}
+
+Bảng~\ref{tab:trace-loads} liệt kê các bài tải được thiết kế cho đề tài và nơi trình bày kết quả. Ba bài LOAD-06, LOAD-07 và LOAD-08 không được chạy trong đợt đo. Các tình huống mà chúng nhắm tới được kiểm chứng bằng kiểm thử tích hợp ở Bảng~\ref{tab:trace-rules}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các bài tải và nơi trình bày kết quả}
+  \label{tab:trace-loads}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{0.22\linewidth}|}
+    \hline
+    \textbf{Mã} & \textbf{Nội dung} & \textbf{Kết quả} \\
+    \hline
+    LOAD-01 & Giỏ 1 đến 3 SKU giá thường chọn ngẫu nhiên, đặt đơn rồi hủy & Mục~\ref{sec:performance-baseline}, Mục~\ref{sec:performance-replicas} \\
+    \hline
+    LOAD-02 & Giỏ 2 đến 5 dòng, có 1 hoặc 2 SKU mà mọi khách cùng mua & Mục~\ref{sec:performance-replicas} \\
+    \hline
+    LOAD-03 & Nhiều khách tranh số suất ít ỏi của một flash sale & Mục~\ref{sec:performance-correctness} \\
+    \hline
+    LOAD-04 & Lượt xem sản phẩm xen với lượt đặt đơn & Mục~\ref{sec:performance-cache} \\
+    \hline
+    LOAD-05 & Gửi lại cùng khóa đặt đơn sau khi cố ý bỏ phản hồi đầu tiên & Mục~\ref{sec:performance-correctness} \\
+    \hline
+    LOAD-06 & Thanh toán thành công, trùng và thất bại dưới tải & Không chạy \\
+    \hline
+    LOAD-07 & Hủy đơn chạy đua với xác nhận thanh toán & Không chạy \\
+    \hline
+    LOAD-08 & Tải đều trong lúc khởi động lại API, Redis hoặc tiến trình nền & Không chạy \\
+    \hline
+    LOAD-09 & Tải bình thường, quá tải gấp 4 lần, rồi trở lại bình thường & Mục~\ref{sec:performance-overload} \\
+    \hline
+    LOAD-10 & Đặt đơn liên tục trong lúc RabbitMQ ngừng rồi hoạt động lại & Mục~\ref{sec:performance-correctness} \\
+    \hline
+    DEC-15 & Đơn không thanh toán, đo thời gian trả hàng sau khi hết hạn & Mục~\ref{sec:performance-correctness} \\
+    \hline
+  \end{tabularx}
+\end{table}
