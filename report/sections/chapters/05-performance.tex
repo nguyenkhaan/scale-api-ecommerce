@@ -148,7 +148,54 @@ Ba lần đo cho kết quả rất sát nhau, p95 chênh nhau dưới 1,1~ms. �
 
 \section{Ảnh hưởng của bộ nhớ đệm}
 \label{sec:performance-cache}
-\placeholder
+
+Bộ nhớ đệm chỉ phục vụ các lượt đọc công khai (Bảng~\ref{tab:checkout-cache-limit}), nên phép đo dùng bài tải LOAD-04, gồm cả lượt xem sản phẩm và lượt đặt đơn. Mỗi giây có 150 lượt xem: 40\% xem danh sách sản phẩm, 45\% xem chi tiết một sản phẩm và 15\% xem danh sách flash sale. Song song với đó là 10 đơn/giây, mỗi đơn gồm 1 hoặc 2 SKU và được hủy sau khi đặt như ở LOAD-01. Bài tải có 20 giây khởi động, cũng là lúc bộ nhớ đệm được nạp, và 2 phút giữ tải.
+
+Hai cấu hình được so sánh là E2 và E3, cùng 2 tiến trình API với 5 kết nối cơ sở dữ liệu mỗi tiến trình. Chúng chỉ khác nhau ở việc bật bộ nhớ đệm. Mỗi cấu hình chạy ba lần, cả sáu lần đều hợp lệ, không có lỗi hệ thống và mọi bất biến dữ liệu đều đạt. Bảng~\ref{tab:perf-cache} ghi giá trị trung vị của ba lần.
+
+\begin{table}[htbp]
+  \centering
+  \caption{So sánh E2 và E3 với bài tải LOAD-04}
+  \label{tab:perf-cache}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|c|c|}
+    \hline
+    \textbf{Chỉ số} & \textbf{E2 (không có bộ nhớ đệm)} & \textbf{E3 (có bộ nhớ đệm)} \\
+    \hline
+    p95 xem danh sách sản phẩm & 6,9~ms & 1,8~ms \\
+    \hline
+    p95 xem chi tiết sản phẩm & 3,3~ms & 2,4~ms \\
+    \hline
+    p95 xem danh sách flash sale & 3,1~ms & 1,8~ms \\
+    \hline
+    p95 đặt đơn & 13,1~ms & 12,5~ms \\
+    \hline
+    CPU trung bình của PostgreSQL & 62\% & 36\% \\
+    \hline
+    CPU trung bình của mỗi tiến trình API & 18\% & 10\% \\
+    \hline
+  \end{tabularx}
+  \par\smallskip
+  {\small Độ trễ chỉ tính trong 2 phút giữ tải. PostgreSQL được cấp 2 CPU (tối đa 200\%), mỗi tiến trình API 1 CPU (tối đa 100\%).}
+\end{table}
+
+Khi bật bộ nhớ đệm, p95 của cả ba loại lượt xem đều giảm. Mức giảm lớn nhất ở trang danh sách sản phẩm, từ 6,9 xuống 1,8~ms. Khi không có bộ nhớ đệm, đây là lượt xem chậm nhất, với p95 gấp khoảng hai lần trang chi tiết. Khi có bộ nhớ đệm, p95 của ba loại lượt xem chỉ còn từ 1,8 đến 2,4~ms.
+
+Hình~\ref{fig:perf-cache-output} trích kết quả k6 của lần đo thứ nhất ở mỗi cấu hình. Ở trang danh sách, độ trễ trung vị (p50) giảm từ 5,5 xuống 0,9~ms. Dòng cuối cho biết mọi ngưỡng của bài tải đều đạt ở cả hai cấu hình.
+
+\begin{figure}[htbp]
+  \centering
+  \subfloat[E2, không có bộ nhớ đệm]{\includegraphics[width=\linewidth]{05-performance/load04-e2.png}}\\[2mm]
+  \subfloat[E3, có bộ nhớ đệm]{\includegraphics[width=\linewidth]{05-performance/load04-e3.png}}
+  \caption{Trích kết quả k6 của một lần đo LOAD-04}
+  \label{fig:perf-cache-output}
+\end{figure}
+
+Thay đổi rõ nhất nằm ở mức dùng CPU. CPU trung bình của PostgreSQL giảm từ 62\% xuống 36\%, còn CPU của mỗi tiến trình API giảm từ 18\% xuống 10\%. Mục đệm lưu sẵn toàn bộ nội dung phản hồi, nên khi trúng đệm, tiến trình API không phải truy vấn cơ sở dữ liệu và không phải dựng lại dữ liệu trả về. Phần CPU được giải phóng ở PostgreSQL có ý nghĩa nhất, vì đây là thành phần đã được xác định là điểm nghẽn ở Mục~\ref{sec:performance-baseline}.
+
+Độ trễ đặt đơn gần như không đổi, p95 là 13,1~ms so với 12,5~ms. Kết quả này đúng với thiết kế, vì luồng đặt đơn không đi qua bộ nhớ đệm và luôn đọc giá, tồn kho từ PostgreSQL. Bộ nhớ đệm chỉ giảm phần tải do lượt xem gây ra, không giảm chi phí của chính lượt đặt đơn.
+
+Đổi lại, khách có thể thấy dữ liệu cũ tối đa 30 giây với danh mục và 5 giây với flash sale. Độ cũ này không ảnh hưởng tính đúng, vì khi đặt đơn, giá và số lượng luôn được kiểm tra lại trong cơ sở dữ liệu. Phép đo chỉ dùng một mức tải đọc là 150 lượt/giây và không ghi lại tỷ lệ trúng đệm.
 
 \section{Giới hạn tần suất khi quá tải}
 \label{sec:performance-overload}
