@@ -3,4 +3,13 @@
 \addcontentsline{toc}{chapter}{Tóm tắt}
 \markboth{Tóm tắt}{Tóm tắt}
 
-\placeholder
+Khi một chương trình flash sale mở bán, nhiều khách cùng đặt mua một lượng hàng có hạn trong thời gian ngắn. Tầng API khi đó phải chịu tải tăng đột ngột mà vẫn giữ dữ liệu đúng: không bán vượt tồn kho, giữ đủ mọi dòng của một đơn nhiều mặt hàng hoặc từ chối toàn bộ, và không tạo đơn trùng khi khách gửi lại yêu cầu. Đề tài nghiên cứu cách tối ưu tầng API trong bối cảnh này, với điều kiện mọi cải tiến phải giữ đúng dữ liệu.
+
+Nhóm xây dựng SaleScale, một hệ thống bán hàng có flash sale với tầng API viết bằng Go, nhiều tiến trình API chạy sau NGINX, PostgreSQL làm nguồn dữ liệu có thẩm quyền, Redis cho bộ nhớ đệm và giới hạn tần suất, và RabbitMQ cho thông báo qua transactional outbox. Lượt đặt đơn chạy trong một giao dịch, khóa tài nguyên theo thứ tự cố định và dùng khóa đặt đơn để chống tạo đơn trùng. Mười hai bất biến dữ liệu được viết thành truy vấn kiểm tra và chạy sau mọi bài kiểm thử có tranh chấp và mọi lần đo tải.
+
+Các cấu hình được đo bằng k6 trên Docker Compose, mỗi lần chỉ thay đổi một yếu tố. Ở tải tham chiếu 22 đơn/giây, p95 của lượt đặt đơn khoảng 14~ms và không có lỗi hệ thống. Thêm tiến trình API thứ hai không nâng được công suất, vì gần điểm bão hòa PostgreSQL đã dùng hết CPU trong khi tầng API còn dư. Bộ nhớ đệm giảm CPU của PostgreSQL từ 62\% xuống 36\% khi có nhiều lượt xem. Khi tải tăng gấp 4 lần, giới hạn tần suất giữ p95 ở 300~ms thay vì 3,5 giây và giúp hệ thống hồi phục ngay, đổi lại số đơn được nhận ít hơn.
+
+Không có bất biến nào bị vi phạm trong các lần đo được công bố. Mọi lượt giữ hàng của đơn quá hạn được trả về kho trong 30 giây, và thông báo không bị mất khi RabbitMQ tạm ngừng. Kết quả cho thấy với hệ thống mà mọi lượt đặt đơn đều phải ghi vào cơ sở dữ liệu, tối ưu tầng API cần đi cùng việc giảm tải cho cơ sở dữ liệu.
+
+\medskip
+\noindent\textbf{Từ khóa:} tầng API, mở rộng ngang, flash sale, giao dịch, idempotency, transactional outbox, giới hạn tần suất, kiểm thử tải.

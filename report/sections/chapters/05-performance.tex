@@ -436,5 +436,18 @@ DEC-15 và LOAD-10 có một điểm giống E4 ở Mục~\ref{sec:performance-o
 
 \section{Thảo luận và giới hạn của kết quả}
 \label{sec:performance-limitations}
-\placeholder
+
+Các kết quả trong chương cho cùng một bức tranh: điểm nghẽn của hệ thống là PostgreSQL. Ở tải tham chiếu, mọi cấu hình đều nhanh như nhau vì cơ sở dữ liệu còn dư CPU. Gần điểm bão hòa, PostgreSQL dùng hết 2 CPU được cấp trong khi các tiến trình API chỉ dùng khoảng một phần tư CPU của mình. Vì vậy, thêm tiến trình API không nâng được công suất đặt đơn.
+
+Hai cơ chế còn lại có tác dụng theo những cách khác nhau. Bộ nhớ đệm không làm lượt đặt đơn nhanh hơn, nhưng lấy bớt phần lớn tải đọc khỏi PostgreSQL. Giới hạn tần suất không tăng số đơn, nhưng giữ độ trễ của các đơn được nhận ở mức chấp nhận được và giúp hệ thống hồi phục ngay sau quá tải. Trong mọi lần đo được công bố, kể cả khi quá tải, không có bất biến dữ liệu nào bị vi phạm.
+
+Kết quả trên có các giới hạn sau:
+\begin{itemize}
+  \item \textbf{Môi trường đo.} Toàn bộ hệ thống và công cụ tạo tải chạy trên một máy tính xách tay. Gần điểm bão hòa, p95 của cùng một cấu hình ở cùng mức tải có thể chênh nhau nhiều lần, chẳng hạn từ 13 đến 610~ms với E2 2$\times$5 ở 30 đơn/giây. Vì vậy, báo cáo chỉ kết luận theo vùng tải, không đưa ra một con số công suất chính xác.
+  \item \textbf{Số lần đo.} Các phép so sánh ở tải tham chiếu có ba lần đo mỗi cấu hình. Một số điểm trong bước dò công suất chỉ được đo một lần.
+  \item \textbf{Dữ liệu và tải tổng hợp.} Dữ liệu thử và hành vi của khách được sinh theo kịch bản cố định, với tồn kho lớn để tránh hết hàng. Hành vi của khách thật có thể khác.
+  \item \textbf{Kịch bản đo.} Ở các bài giữ lại đơn hoặc bị giới hạn tần suất, giỏ của một số tài khoản đầy tới giới hạn 20 dòng và sinh mã 422. Các lượt này dừng trước bước đặt đơn, nhưng làm giảm phần nào lượng tải đi tới các bước sau.
+  \item \textbf{Những gì chưa đo.} Nhóm chưa đo tỷ lệ trúng bộ nhớ đệm và thời gian chờ lấy kết nối cơ sở dữ liệu. Ba bài LOAD-06, LOAD-07 và LOAD-08 chưa được chạy dưới tải; các tình huống tương ứng mới được kiểm chứng bằng kiểm thử tích hợp. Phép so sánh giữa outbox và gửi thông báo trực tiếp (E1) cũng không được thực hiện.
+  \item \textbf{Giới hạn tần suất.} Chỉ một bộ ngân sách được đo, và lớp giới hạn theo từng người dùng phải tắt vì mọi yêu cầu của k6 đến từ một địa chỉ IP.
+\end{itemize}
 
