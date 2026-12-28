@@ -3,11 +3,144 @@
 
 \section{Môi trường và quy trình đo}
 \label{sec:performance-setup}
-\placeholder
+
+Mọi phép đo trong chương này chạy trên một máy tính xách tay, với toàn bộ hệ thống dựng bằng Docker Compose. Tài nguyên của từng thành phần được giới hạn cố định để các lần đo có cùng điều kiện. Bảng~\ref{tab:perf-env} tóm tắt môi trường đo.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Môi trường đo}
+  \label{tab:perf-env}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.3\linewidth}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Thành phần} & \textbf{Cấu hình} \\
+    \hline
+    Máy chủ đo & Intel Core i7-1355U (12 luồng), 15~GiB RAM, EndeavourOS, Docker 29.10 \\
+    \hline
+    PostgreSQL 17 & 2 CPU, 1~GB bộ nhớ, tối đa 200 kết nối \\
+    \hline
+    Mỗi tiến trình API & 1 CPU, 512~MB bộ nhớ, tối đa 10 kết nối cơ sở dữ liệu (trừ khi ghi khác) \\
+    \hline
+    Redis 7.4 & 0,5 CPU, 192~MB bộ nhớ, không lưu xuống đĩa \\
+    \hline
+    RabbitMQ 4 & 0,5 CPU, 384~MB bộ nhớ \\
+    \hline
+    Ba tiến trình nền & Mỗi tiến trình 0,5 CPU, 256~MB bộ nhớ. Tiến trình hết hạn đơn quét mỗi 5 giây \\
+    \hline
+    NGINX 1.27 & 1 CPU, chia yêu cầu vòng tròn giữa các tiến trình API \\
+    \hline
+    Công cụ tạo tải k6 & 4 CPU, 1~GB bộ nhớ, chạy trên cùng máy với hệ thống được đo \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Phiên bản được đo là bản đầy đủ: luồng đặt đơn có ghi sự kiện outbox, và cả ba tiến trình nền đều chạy. Trước mỗi chuỗi đo, mọi image ứng dụng được build lại. Thông tin phiên bản, cấu hình và máy của từng lần chạy được lưu kèm kết quả để đối chiếu.
+
+Dữ liệu thử gồm 1\,000 tài khoản khách và 100 sản phẩm, mỗi sản phẩm 2 SKU với tồn kho 1\,000\,000 đơn vị. Ngoài ra có một chương trình flash sale gồm 5 SKU, mỗi SKU 50 suất. Tồn kho lớn được chọn có chủ đích, để các bài đo hiệu năng không bị lẫn kết quả hết hàng.
+
+Bài tải chính là LOAD-01. Mỗi lượt mua chọn ngẫu nhiên 1 đến 3 SKU giá thường, mỗi SKU 1 đến 2 đơn vị. Lượt mua gồm thêm vào giỏ, xem giỏ, xem trước đơn, đặt đơn, rồi hủy đơn và xóa các dòng giỏ. Việc hủy giúp kho không cạn và kích thước dữ liệu ổn định suốt bài đo. Trung bình mỗi đơn tốn khoảng 8 yêu cầu HTTP.
+
+Tải được tạo theo mô hình mở. Đầu tiên là pha khởi động, tốc độ tăng dần trong 20 đến 30 giây. Sau đó là pha giữ tải, tốc độ cố định trong 1 đến 2 phút. Mọi chỉ số độ trễ trong chương chỉ tính trên pha giữ tải và chỉ tính các yêu cầu đặt đơn thành công.
+
+Mỗi lần chạy đi qua cùng một quy trình:
+\begin{enumerate}
+  \item Xóa và tạo lại lược đồ, chạy migration, kiểm tra phiên bản lược đồ, xóa dữ liệu Redis.
+  \item Nạp dữ liệu thử, khởi động API, tiến trình nền và NGINX, chờ từng tiến trình API sẵn sàng.
+  \item Chạy truy vấn kiểm tra bất biến trước khi tạo tải.
+  \item Tạo tải bằng k6, đồng thời ghi mức dùng CPU và bộ nhớ của từng container mỗi 5 giây.
+  \item Chạy lại truy vấn kiểm tra bất biến sau khi tạo tải.
+\end{enumerate}
+
+Một lần chạy chỉ được xem là hợp lệ khi k6 hoàn tất, kết quả đầy đủ, mọi bất biến dữ liệu đạt và không có mã phản hồi ngoài dự kiến. Mỗi cấu hình dùng để so sánh được đo ít nhất ba lần và báo cáo bằng giá trị trung vị.
+
+Các cấu hình được so sánh trong chương này được đặt tên như ở Bảng~\ref{tab:perf-configs}. Mỗi cấu hình sau chỉ khác cấu hình trước đúng một yếu tố.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các cấu hình được so sánh}
+  \label{tab:perf-configs}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|c|c|>{\raggedright\arraybackslash}X|c|c|}
+    \hline
+    \textbf{Tên} & \textbf{Số tiến trình API} & \textbf{Kết nối cơ sở dữ liệu} & \textbf{Bộ nhớ đệm} & \textbf{Giới hạn tần suất} \\
+    \hline
+    E0 & 1 & 10 & Tắt & Tắt \\
+    \hline
+    E2 & 2 & 10 hoặc 5 mỗi tiến trình & Tắt & Tắt \\
+    \hline
+    E3 & 2 & Như E2 & Bật & Tắt \\
+    \hline
+    E4 & 2 & Như E2 & Bật & Bật \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Cần lưu ý rằng k6 chạy trên cùng máy với hệ thống được đo, nên CPU của công cụ tạo tải và của hệ thống có thể ảnh hưởng nhau. Kết quả trong chương chỉ đúng với môi trường đã mô tả và không dùng để suy ra năng lực trên môi trường khác.
 
 \section{Tải tham chiếu và điểm bão hòa}
 \label{sec:performance-baseline}
-\placeholder
+
+Mục đích của phần này là tìm mức tải mà cấu hình E0 bắt đầu quá tải, rồi chọn từ đó một mức tải tham chiếu cho các phép so sánh sau. Nhóm chạy LOAD-01 ở bảy mức tải từ 10 đến 40 đơn/giây, mỗi mức một lần, với 20 giây khởi động và 1 phút giữ tải. Kết quả ở Bảng~\ref{tab:perf-e0-probe}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Cấu hình E0 ở các mức tải khác nhau}
+  \label{tab:perf-e0-probe}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|c|c|>{\centering\arraybackslash}X|c|c|c|}
+    \hline
+    \textbf{Tải (đơn/s)} & \textbf{Số đơn} & \textbf{p50 / p95 / p99 (ms)} & \textbf{CPU API} & \textbf{CPU PostgreSQL} & \textbf{p95 $\le$ 500~ms} \\
+    \hline
+    10 & 601 & 10,4 / 12,5 / 13,6 & 10\% & 33\% & Đạt \\
+    \hline
+    15 & 900 & 10,3 / 13,3 / 15,2 & 15\% & 48\% & Đạt \\
+    \hline
+    20 & 1\,201 & 9,7 / 12,5 / 13,5 & 19\% & 62\% & Đạt \\
+    \hline
+    25 & 1\,500 & 9,7 / 13,2 / 15,6 & 22\% & 75\% & Đạt \\
+    \hline
+    30 & 1\,800 & 100,8 / 187,3 / 204,5 & 33\% & 142\% & Đạt \\
+    \hline
+    35 & 2\,101 & 182,3 / 1\,198,8 / 1\,915,7 & 34\% & 144\% & Không \\
+    \hline
+    40 & 2\,153 & 602,9 / 2\,685,6 / 3\,951,8 & 38\% & 156\% & Không \\
+    \hline
+  \end{tabularx}
+  \par\smallskip
+  {\small Số đơn tính trong 60 giây giữ tải. CPU là mức dùng trung bình. PostgreSQL được cấp 2 CPU (tối đa 200\%), mỗi tiến trình API 1 CPU (tối đa 100\%).}
+\end{table}
+
+Từ 10 đến 25 đơn/giây, độ trễ gần như không đổi, p95 nằm quanh 13~ms. Hệ thống phục vụ đủ số đơn được gửi tới. Từ 25 lên 30 đơn/giây, p95 tăng khoảng 14 lần, lên 187~ms. Ở 35 đơn/giây, p95 vượt 1 giây. Ở 40 đơn/giây, công cụ tạo tải phải bỏ 247 lượt vì không còn người dùng ảo rảnh, nghĩa là tải thực tế đã thấp hơn mức dự định.
+
+Điểm nghẽn là PostgreSQL. Khi độ trễ bắt đầu tăng, PostgreSQL dùng trung bình khoảng 142\% trên mức tối đa 200\%, với các đỉnh chạm trần 2 CPU. Trong khi đó, tiến trình API chỉ dùng khoảng một phần ba CPU được cấp. Ở mọi mức tải, hệ thống không có lỗi hệ thống nào và mọi bất biến dữ liệu đều đạt. Khi quá tải, yêu cầu chỉ phải xếp hàng lâu hơn chứ không bị lỗi.
+
+Nhóm xác định công suất của E0 là \textbf{30 đơn/giây}, mức cao nhất vẫn đạt ngưỡng p95 không quá 500~ms đã đặt ở Mục~\ref{sec:overview-objectives}. Tải tham chiếu được chọn là \textbf{22 đơn/giây}, khoảng 75\% công suất. Mức này nằm trong vùng độ trễ ổn định và chừa dư địa cho dao động giữa các lần đo.
+
+Ở tải tham chiếu, nhóm chạy ba lần LOAD-01 với 30 giây khởi động và 2 phút giữ tải. Kết quả ở Bảng~\ref{tab:perf-e0-ref}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Cấu hình E0 ở tải tham chiếu 22 đơn/giây}
+  \label{tab:perf-e0-ref}
+  \fulltablestretch
+  \begin{tabularx}{\linewidth}{|c|c|>{\centering\arraybackslash}X|c|c|c|}
+    \hline
+    \textbf{Lần} & \textbf{Số đơn} & \textbf{p50 / p95 / p99 (ms)} & \textbf{Lỗi hệ thống} & \textbf{CPU PostgreSQL} & \textbf{Bất biến} \\
+    \hline
+    1 & 2\,640 & 10,3 / 14,1 / 16,3 & 0\% & 76\% & Đạt \\
+    \hline
+    2 & 2\,641 & 10,4 / 14,4 / 17,3 & 0\% & 73\% & Đạt \\
+    \hline
+    3 & 2\,640 & 9,8 / 13,3 / 15,3 & 0\% & 71\% & Đạt \\
+    \hline
+    \textbf{Trung vị} & 2\,640 & 10,3 / 14,1 / 16,3 & 0\% & 73\% & \\
+    \hline
+  \end{tabularx}
+  \par\smallskip
+  {\small Số đơn tính trong 120 giây giữ tải, đúng bằng 22 đơn/giây. CPU là mức dùng trung bình trên tối đa 200\%.}
+\end{table}
+
+Ba lần đo cho kết quả rất sát nhau, p95 chênh nhau dưới 1,1~ms. Ở tải tham chiếu, E0 đạt ngưỡng hiệu năng với khoảng cách lớn: p95 trung vị 14,1~ms so với ngưỡng 500~ms, p99 trung vị 16,3~ms so với ngưỡng 1\,000~ms, và không có lỗi hệ thống. PostgreSQL dùng trung bình khoảng 73\% trên 200\%, nên vẫn còn dư địa. Kết quả này là mốc để so sánh các cấu hình ở những mục tiếp theo.
 
 \section{Số tiến trình API và số kết nối cơ sở dữ liệu}
 \label{sec:performance-replicas}
