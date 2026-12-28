@@ -115,38 +115,38 @@ Ngoài các bài trên, bài kiểm thử \texttt{TestInvariantOraclesReportCorr
 
 \section{Các bài tải}
 
-Bảng~\ref{tab:trace-loads} liệt kê các bài tải được thiết kế cho đề tài và nơi trình bày kết quả. Ba bài LOAD-06, LOAD-07 và LOAD-08 không được chạy trong đợt đo. Các tình huống mà chúng nhắm tới được kiểm chứng bằng kiểm thử tích hợp ở Bảng~\ref{tab:trace-rules}.
+Bảng~\ref{tab:trace-loads} mô tả từng bài tải: bài tải mô phỏng tình huống gì và dùng để kiểm chứng điều gì. Cột cuối chỉ ra mục trình bày kết quả. Ba bài LOAD-06, LOAD-07 và LOAD-08 không được chạy trong đợt đo. Các tình huống mà chúng nhắm tới được kiểm chứng bằng kiểm thử tích hợp ở Bảng~\ref{tab:trace-rules}.
 
 \begin{table}[htbp]
   \centering
   \caption{Các bài tải và nơi trình bày kết quả}
   \label{tab:trace-loads}
   \fulltablestretch
-  \begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{0.22\linewidth}|}
+  \begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{0.2\linewidth}|}
     \hline
-    \textbf{Mã} & \textbf{Nội dung} & \textbf{Kết quả} \\
+    \textbf{Mã} & \textbf{Mô tả} & \textbf{Kết quả} \\
     \hline
-    LOAD-01 & Giỏ 1 đến 3 SKU giá thường chọn ngẫu nhiên, đặt đơn rồi hủy & Mục~\ref{sec:performance-baseline}, Mục~\ref{sec:performance-replicas} \\
+    LOAD-01 & Mỗi khách bỏ vào giỏ 1 đến 3 sản phẩm giá thường chọn ngẫu nhiên, đặt đơn rồi hủy ngay để trả hàng về kho. Dùng để đo độ trễ và công suất đặt đơn. & Mục~\ref{sec:performance-baseline}, Mục~\ref{sec:performance-replicas} \\
     \hline
-    LOAD-02 & Giỏ 2 đến 5 dòng, có 1 hoặc 2 SKU mà mọi khách cùng mua & Mục~\ref{sec:performance-replicas} \\
+    LOAD-02 & Mỗi giỏ có 2 đến 5 sản phẩm, trong đó 1 hoặc 2 sản phẩm thuộc nhóm 3 sản phẩm mà mọi khách cùng mua. Dùng để tạo tranh chấp khi nhiều đơn cùng giữ một mặt hàng. & Mục~\ref{sec:performance-replicas} \\
     \hline
-    LOAD-03 & Nhiều khách tranh số suất ít ỏi của một flash sale & Mục~\ref{sec:performance-correctness} \\
+    LOAD-03 & 200 khách liên tục tranh 250 suất của một chương trình flash sale. Kiểm tra hệ thống không bán vượt số suất và tồn kho. & Mục~\ref{sec:performance-correctness} \\
     \hline
-    LOAD-04 & Lượt xem sản phẩm xen với lượt đặt đơn & Mục~\ref{sec:performance-cache} \\
+    LOAD-04 & Mỗi giây có 150 lượt xem sản phẩm chạy song song với 10 lượt đặt đơn. Dùng để đo tác dụng của bộ nhớ đệm. & Mục~\ref{sec:performance-cache} \\
     \hline
-    LOAD-05 & Gửi lại cùng khóa đặt đơn sau khi cố ý bỏ phản hồi đầu tiên & Mục~\ref{sec:performance-correctness} \\
+    LOAD-05 & Phản hồi đầu tiên của mỗi lượt đặt đơn bị cố ý bỏ, nên khách gửi lại với cùng khóa đặt đơn. Kiểm tra mỗi khóa chỉ tạo một đơn. & Mục~\ref{sec:performance-correctness} \\
     \hline
-    LOAD-06 & Thanh toán thành công, trùng và thất bại dưới tải & Không chạy \\
+    LOAD-06 & Gửi kết quả thanh toán thành công, thành công lặp lại và thất bại trong lúc hệ thống đang chịu tải. Kiểm tra mỗi đơn chỉ được thanh toán một lần. & Không chạy \\
     \hline
-    LOAD-07 & Hủy đơn chạy đua với xác nhận thanh toán & Không chạy \\
+    LOAD-07 & Khách hủy đơn đúng lúc kết quả thanh toán thành công được gửi tới. Kiểm tra mỗi đơn chỉ kết thúc ở một trạng thái. & Không chạy \\
     \hline
-    LOAD-08 & Tải đều trong lúc khởi động lại API, Redis hoặc tiến trình nền & Không chạy \\
+    LOAD-08 & Giữ tải đều trong lúc khởi động lại một tiến trình API, Redis hoặc một tiến trình nền. Kiểm tra hệ thống vẫn phục vụ khi một thành phần gặp sự cố. & Không chạy \\
     \hline
-    LOAD-09 & Tải bình thường, quá tải gấp 4 lần, rồi trở lại bình thường & Mục~\ref{sec:performance-overload} \\
+    LOAD-09 & Tải tăng từ 22 lên 88 đơn/giây rồi giảm về 22 đơn/giây, mỗi mức kéo dài 1 phút. Dùng để đo tác dụng của giới hạn tần suất khi quá tải. & Mục~\ref{sec:performance-overload} \\
     \hline
-    LOAD-10 & Đặt đơn liên tục trong lúc RabbitMQ ngừng rồi hoạt động lại & Mục~\ref{sec:performance-correctness} \\
+    LOAD-10 & Khách đặt đơn liên tục, giữa chừng RabbitMQ bị dừng 45 giây rồi bật lại. Kiểm tra việc đặt đơn không bị chặn và thông báo không bị mất. & Mục~\ref{sec:performance-correctness} \\
     \hline
-    DEC-15 & Đơn không thanh toán, đo thời gian trả hàng sau khi hết hạn & Mục~\ref{sec:performance-correctness} \\
+    DEC-15 & Khách đặt đơn nhưng không thanh toán, rồi chờ quá thời hạn 5 phút. Đo thời gian từ lúc đơn hết hạn tới lúc hàng được trả về kho. & Mục~\ref{sec:performance-correctness} \\
     \hline
   \end{tabularx}
 \end{table}
