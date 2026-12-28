@@ -1,0 +1,54 @@
+$ ENV=test CI=true E2E_API_PORT=24402 E2E_WEB_PORT=25182 bun run test:e2e   (run 2)
+$ playwright test
+[WebServer] 2026/12/28 11:50:28 api listening on [::]:24402
+
+Running 10 tests using 1 worker
+
+  ✓   1 …admin-p1.spec.ts:8:3 › admin P1 journeys (store, categories, orders, reconciliations) › admin updates store settings and manages categories with CSRF protection (4.5s)
+  ✓   2 e2e/admin-p1.spec.ts:38:3 › admin P1 journeys (store, categories, orders, reconciliations) › admin inspects orders and payment reconciliations screens (4.1s)
+  ✓   3 e2e/catalog-checkout.spec.ts:7:1 › public catalog shows active products, filters categories and hides inactive products (3.6s)
+  ✓   4 e2e/catalog-checkout.spec.ts:42:1 › customer can place an order through the browser and cancel it to release the reservation (5.2s)
+[WebServer] 2026/12/28 11:50:48 checkout outcome=created code=
+  ✓   5 e2e/inventory.spec.ts:21:1 › admin adjusts stock, sees the committed ledger, and keeps drawers usable by keyboard on mobile (4.5s)
+  ✓   6 e2e/inventory.spec.ts:62:1 › a lost adjustment response blocks resubmission and the ledger shows the single committed change (3.6s)
+  ✓   7 e2e/inventory.spec.ts:87:1 › inventory and adjustment history load subsequent cursor pages (4.3s)
+  ✓   8 e2e/notifications.spec.ts:10:1 › customer opens an order notification and marks it read by keyboard (7.1s)
+[WebServer] 2026/12/28 11:51:06 checkout outcome=created code=
+[WebServer] 2026/12/28 11:51:06 request_id=3b5b698b-43f2-4a33-9043-41c7fa078500 internal error: load order items: context canceled
+  ✓   9 e2e/payment-simulator.spec.ts:44:3 › simulator succeeded event ends the order as confirmed on the customer's payment page (12.6s)
+[WebServer] 2026/12/28 11:51:13 checkout outcome=created code=
+[WebServer] 2026/12/28 11:51:13 request_id=1d1d8a6b-ab22-4fb7-b784-6c06fcdac671 internal error: load session: context canceled
+[WebServer] 2026/12/28 11:51:13 request_id=15e5dc44-20fb-436b-b487-98bd79b3d8b1 internal error: get order: context canceled
+  ✓  10 e2e/payment-simulator.spec.ts:44:3 › simulator failed event ends the order as payment_failed on the customer's payment page (9.2s)
+[WebServer] 2026/12/28 11:51:26 checkout outcome=created code=
+[WebServer] 2026/12/28 11:51:26 request_id=80ec99f1-c1c4-4c6f-b348-7c0f357339de internal error: load session: context canceled
+
+  10 passed (1.1m)
+
+$ ENV=test CI=true E2E_API_PORT=24402 E2E_WEB_PORT=25182 bun run test:e2e   (run 3)
+$ playwright test
+[WebServer] 2026/12/28 11:51:32 api listening on [::]:24402
+
+Running 10 tests using 1 worker
+
+  ✓   1 …admin-p1.spec.ts:8:3 › admin P1 journeys (store, categories, orders, reconciliations) › admin updates store settings and manages categories with CSRF protection (4.8s)
+  ✓   2 e2e/admin-p1.spec.ts:38:3 › admin P1 journeys (store, categories, orders, reconciliations) › admin inspects orders and payment reconciliations screens (3.5s)
+  ✓   3 e2e/catalog-checkout.spec.ts:7:1 › public catalog shows active products, filters categories and hides inactive products (3.1s)
+  ✓   4 e2e/catalog-checkout.spec.ts:42:1 › customer can place an order through the browser and cancel it to release the reservation (4.9s)
+[WebServer] 2026/12/28 11:51:50 checkout outcome=created code=
+  ✓   5 e2e/inventory.spec.ts:21:1 › admin adjusts stock, sees the committed ledger, and keeps drawers usable by keyboard on mobile (3.4s)
+  ✓   6 e2e/inventory.spec.ts:62:1 › a lost adjustment response blocks resubmission and the ledger shows the single committed change (3.6s)
+  ✓   7 e2e/inventory.spec.ts:87:1 › inventory and adjustment history load subsequent cursor pages (4.4s)
+  ✓   8 e2e/notifications.spec.ts:10:1 › customer opens an order notification and marks it read by keyboard (7.4s)
+[WebServer] 2026/12/28 11:52:07 checkout outcome=created code=
+[WebServer] 2026/12/28 11:52:07 request_id=19a0d649-7955-44a7-b1dd-5dff1f7603da internal error: load order items: context canceled
+[WebServer] 2026/12/28 11:52:08 request_id=291d054a-766f-4de8-a6e3-71ea9b89550b internal error: get order: context canceled
+  ✓   9 e2e/payment-simulator.spec.ts:44:3 › simulator succeeded event ends the order as confirmed on the customer's payment page (10.8s)
+[WebServer] 2026/12/28 11:52:13 checkout outcome=created code=
+[WebServer] 2026/12/28 11:52:14 request_id=3d772a0d-143f-462e-84ca-06b971c570c8 internal error: load order items: context canceled
+  ✓  10 e2e/payment-simulator.spec.ts:44:3 › simulator failed event ends the order as payment_failed on the customer's payment page (41.1s)
+[WebServer] 2026/12/28 11:52:26 checkout outcome=created code=
+[WebServer] 2026/12/28 11:52:26 request_id=be1a5a6b-d7ae-4888-a5b8-e907cbd9766b internal error: load session: context canceled
+[WebServer] 2026/12/28 11:52:27 request_id=f764a378-24a2-4f5c-80a3-87f9d7b2b18f internal error: load session: context canceled
+
+  10 passed (1.5m)

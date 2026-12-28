@@ -1,6 +1,6 @@
 # Kiểm tra Gate 1 — 28/12/2026
 
-Trạng thái: **chưa đóng — còn 1 mục chờ (E2E đầy đủ).** Mốc mã: nhánh `dev` tại `849392d`, cây mã sạch ngoài tài liệu và bằng chứng của gate này. Bằng chứng lưu trong [`report/evidence/gate1/`](evidence/gate1/).
+Trạng thái: **đã đóng.** Mốc mã ứng dụng: nhánh `dev` tại `849392d`. Các commit sau đó (`ddcaf3c`, `4c6ef9e`, `e355c9e`) chỉ sửa script diễn tập, runbook và tài liệu. Bằng chứng lưu trong [`report/evidence/gate1/`](evidence/gate1/).
 
 ## 1. Kết quả kiểm tra
 
@@ -8,7 +8,7 @@ Trạng thái: **chưa đóng — còn 1 mục chờ (E2E đầy đủ).** Mốc
 | --- | --- | --- |
 | Backend `go test ./... -race -count=1` | Đạt sau khi sửa fixture INV-12 (đi qua sổ kho) và test cache chấp nhận ghi cache bất đồng bộ. Bản sửa đã commit ở `700985b`. | `backend-go-test-race.log` |
 | Frontend typecheck, lint, build, 282 unit test | Đạt | `frontend-build.log` |
-| Playwright E2E đầy đủ | **Chờ chạy lại.** Lần đầu đạt 9/10: bài phân trang kho timeout khi chờ form đăng nhập, chạy riêng thì đạt. Chưa coi là đạt 10/10. | `e2e-run1-9of10.log` |
+| Playwright E2E đầy đủ | Đạt. Hai lượt liên tiếp trên DB kiểm thử riêng (đã migrate lên 15 và seed) đều 10/10, kể cả bài phân trang kho. Lượt đầu trước đó đạt 9/10 vì bài phân trang kho timeout khi chờ form đăng nhập; không tái hiện ở hai lượt mới. Bài `simulator failed event` mất 41,1 s ở lượt 3 (giới hạn 60 s), cần theo dõi. Log `internal error: … context canceled` là request bị trình duyệt hủy khi chuyển trang, không làm bài nào thất bại. | `e2e-run1-9of10.log`, `e2e-run2-run3-10of10.log` |
 | Smoke benchmark E0 (`load-01-spread-gate1-final-1`) | Có đủ JSON, manifest, stats; oracle trước và sau đều sạch. Run đầu thiếu JSON và run bị gián đoạn được đánh dấu không hợp lệ. Bản sửa `run-bench.sh` đã commit ở `849392d`. Đây là lần chạy thử quy trình, không phải số đo chính thức. | `load-01-spread-gate1-final-1.*` |
 | Bản demo Compose đầy đủ (`--profile demo`) | Đạt. Dựng sạch theo runbook gồm API, 3 worker, frontend, gateway, Prometheus và MinIO. Qua gateway: frontend 200, readiness 200, `/metrics` bị chặn (404). Luồng khách đăng nhập → giỏ → xem trước → đặt đơn 201; gửi lại cùng khóa trả đúng đơn cũ; thông báo vào hộp thư. | `demo-journey.log`, `demo_journey.py` |
 | Ngắt broker và gửi bù trên demo | Đạt. Khi RabbitMQ tắt, đặt đơn vẫn 201 và outbox giữ 1 sự kiện chờ. Sau khi bật lại broker và khởi động lại worker: 0 sự kiện chờ, 2 thông báo ứng với 2 sự kiện, không mất, không trùng. Oracle INV-01–12 đạt. | `demo-broker-outage-resend.log` |
@@ -30,7 +30,7 @@ Bản sao DB được tạo bằng `pg_dump` chỉ đọc (PostgreSQL 18) và kh
 | Mã | Điều kiện đạt (theo kế hoạch) | Trạng thái | Bằng chứng / ghi chú |
 | --- | --- | --- | --- |
 | G1-01 | Bảng mục tiêu → mã/test → bằng chứng; chốt OPEN-02, cách đo OPEN-03, Phương án A; không trùng mã BR | Đạt | Mục 2 của báo cáo này; mã BR-46–54 mỗi mã chỉ định nghĩa một lần trong PRD (`6f5f285`) |
-| G1-02 | Sửa R01/R07; cổng chất lượng BE/FE và oracle trên DB riêng; R02/R03 trên bản sao; tái kiểm R12 | Đạt một phần | R01 `f9fee60`, R07 `b1abfbc`; backend race và FE unit đạt; R02/R03 đã kiểm trên bản sao; **E2E đầy đủ (R12) chờ chạy lại** |
+| G1-02 | Sửa R01/R07; cổng chất lượng BE/FE và oracle trên DB riêng; R02/R03 trên bản sao; tái kiểm R12 | Đạt | R01 `f9fee60`, R07 `b1abfbc`; backend race, FE unit và E2E 10/10 hai lượt (gồm R12) đạt; R02/R03 đã kiểm trên bản sao |
 | G1-03 | Dựng sạch bản demo đầy đủ kèm metric nội bộ; tạo đơn và nhận inbox; DB/metrics không công khai; dừng an toàn; phát hiện lệch schema | Đạt | Demo Compose và diễn tập broker ở mục 1; R20 `b7f5328`, R21 `5de1947`, R23 `3554721`, R09 `863f969`, R19 `cb6aed9` |
 | G1-04 | Lần chạy thử có đủ JSON, log, stats, oracle, manifest; tách created/replay; lọc `step:order` | Đạt | Smoke E0 ở mục 1; R10 `9210a5b`, `849392d` |
 | G1-05 | Kịch bản DEC-15 và LOAD-06/07/08/10 có mô tả tải, oracle, tiêu chí; đo được delivery lag | Đạt cho quy trình | Kịch bản có ở `f420ffd`; LOAD-10 đã chạy thử và đo được delivery lag. DEC-15 và LOAD-06/07/08 chạy chính thức ở Giai đoạn 2 |
@@ -47,8 +47,8 @@ Bản sao DB được tạo bằng `pg_dump` chỉ đọc (PostgreSQL 18) và kh
 - `run-outbox-fault-drill.sh` chạy k6 với UID của người dùng để ghi được JSON tóm tắt.
 - `compose-demo-runbook.md` bổ sung `-e ALLOW_SEED=true` cho bước seed, và bật MinIO trước gateway vì cấu hình nginx cần upstream `minio`.
 
-## 5. Còn lại để đóng gate
+## 5. Kết luận
 
-1. Thêm `ALLOW_SEED=true` vào `app/backend/.env` (người dùng tự thêm), seed DB kiểm thử, rồi chạy lại Playwright đầy đủ hai lần liên tiếp. Đạt 10/10 cả hai lần thì đóng gate.
+Gate 1 đóng: mọi hạng mục ở mục 1 đạt và G1-01–G1-08 đạt theo phạm vi của Giai đoạn 1.
 
-Tồn đọng chuyển sang Giai đoạn 2 (không chặn gate): áp dụng bản bù R02 lên DB thật theo runbook sau khi sao lưu; đo chính thức E0–E4, DEC-15, LOAD-06/07/08/10 và chốt ngưỡng OPEN-03; triển khai AKS.
+Tồn đọng chuyển sang Giai đoạn 2 (không chặn gate): áp dụng bản bù R02 lên DB thật theo runbook sau khi sao lưu; đo chính thức E0–E4, DEC-15, LOAD-06/07/08/10 và chốt ngưỡng OPEN-03; triển khai AKS. Theo dõi thời lượng bài E2E `simulator failed event`.

@@ -1,0 +1,17 @@
+== stop broker 2026-12-28T04:38:39Z
+ Container scalingapi-demo-bench-rabbitmq-1 Stopped 
+login 200
+products 200 12
+cart put 200
+preview 200
+order 201 pending_payment fa2a158c-d524-4c5b-99c1-5c0d70f27ca3
+replay same key 201 True
+notification NOT received 200 {'items': [{'id': '90c5f97d-1d48-4234-89db-db81035a4495', 'order_id': 'f0bc6f7c-00d3-496c-a067-ceb773ea4635', 'type': 'order.pending_payment', 'body': 'Đơn hàng đã được tạo và đang chờ thanh toán.', 'occurred_at': '2026-12-28T04:38:29.521985Z', 'created_at': '2026-12-28T04:38:29.963105Z', 'read_at': None}], 'next_cursor': None}
+outbox pending=1
+== start broker 2026-12-28T04:38:46Z
+ Container scalingapi-demo-bench-rabbitmq-1 Started 
+ Container scalingapi-demo-notification-worker-1 Started 
+outbox total=2 pending=0
+notifications=2 distinct_events=2
+PASS INV-12  on_hand equals the inventory ledger sum minus the quantity of confirmed orders
+0 invariant(s) violated

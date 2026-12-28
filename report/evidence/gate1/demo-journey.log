@@ -1,0 +1,7 @@
+login 200
+products 200 12
+cart put 200
+preview 200
+order 201 pending_payment 079415dd-bfe1-4945-b35a-fb153d2260a1
+replay same key 201 True
+notification received 200 3

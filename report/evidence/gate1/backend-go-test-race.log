@@ -1,0 +1,34 @@
+?   	cloudian/cloudian-scale	[no test files]
+ok  	cloudian/cloudian-scale/cmd/api	1.230s
+?   	cloudian/cloudian-scale/cmd/bench-seed	[no test files]
+?   	cloudian/cloudian-scale/cmd/expiry-worker	[no test files]
+?   	cloudian/cloudian-scale/cmd/migrate	[no test files]
+?   	cloudian/cloudian-scale/cmd/notification-worker	[no test files]
+?   	cloudian/cloudian-scale/cmd/outbox-publisher	[no test files]
+?   	cloudian/cloudian-scale/cmd/schema-check	[no test files]
+?   	cloudian/cloudian-scale/cmd/seed	[no test files]
+?   	cloudian/cloudian-scale/cmd/verify-invariants	[no test files]
+ok  	cloudian/cloudian-scale/internal/cache	3.080s
+ok  	cloudian/cloudian-scale/internal/config	1.050s
+ok  	cloudian/cloudian-scale/internal/database	1.120s
+?   	cloudian/cloudian-scale/internal/httpserver	[no test files]
+?   	cloudian/cloudian-scale/internal/httpserver/middleware	[no test files]
+?   	cloudian/cloudian-scale/internal/httpserver/problem	[no test files]
+?   	cloudian/cloudian-scale/internal/metrics	[no test files]
+ok  	cloudian/cloudian-scale/internal/migration	1.049s
+?   	cloudian/cloudian-scale/internal/model	[no test files]
+?   	cloudian/cloudian-scale/internal/module/auth	[no test files]
+?   	cloudian/cloudian-scale/internal/module/cart	[no test files]
+?   	cloudian/cloudian-scale/internal/module/catalog	[no test files]
+ok  	cloudian/cloudian-scale/internal/module/flashsale	1.093s
+?   	cloudian/cloudian-scale/internal/module/health	[no test files]
+ok  	cloudian/cloudian-scale/internal/module/inventory	1.119s
+ok  	cloudian/cloudian-scale/internal/module/media	2.282s
+?   	cloudian/cloudian-scale/internal/module/notification	[no test files]
+ok  	cloudian/cloudian-scale/internal/module/order	1.174s
+?   	cloudian/cloudian-scale/internal/module/payment	[no test files]
+ok  	cloudian/cloudian-scale/internal/notification	1.132s
+ok  	cloudian/cloudian-scale/internal/ratelimit	1.770s
+?   	cloudian/cloudian-scale/internal/redisclient	[no test files]
+?   	cloudian/cloudian-scale/internal/verification	[no test files]
+ok  	cloudian/cloudian-scale/test	206.569s

@@ -1,0 +1,59 @@
+$ playwright test
+[WebServer] 2026/12/28 10:07:47 api listening on [::]:24402
+[WebServer] (node:147534) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:147656) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/admin-p1.spec.ts:8:3 › admin P1 journeys (store, categories, orders, reconciliations) › admin updates store settings and manages categories with CSRF protection (4.6s)
+  ✓   2 e2e/admin-p1.spec.ts:38:3 › admin P1 journeys (store, categories, orders, reconciliations) › admin inspects orders and payment reconciliations screens (3.9s)
+  ✓   3 e2e/catalog-checkout.spec.ts:7:1 › public catalog shows active products, filters categories and hides inactive products (4.1s)
+[WebServer] 2026/12/28 10:08:08 checkout outcome=created code=
+[WebServer] 2026/12/28 10:08:08 request_id=10f015dc-732b-4102-a0d3-dacbc7a4425d internal error: load session: context canceled
+  ✓   4 e2e/catalog-checkout.spec.ts:42:1 › customer can place an order through the browser and cancel it to release the reservation (5.3s)
+  ✓   5 e2e/inventory.spec.ts:21:1 › admin adjusts stock, sees the committed ledger, and keeps drawers usable by keyboard on mobile (3.9s)
+  ✓   6 e2e/inventory.spec.ts:62:1 › a lost adjustment response blocks resubmission and the ledger shows the single committed change (4.5s)
+  ✘   7 e2e/inventory.spec.ts:87:1 › inventory and adjustment history load subsequent cursor pages (1.0m)
+(node:155623) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 2026/12/28 10:09:23 checkout outcome=created code=
+[WebServer] 2026/12/28 10:09:23 request_id=59187061-5683-4201-be59-9c35c47e68b0 internal error: get order: context canceled
+  ✓   8 e2e/notifications.spec.ts:10:1 › customer opens an order notification and marks it read by keyboard (7.5s)
+[WebServer] 2026/12/28 10:09:30 checkout outcome=created code=
+[WebServer] 2026/12/28 10:09:30 request_id=c5258c78-ba69-4dcd-9e1f-19a5aaf31269 internal error: load session: context canceled
+  ✓   9 e2e/payment-simulator.spec.ts:44:3 › simulator succeeded event ends the order as confirmed on the customer's payment page (8.0s)
+[WebServer] 2026/12/28 10:09:38 checkout outcome=created code=
+[WebServer] 2026/12/28 10:09:38 request_id=2416b2a0-7f20-4bd2-b722-0a088bb3cc05 internal error: load order items: context canceled
+  ✓  10 e2e/payment-simulator.spec.ts:44:3 › simulator failed event ends the order as payment_failed on the customer's payment page (8.5s)
+
+
+  1) e2e/inventory.spec.ts:87:1 › inventory and adjustment history load subsequent cursor pages ────
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.fill: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for locator('#email')
+
+
+       at support/customer-checkout.ts:18
+
+      16 | export async function signIn(page: Page, email: string, password: string): Promise<void> {
+      17 |   await page.goto('/login')
+    > 18 |   await page.locator('#email').fill(email)
+         |                                ^
+      19 |   await page.locator('#password').fill(password)
+      20 |   await page.getByRole('button', { name: 'Đăng nhập' }).click()
+      21 |   await expect(page.getByRole('link', { name: 'Đăng nhập' })).toHaveCount(0)
+        at signIn (/home/cloud/workspace/project/webapp/ScalingAPI/app/frontend/e2e/support/customer-checkout.ts:18:32)
+        at createInventory (/home/cloud/workspace/project/webapp/ScalingAPI/app/frontend/e2e/inventory.spec.ts:8:3)
+        at /home/cloud/workspace/project/webapp/ScalingAPI/app/frontend/e2e/inventory.spec.ts:88:19
+
+    Error Context: test-results/inventory-inventory-and-ad-84ac2-oad-subsequent-cursor-pages/error-context.md
+
+  1 failed
+    e2e/inventory.spec.ts:87:1 › inventory and adjustment history load subsequent cursor pages ─────
+  9 passed (1.9m)
+error: script "test:e2e" exited with code 1
