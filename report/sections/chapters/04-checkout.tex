@@ -167,7 +167,7 @@ Tiến trình gửi sự kiện nhận tối đa 50 sự kiện mỗi lần bằ
 
 Tiến trình thông báo nhận sự kiện từ hàng đợi và ghi vào hộp thông báo của khách. Bảng \texttt{notifications} có ràng buộc duy nhất theo mã sự kiện, nên sự kiện nhận lặp không tạo thông báo trùng. Khi ghi lỗi, sự kiện được chuyển qua các hàng đợi thử lại sau 1, 5 và 30 giây. Sau 3 lần thử lại vẫn lỗi, sự kiện đi vào hàng đợi lỗi để xem xét riêng.
 
-Nhóm đã kiểm tra cơ chế này trên bản triển khai đầy đủ bằng Docker Compose. Trong lúc RabbitMQ bị dừng, khách vẫn đặt đơn thành công và sự kiện nằm lại trong bảng outbox. Sau khi RabbitMQ chạy lại, mọi sự kiện được gửi bù, mỗi sự kiện tạo đúng một thông báo, và các bất biến dữ liệu đều đạt.
+Nhóm đã kiểm tra cơ chế này trên bản triển khai đầy đủ bằng Docker Compose. Trong lúc RabbitMQ bị dừng, khách vẫn đặt đơn thành công và sự kiện nằm lại trong bảng outbox. Sau khi RabbitMQ chạy lại, mọi sự kiện được gửi bù, mỗi sự kiện tạo đúng một thông báo, và các bất biến dữ liệu đều đạt. Kết quả đo dưới tải của tình huống này được trình bày ở Mục~\ref{sec:performance-correctness}.
 
 \section{Cân bằng tải, bộ nhớ đệm và giới hạn tần suất}
 \label{sec:checkout-optimizations}
@@ -214,13 +214,13 @@ Hệ thống được kiểm thử ở nhiều tầng, tóm tắt ở Bảng~\re
     \hline
     \textbf{Tầng} & \textbf{Nội dung} & \textbf{Kết quả} \\
     \hline
-    Backend & 288 hàm kiểm thử Go, gồm kiểm thử đơn vị và kiểm thử tích hợp với cơ sở dữ liệu, chạy với \texttt{-race} & Đạt \\
+    Backend & 287 hàm kiểm thử Go, gồm kiểm thử đơn vị và kiểm thử tích hợp với cơ sở dữ liệu, chạy với \texttt{-race} & Đạt \\
     \hline
     Frontend & 282 bài kiểm thử đơn vị cho logic và giao diện, cùng kiểm tra kiểu, lint và build & Đạt \\
     \hline
     Trình duyệt & 10 hành trình Playwright: mua hàng và hủy đơn, thanh toán thành công và thất bại, quản lý kho, thông báo, các màn hình quản trị & 10/10, hai lượt liên tiếp \\
     \hline
-    Bất biến dữ liệu & 12 truy vấn kiểm tra INV-01 đến INV-12, chạy trước và sau mỗi lần đo tải & Đạt ở mọi lần đo hợp lệ \\
+    Bất biến dữ liệu & 12 truy vấn kiểm tra INV-01 đến INV-12, chạy trước và sau mỗi lần đo tải & Đạt ở mọi lần đo được công bố \\
     \hline
   \end{tabularx}
 \end{table}

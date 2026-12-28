@@ -21,7 +21,7 @@
     \hline
     3 & Đánh giá các hướng tối ưu tầng API & Có kết quả đo ban đầu của E0. Số tiến trình, số kết nối, bộ nhớ đệm và giới hạn tần suất được đo riêng từng yếu tố. Điểm nghẽn được xác định là PostgreSQL. \\
     \hline
-    4 & Kiểm chứng việc mở rộng số tiến trình API & Đã so sánh một và hai tiến trình API với cùng tài nguyên. Hai tiến trình không nâng được công suất vì điểm nghẽn nằm ở cơ sở dữ liệu. \\
+    4 & Kiểm chứng việc mở rộng số tiến trình API & Đã so sánh một và hai tiến trình API với cùng tổng số kết nối cơ sở dữ liệu. Hai tiến trình không nâng được công suất vì điểm nghẽn nằm ở cơ sở dữ liệu. \\
     \hline
     5 & Xử lý thông báo ngoài luồng đặt đơn & Khi RabbitMQ ngừng 45 giây, đặt đơn vẫn chạy bình thường. Sau khi RabbitMQ hoạt động lại, mọi sự kiện đều được giao, không mất và không trùng. \\
     \hline

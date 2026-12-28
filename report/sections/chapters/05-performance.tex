@@ -40,7 +40,7 @@ Dữ liệu thử gồm 1\,000 tài khoản khách và 100 sản phẩm, mỗi s
 
 Bài tải chính là LOAD-01. Mỗi lượt mua chọn ngẫu nhiên 1 đến 3 SKU giá thường, mỗi SKU 1 đến 2 đơn vị. Lượt mua gồm thêm vào giỏ, xem giỏ, xem trước đơn, đặt đơn, rồi hủy đơn và xóa các dòng giỏ. Việc hủy giúp kho không cạn và kích thước dữ liệu ổn định suốt bài đo. Trung bình mỗi đơn tốn khoảng 8 yêu cầu HTTP.
 
-Tải được tạo theo mô hình mở. Đầu tiên là pha khởi động, tốc độ tăng dần trong 20 đến 30 giây. Sau đó là pha giữ tải, tốc độ cố định trong 1 đến 2 phút. Mọi chỉ số độ trễ trong chương chỉ tính trên pha giữ tải và chỉ tính các yêu cầu đặt đơn thành công.
+Các bài đo hiệu năng tạo tải theo mô hình mở. Đầu tiên là pha khởi động, tốc độ tăng dần trong 20 đến 30 giây. Sau đó là pha giữ tải, tốc độ cố định trong 1 đến 2 phút. Trừ khi ghi khác, các chỉ số độ trễ trong chương chỉ tính trên pha giữ tải và chỉ tính các yêu cầu đặt đơn thành công.
 
 Mỗi lần chạy đi qua cùng một quy trình:
 \begin{enumerate}
@@ -51,7 +51,7 @@ Mỗi lần chạy đi qua cùng một quy trình:
   \item Chạy lại truy vấn kiểm tra bất biến sau khi tạo tải.
 \end{enumerate}
 
-Một lần chạy chỉ được xem là hợp lệ khi k6 hoàn tất, kết quả đầy đủ, mọi bất biến dữ liệu đạt và không có mã phản hồi ngoài dự kiến. Các lần đo ở tải tham chiếu còn phải đạt ngưỡng độ trễ đã đặt ở Mục~\ref{sec:overview-objectives}. Riêng các lần dò điểm bão hòa và các bài quá tải cố ý đẩy hệ thống vượt ngưỡng độ trễ, nên vẫn được báo cáo khi vượt ngưỡng. Chúng chỉ bị loại khi có lỗi hệ thống, có mã phản hồi ngoài dự kiến hoặc vi phạm bất biến. Mỗi cấu hình dùng để so sánh được đo ít nhất ba lần và báo cáo bằng giá trị trung vị.
+Một lần chạy chỉ được xem là hợp lệ khi k6 hoàn tất, kết quả đầy đủ, mọi bất biến dữ liệu đạt và không có mã phản hồi ngoài dự kiến. Các lần đo ở tải tham chiếu còn phải đạt ngưỡng độ trễ đã đặt ở Mục~\ref{sec:overview-objectives}. Riêng các lần dò điểm bão hòa và các bài quá tải cố ý đẩy hệ thống vượt ngưỡng độ trễ, nên vẫn được báo cáo khi vượt ngưỡng. Chúng chỉ bị loại khi có lỗi hệ thống, có mã phản hồi ngoài dự kiến hoặc vi phạm bất biến. Ngoại lệ duy nhất là khi mã ngoài dự kiến được xác định là do kịch bản đo gây ra, như giải thích ở Mục~\ref{sec:performance-overload} và Mục~\ref{sec:performance-correctness}. Mỗi cấu hình dùng để so sánh được đo ít nhất ba lần và báo cáo bằng giá trị trung vị.
 
 Các cấu hình được so sánh trong chương này được đặt tên như ở Bảng~\ref{tab:perf-configs}. Mỗi cấu hình sau chỉ khác cấu hình trước đúng một yếu tố. Tên E1 được dành cho phép so sánh giữa outbox và cách gửi thông báo trực tiếp, nhưng phép so sánh này không được thực hiện trong đề tài.
 
@@ -437,7 +437,7 @@ DEC-15 và LOAD-10 có một điểm giống E4 ở Mục~\ref{sec:performance-o
 \section{Thảo luận và giới hạn của kết quả}
 \label{sec:performance-limitations}
 
-Các kết quả trong chương cho cùng một bức tranh: điểm nghẽn của hệ thống là PostgreSQL. Ở tải tham chiếu, mọi cấu hình đều nhanh như nhau vì cơ sở dữ liệu còn dư CPU. Gần điểm bão hòa, PostgreSQL dùng hết 2 CPU được cấp trong khi các tiến trình API chỉ dùng khoảng một phần tư CPU của mình. Vì vậy, thêm tiến trình API không nâng được công suất đặt đơn.
+Các kết quả trong chương cho cùng một bức tranh: điểm nghẽn của hệ thống là PostgreSQL. Ở tải tham chiếu, mọi cấu hình đều nhanh như nhau vì cơ sở dữ liệu còn dư CPU. Gần điểm bão hòa, PostgreSQL dùng hết 2 CPU được cấp trong khi các tiến trình API chỉ dùng từ một phần tư đến một nửa CPU của mình. Vì vậy, thêm tiến trình API không nâng được công suất đặt đơn.
 
 Hai cơ chế còn lại có tác dụng theo những cách khác nhau. Bộ nhớ đệm không làm lượt đặt đơn nhanh hơn, nhưng lấy bớt phần lớn tải đọc khỏi PostgreSQL. Giới hạn tần suất không tăng số đơn, nhưng giữ độ trễ của các đơn được nhận ở mức chấp nhận được và giúp hệ thống hồi phục ngay sau quá tải. Trong mọi lần đo được công bố, kể cả khi quá tải, không có bất biến dữ liệu nào bị vi phạm.
 

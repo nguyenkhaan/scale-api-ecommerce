@@ -111,7 +111,7 @@ Hai kỹ thuật thường đi kèm là bộ nhớ đệm và giới hạn tần
     \hline
     Thêm tiến trình API & Tầng API thiếu CPU để xử lý yêu cầu & Không giúp được khi cơ sở dữ liệu là nơi chậm nhất. Tổng số kết nối tăng theo số tiến trình. \\
     \hline
-    Giới hạn connection pool & Cơ sở dữ liệu bị quá nhiều truy vấn đồng thời & Yêu cầu phải chờ lấy kết nối ở phía ứng dụng. \\
+    Giới hạn số kết nối (connection pool) & Cơ sở dữ liệu bị quá nhiều truy vấn đồng thời & Yêu cầu phải chờ lấy kết nối ở phía ứng dụng. \\
     \hline
     Bộ nhớ đệm & Lượt đọc lặp lại chiếm tài nguyên cơ sở dữ liệu & Dữ liệu có thể cũ, nên không dùng cho quyết định còn hàng hay không. \\
     \hline
@@ -159,7 +159,7 @@ Hiệu năng được mô tả bằng thông lượng và độ trễ. Với Sal
 
 Độ trễ được mô tả bằng phân vị thay vì trung bình. Phân vị p95 là mức thời gian mà 95\% yêu cầu không vượt quá, p99 tương tự với 99\% yêu cầu. Trung bình có thể trông tốt trong khi một phần nhỏ người dùng phải chờ rất lâu~\cite{dean2013tail}.
 
-Tải được tạo theo \textit{mô hình mở}: yêu cầu được gửi theo một tốc độ cố định, bất kể hệ thống đang nhanh hay chậm~\cite{k6-open-closed}. Mô hình này gần với flash sale hơn, vì người mua không chờ nhau. Khi công cụ tạo tải không giữ được tốc độ đó, các lượt bị bỏ qua phải được ghi lại.
+Các bài đo hiệu năng tạo tải theo \textit{mô hình mở}: yêu cầu được gửi theo một tốc độ cố định, bất kể hệ thống đang nhanh hay chậm~\cite{k6-open-closed}. Mô hình này gần với flash sale hơn, vì người mua không chờ nhau. Khi công cụ tạo tải không giữ được tốc độ đó, các lượt bị bỏ qua phải được ghi lại.
 
 Kết quả của một yêu cầu đặt đơn được phân loại như ở Bảng~\ref{tab:foundations-outcomes}. Cách phân loại này giúp không nhầm việc từ chối đúng nghiệp vụ, chẳng hạn hết hàng, với lỗi của hệ thống.
 

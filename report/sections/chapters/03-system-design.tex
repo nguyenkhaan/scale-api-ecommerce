@@ -6,7 +6,7 @@ Chương này mô tả SaleScale ở mức thiết kế: ai dùng hệ thống, 
 \section{Tác nhân và chức năng chính}
 \label{sec:system-design-actors}
 
-Hệ thống có bốn tác nhân. Hai tác nhân là người dùng: khách hàng và quản trị viên. Hai tác nhân còn lại là hệ thống: bộ mô phỏng thanh toán và các tiến trình nền. Bảng~\ref{tab:design-actors} liệt kê chức năng chính của từng tác nhân.
+Hệ thống có năm tác nhân. Ba tác nhân là người dùng: khách chưa đăng nhập, khách hàng và quản trị viên. Hai tác nhân còn lại là hệ thống: bộ mô phỏng thanh toán và các tiến trình nền. Bảng~\ref{tab:design-actors} liệt kê chức năng chính của từng tác nhân.
 
 \begin{table}[htbp]
   \centering
@@ -155,7 +155,7 @@ Bảng~\ref{tab:design-components} mô tả vai trò của từng thành phần 
     \hline
     Redis & Lưu đệm dữ liệu đọc công khai: 30 giây cho danh mục và sản phẩm, 5 giây cho flash sale. Lưu bộ đếm giới hạn tần suất dùng chung. Không tham gia quyết định đặt đơn. \\
     \hline
-    Tiến trình hết hạn đơn & Quét đơn quá hạn mỗi 2 giây, mỗi lần tối đa 100 đơn. Mỗi đơn được xử lý trong một giao dịch riêng. \\
+    Tiến trình hết hạn đơn & Mặc định quét đơn quá hạn mỗi 2 giây, mỗi lần tối đa 100 đơn. Mỗi đơn được xử lý trong một giao dịch riêng. \\
     \hline
     Tiến trình gửi sự kiện & Đọc tối đa 50 sự kiện mỗi lần từ bảng outbox và đẩy lên RabbitMQ. Khi lỗi, thời gian chờ thử lại tăng dần, tối đa 60 giây. \\
     \hline
