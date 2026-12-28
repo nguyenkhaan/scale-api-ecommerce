@@ -19,10 +19,12 @@ docker compose --profile demo up -d --wait bench-postgres redis bench-rabbitmq
 # 3. Chạy migration, kiểm tra tương thích schema và seed dữ liệu demo
 docker compose --profile demo run --rm --no-deps --entrypoint migrate api1 up
 docker compose --profile demo run --rm --no-deps --entrypoint schema-check api1
-docker compose --profile demo run --rm --no-deps --entrypoint seed api1
+docker compose --profile demo run --rm --no-deps -e ALLOW_SEED=true --entrypoint seed api1
 
-# 4. Khởi động API, 3 worker nền, frontend và gateway
-docker compose --profile demo up -d api1 bench-worker outbox-publisher notification-worker frontend demo-gateway
+# 4. Khởi động lưu trữ ảnh (gateway cần upstream minio), rồi API, 3 worker nền, frontend, gateway và Prometheus
+docker compose --profile demo up -d --wait minio
+docker compose --profile demo up minio-init minio-policy
+docker compose --profile demo up -d api1 bench-worker outbox-publisher notification-worker frontend demo-gateway prometheus
 ```
 
 ## 2. Chạy với 2 API instance sau gateway
