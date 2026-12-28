@@ -75,15 +75,7 @@ export function placeOrder(auth, body, { firstTimeout } = {}) {
 export function releaseOrder(auth, orderId, lines) {
   const headers = authHeaders(auth)
   if (orderId) http.post(`${BASE_URL}/api/orders/${orderId}/cancel`, null, { headers, tags: { name: 'POST /orders/:id/cancel' } })
-  // A rate-limited delete is retried after Retry-After like a real client would; otherwise the line stays and the
-  // account's cart fills up to its 20-line cap, which then shows up as 422 on later iterations (LOAD-09 on E4).
-  for (const line of lines) {
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const res = http.del(`${BASE_URL}/api/cart/items/${line.id}`, null, { headers, tags: { name: 'DELETE /cart/items/:sku' } })
-      if (res.status !== 429) break
-      sleep(Number(headerValue(res, 'Retry-After')) || 1)
-    }
-  }
+  for (const line of lines) http.del(`${BASE_URL}/api/cart/items/${line.id}`, null, { headers, tags: { name: 'DELETE /cart/items/:sku' } })
 }
 
 /** The common journey: cart, preview, order, then release. Returns the placement result (null when rejected before it). */
